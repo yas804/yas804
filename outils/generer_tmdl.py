@@ -244,10 +244,24 @@ let
     // 4. Catégorisation produit depuis le référentiel « PMC CA 2026 » (clé : code article)
     ClasseurRef = Excel.Workbook(File.Contents(CheminReferentiel), null, true),
     FeuilleRef = Txt(P[Feuille_Referentiel]),
-    RefBrut =
-        try ClasseurRef{[Item = FeuilleRef, Kind = "Table"]}[Data]
-        otherwise Table.PromoteHeaders(ClasseurRef{[Item = FeuilleRef, Kind = "Sheet"]}[Data], [PromoteAllScalars = true]),
-    RefEntetes = Table.TransformColumnNames(RefBrut, Text.Trim),
+    // onglet / tableau : Feuille_Referentiel s'il existe, sinon le 1er qui contient la colonne Ref_Code ; en-tête détecté
+    CodeRef = Norm(P[Ref_Code]),
+    AvecEnteteRef = (t as table) as table =>
+        let
+            Lignes = Table.ToRows(Table.FirstN(t, 30)),
+            Pos = List.PositionOf(List.Transform(Lignes, (r) => List.Contains(List.Transform(r, Norm), CodeRef)), true),
+            Brute = if Pos >= 0 then Table.PromoteHeaders(Table.Skip(t, Pos), [PromoteAllScalars = true]) else t
+        in
+            Table.TransformColumnNames(Brute, Norm),
+    Candidats = Table.AddColumn(Table.SelectRows(ClasseurRef, each [Kind] = "Table" or [Kind] = "Sheet"), "Prep",
+        each if [Kind] = "Table" then Table.TransformColumnNames([Data], Norm) else AvecEnteteRef([Data])),
+    Nommes = Table.SelectRows(Candidats, each Norm([Item]) = FeuilleRef),
+    AvecCode = Table.SelectRows(Candidats, each Table.HasColumns([Prep], CodeRef)),
+    RefEntetes =
+        if Table.RowCount(Table.SelectRows(Nommes, each Table.HasColumns([Prep], CodeRef))) > 0 then Table.SelectRows(Nommes, each Table.HasColumns([Prep], CodeRef)){0}[Prep]
+        else if Table.RowCount(AvecCode) > 0 then AvecCode{0}[Prep]
+        else error Error.Record("Référentiel articles", "Aucun onglet du fichier " & CheminReferentiel & " ne contient la colonne « " & CodeRef
+            & " ». Onglets trouvés : " & Text.Combine(Candidats[Item], " | ")),
     RefNoms = {"Ref_Code", "Univers", "Categorie", "Famille_Produit", "Sous_Famille", "Marque"},
     RefCols = List.Transform({"Ref_Code", "Ref_Univers", "Ref_Categorie", "Ref_Famille", "Ref_Sous_Famille", "Ref_Marque"}, each Txt(Record.Field(P, _))),
     RefManquantes = List.Difference(RefCols, Table.ColumnNames(RefEntetes)),
