@@ -776,23 +776,38 @@ createOrReplace
 					    FinM = Date.EndOfMonth(DateRef),
 					    FinM1 = Date.EndOfMonth(Date.AddMonths(DateRef, 1)),
 
-					    // 1. Lecture de l'export (Excel : onglet paramétré ou 1er onglet ; CSV : séparateur paramétré)
+					    // 1. Lecture de l'export : onglet et ligne d'en-tête détectés automatiquement
+					    //    (onglet = Feuille_Donnees, sinon le 1er onglet contenant vos en-têtes ; en-tête = 1re ligne qui contient vos noms de colonnes)
+					    Norm = (v) => if v = null then null else Text.Trim(Text.Replace(Text.Replace(Text.From(v, "fr-FR"), "#(00A0)", " "), "#(tab)", " ")),
+					    Attendus = List.Transform(Table.SelectRows(Param_Colonnes, each [Colonne_Source] <> null and Text.Trim([Colonne_Source]) <> "")[Colonne_Source], Norm),
+					    Seuil = List.Min({3, List.Count(Attendus)}),
+					    LigneEntete = (t as table) as number =>
+					        let
+					            Lignes = Table.ToRows(Table.FirstN(t, 30)),
+					            Score = List.Transform(Lignes, (r) => List.Count(List.Intersect({List.Transform(r, Norm), Attendus})))
+					        in
+					            List.PositionOf(List.Transform(Score, each _ >= Seuil), true),
 					    Extension = Text.Lower(List.Last(Text.Split(CheminDonnees, "."))),
 					    Feuille = Txt(P[Feuille_Donnees]),
-					    Brut =
+					    Brut0 =
 					        if Extension = "csv" then
 					            Csv.Document(File.Contents(CheminDonnees), [Delimiter = Txt(P[Separateur_CSV]) ?? ";", Encoding = 65001, QuoteStyle = QuoteStyle.Csv])
 					        else
 					            let
 					                Wb = Excel.Workbook(File.Contents(CheminDonnees), null, true),
-					                Onglets = Table.SelectRows(Wb, each [Kind] = "Sheet")
+					                Onglets = Table.SelectRows(Wb, each [Kind] = "Sheet"),
+					                AvecEntete = Table.SelectRows(Onglets, each LigneEntete([Data]) >= 0)
 					            in
-					                if Feuille = null or Feuille = "" then Onglets{0}[Data] else Wb{[Item = Feuille, Kind = "Sheet"]}[Data],
-					    Entetes = Table.TransformColumnNames(Table.PromoteHeaders(Brut, [PromoteAllScalars = true]), Text.Trim),
+					                if Feuille <> null and Feuille <> "" then Wb{[Item = Feuille, Kind = "Sheet"]}[Data]
+					                else if Table.RowCount(AvecEntete) > 0 then AvecEntete{0}[Data]
+					                else Onglets{0}[Data],
+					    PosEntete = LigneEntete(Brut0),
+					    Brut = if PosEntete > 0 then Table.Skip(Brut0, PosEntete) else Brut0,
+					    Entetes = Table.TransformColumnNames(Table.PromoteHeaders(Brut, [PromoteAllScalars = true]), Norm),
 
 					    // 2. Correspondance des colonnes (feuille Parametres_Colonnes)
 					    Mapping = Table.SelectRows(Param_Colonnes, each [Colonne_Source] <> null and Text.Trim([Colonne_Source]) <> ""),
-					    Sources = List.Transform(Mapping[Colonne_Source], Text.Trim),
+					    Sources = List.Transform(Mapping[Colonne_Source], Norm),
 					    Obligatoires = Table.SelectRows(Param_Colonnes, each [Obligatoire] = "Oui")[Champ_Modele],
 					    NonRenseignes = List.Difference(Obligatoires, Mapping[Champ_Modele]),
 					    Introuvables = List.Difference(Sources, Table.ColumnNames(Entetes)),
@@ -800,7 +815,9 @@ createOrReplace
 					        if not List.IsEmpty(NonRenseignes) then
 					            error Error.Record("Paramétrage incomplet", "Champs obligatoires sans Colonne_Source : " & Text.Combine(NonRenseignes, ", "))
 					        else if not List.IsEmpty(Introuvables) then
-					            error Error.Record("Colonnes introuvables", "Colonnes absentes de l'export (feuille Parametres_Colonnes à corriger) : " & Text.Combine(Introuvables, ", "))
+					            error Error.Record("Colonnes introuvables",
+					                "Colonnes absentes de l'export (feuille Parametres_Colonnes à corriger) : " & Text.Combine(Introuvables, ", ")
+					                & ". Colonnes trouvées dans le fichier " & CheminDonnees & " : " & Text.Combine(List.FirstN(Table.ColumnNames(Entetes), 40), " | "))
 					        else
 					            Entetes,
 					    Garde = Table.SelectColumns(Controle, Sources),
