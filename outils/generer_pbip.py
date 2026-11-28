@@ -302,6 +302,37 @@ class Page:
         }
         return self.ajouter(nom, x, y, l, h, visual, filtre)
 
+    def matrice_zones(self, nom, x, y, l, h, filtre):
+        """Lignes produit (filtre périmètre) × zones : CA carnet, qté carnet, qté échue."""
+        lignes = col("Lignes_Produit", "Libelle_Affiche")
+        zone = col("Carnet", "Zone")
+        valeurs = [("CA carnet M (ligne)", "CA (M€)"), ("Qté carnet (ligne)", "Qté"), ("Qté échue (ligne)", "Qté échue")]
+        visual = {
+            "visualType": "pivotTable",
+            "query": {
+                "queryState": {"Rows": {"projections": [projection(lignes, "Produit", actif=True)]},
+                               "Columns": {"projections": [projection(zone, "Zone", actif=True)]},
+                               "Values": {"projections": [projection(mesure(m), a) for m, a in valeurs]}},
+                "sortDefinition": {"sort": [{"field": lignes, "direction": "Ascending"}], "isDefaultSort": True},
+            },
+            "objects": {
+                "subTotals": [{"properties": {"rowSubtotals": lit(False), "columnSubtotals": lit(True)}}],
+                "columnHeaders": [{"properties": {"fontColor": couleur("#FFFFFF"), "backColor": couleur(MARINE), "fontSize": lit(8.0), "bold": lit(True), "wordWrap": lit(True)}}],
+                "rowHeaders": [{"properties": {"fontSize": lit(9.0)}}],
+                "values": [{"properties": {"fontSize": lit(9.0)}}]
+                + [{"properties": {"backColor": couleur("Fond ligne produit")},
+                    "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}], "metadata": f"Mesures.{m}"}} for m, _ in valeurs]
+                + [{"properties": {"fontColor": couleur(ORANGE)},
+                    "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}], "metadata": "Mesures.Qté échue (ligne)"}}],
+                "total": [{"properties": {"backColor": couleur("#EEF2F7"), "fontColor": couleur(MARINE), "bold": lit(True)}}],
+                "grid": [{"properties": {"rowPadding": lit(3.0), "gridHorizontal": lit(True), "gridHorizontalColor": couleur(BORD)}}],
+                "columnWidth": [{"properties": {"value": lit(240.0)}, "selector": {"metadata": "Lignes_Produit.Libelle_Affiche"}}],
+            },
+            "visualContainerObjects": conteneur(fond="#FFFFFF", marge=10),
+            "drillFilterOtherVisuals": True,
+        }
+        return self.ajouter(nom, x, y, l, h, visual, filtre)
+
     def json(self) -> dict:
         return {
             "$schema": S_PAGE, "name": self.nom, "displayName": self.affichage, "displayOption": "FitToWidth",
@@ -448,6 +479,14 @@ def page_produits() -> Page:
             p.tableau(f"perimetre_{k}_tableau", x, y + 44, 770, h, colonnes,
                       (col("Lignes_Produit", "Libelle_Affiche"), "Ascending"), None, None, f, mef, largeurs)
         y += 44 + h + 22
+    # matrice dédiée : produits de CLASSIQUE ventilés par zone (seules les zones du réseau Classique ont des valeurs)
+    n_cla = n_lignes[3]
+    p.zone("classique_zones_titre", 24, y, 1552, 38, fond=BLEU, bordure=False, rayon=8,
+           texte_zone="Classique · carnet par produit et par zone (CA M€ · qté · qté échue)",
+           style={"fontFamily": "Segoe UI Bold", "fontSize": "13pt", "color": "#FFFFFF"})
+    hz = 110 + 26 * max(n_cla, 4)
+    p.matrice_zones("classique_zones", 24, y + 44, 1552, hz, filtre_entier("Lignes_Produit", "Ordre_Perimetre", 4))
+    y += 44 + hz + 22
     p.zone("legende", 24, y, 1552, 26, fond=None, bordure=False,
            texte_zone="Lignes en gras sur fond bleu clair = catégorie · › = famille · · = sous-famille · pastille % qté échue : vert < 12,5 % · orange < 13,5 % · rouge au-delà",
            style={"fontFamily": "Segoe UI", "fontSize": "8pt", "color": GRIS})
