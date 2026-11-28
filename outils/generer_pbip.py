@@ -1,0 +1,593 @@
+"""Génère le projet Power BI (PBIP) complet : powerbi/Carnet_PMC/
+
+  Carnet_PMC.pbip                  -> à ouvrir dans Power BI Desktop
+  Carnet_PMC.SemanticModel/        -> modèle (TMDL : requêtes, tables, relation, mesures)
+  Carnet_PMC.Report/               -> rapport (PBIR : pages « Carnet PMC », « Paramètres », « Contrôle »)
+
+Usage : cd outils && python3 generer_pbip.py
+Les fichiers JSON du rapport sont validés contre les schémas officiels Microsoft si le
+dossier des schémas est fourni (variable SCHEMAS_PBIR ou argument --schemas).
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import shutil
+import sys
+import uuid
+from pathlib import Path
+
+from generer_tmdl import MESURES, T, objets_modele
+
+RACINE = Path(__file__).resolve().parents[1]
+PROJET = RACINE / "powerbi" / "Carnet_PMC"
+NOM = "Carnet_PMC"
+THEME = RACINE / "powerbi" / "theme_carnet.json"
+THEME_BASE = Path(__file__).resolve().parent / "ressources" / "CY24SU10.json"
+
+URL = "https://developer.microsoft.com/json-schemas/fabric"
+S_VISUAL = f"{URL}/item/report/definition/visualContainer/2.0.0/schema.json"
+S_PAGE = f"{URL}/item/report/definition/page/1.4.0/schema.json"
+S_PAGES = f"{URL}/item/report/definition/pagesMetadata/1.0.0/schema.json"
+S_REPORT = f"{URL}/item/report/definition/report/1.3.0/schema.json"
+S_VERSION = f"{URL}/item/report/definition/versionMetadata/1.0.0/schema.json"
+S_PBIR = f"{URL}/item/report/definitionProperties/2.0.0/schema.json"
+S_PBISM = f"{URL}/item/semanticModel/definitionProperties/1.0.0/schema.json"
+S_PBIP = f"{URL}/pbip/pbipProperties/1.0.0/schema.json"
+S_PLATFORM = f"{URL}/gitIntegration/platformProperties/2.0.0/schema.json"
+
+NOMS_MESURES = {m[0] for m in MESURES}
+
+# Couleurs de la maquette
+MARINE, BLEU, TEAL, ORANGE = "#13233B", "#1E5AA8", "#0F766E", "#B45309"
+TEXTE, GRIS, GRIS_CLAIR, BORD, FOND_PAGE = "#1E293B", "#64748B", "#CBD5E1", "#E2E8F0", "#F4F7FB"
+JAUNE, VERT_F = "#FEF3C7", "#DCFCE7"
+
+
+# ====================================================================== briques JSON
+def lit(v):
+    """Littéral PBIR : bool -> true/false, int -> 12L, float -> 12D, str -> 'texte'."""
+    if isinstance(v, bool):
+        val = "true" if v else "false"
+    elif isinstance(v, int):
+        val = f"{v}L"
+    elif isinstance(v, float):
+        val = f"{v:g}D"
+    else:
+        val = "'" + str(v).replace("'", "''") + "'"
+    return {"expr": {"Literal": {"Value": val}}}
+
+
+def mesure(m: str) -> dict:
+    assert m in NOMS_MESURES, f"Mesure inconnue : {m}"
+    return {"Measure": {"Expression": {"SourceRef": {"Entity": "Mesures"}}, "Property": m}}
+
+
+def col(t: str, c: str) -> dict:
+    return {"Column": {"Expression": {"SourceRef": {"Entity": t}}, "Property": c}}
+
+
+def couleur(c) -> dict:
+    """Couleur fixe ('#xxxxxx') ou mise en forme conditionnelle par valeur de champ (nom de mesure)."""
+    if isinstance(c, str) and c.startswith("#"):
+        return {"solid": {"color": lit(c)}}
+    return {"solid": {"color": {"expr": mesure(c)}}}
+
+
+def texte(t) -> dict:
+    """Texte fixe ou mesure (préfixe '=')."""
+    if isinstance(t, str) and t.startswith("="):
+        return {"expr": mesure(t[1:])}
+    return lit(t)
+
+
+def qref(champ: dict) -> str:
+    if "Measure" in champ:
+        return f"Mesures.{champ['Measure']['Property']}"
+    if "Column" in champ:
+        return f"{champ['Column']['Expression']['SourceRef']['Entity']}.{champ['Column']['Property']}"
+    sp = champ["SparklineData"]
+    m = sp["Measure"]["Measure"]["Property"]
+    g = sp["Groupings"][0]["Column"]
+    return f"SparklineData(Mesures.{m}_[{g['Expression']['SourceRef']['Entity']}.{g['Property']}])"
+
+
+def projection(champ: dict, affichage: str | None = None, actif: bool | None = None) -> dict:
+    p = {"field": champ, "queryRef": qref(champ)}
+    if "Measure" in champ:
+        p["nativeQueryRef"] = champ["Measure"]["Property"]
+    elif "Column" in champ:
+        p["nativeQueryRef"] = champ["Column"]["Property"]
+    if affichage:
+        p["displayName"] = affichage
+    if actif is not None:
+        p["active"] = actif
+    return p
+
+
+def sparkline(m: str) -> dict:
+    return {"SparklineData": {"Measure": mesure(m), "Groupings": [col("Extraction", "Date_Extraction")]}}
+
+
+def ident(*parts) -> str:
+    return hashlib.sha1("|".join(map(str, parts)).encode()).hexdigest()[:20]
+
+
+def filtre_segment(ordre: int) -> dict:
+    """Filtre de niveau visuel Segments[Ordre] = ordre (colonne de cartes / périmètre)."""
+    return {"filters": [{
+        "name": ident("seg", ordre),
+        "field": col("Segments", "Ordre"),
+        "type": "Categorical",
+        "filter": {
+            "Version": 2,
+            "From": [{"Name": "s", "Entity": "Segments", "Type": 0}],
+            "Where": [{"Condition": {"In": {
+                "Expressions": [{"Column": {"Expression": {"SourceRef": {"Source": "s"}}, "Property": "Ordre"}}],
+                "Values": [[{"Literal": {"Value": f"{ordre}L"}}]],
+            }}}],
+        },
+        "howCreated": "User",
+        "isHiddenInViewMode": True,
+    }]}
+
+
+def conteneur(titre=None, fond=None, bordure=True, rayon=12, sous_titre=None, taille_titre=11.0,
+              couleur_titre=MARINE, marge=None, titre_gras=True):
+    o = {
+        "title": [{"properties": {"show": lit(titre is not None)}}],
+        "background": [{"properties": {"show": lit(fond is not None)}}],
+        "border": [{"properties": {"show": lit(bool(bordure))}}],
+        "dropShadow": [{"properties": {"show": lit(False)}}],
+        "visualHeader": [{"properties": {"show": lit(False)}}],
+    }
+    if titre is not None:
+        o["title"][0]["properties"].update({"text": texte(titre), "fontColor": couleur(couleur_titre),
+                                            "fontSize": lit(taille_titre), "bold": lit(titre_gras)})
+    if sous_titre:
+        o["subTitle"] = [{"properties": {"show": lit(True), "text": lit(sous_titre), "fontColor": couleur(GRIS), "fontSize": lit(8.0)}}]
+    if fond is not None:
+        o["background"][0]["properties"].update({"color": couleur(fond), "transparency": lit(0.0)})
+    if bordure:
+        o["border"][0]["properties"].update({"color": couleur(BORD if bordure is True else bordure), "radius": lit(float(rayon))})
+    if marge is not None:
+        o["padding"] = [{"properties": {k: lit(float(marge)) for k in ("top", "bottom", "left", "right")}}]
+    return o
+
+
+class Page:
+    def __init__(self, nom: str, affichage: str, largeur: int, hauteur: int):
+        self.nom, self.affichage, self.largeur, self.hauteur = nom, affichage, largeur, hauteur
+        self.visuels: list[dict] = []
+
+    def ajouter(self, nom, x, y, l, h, visual, filtre=None):
+        assert len(nom) <= 50 and nom.replace("_", "").isalnum(), nom
+        assert all(v["name"] != nom for v in self.visuels), f"doublon {nom}"
+        z = len(self.visuels) * 100
+        v = {"$schema": S_VISUAL, "name": nom,
+             "position": {"x": float(x), "y": float(y), "z": z, "height": float(h), "width": float(l), "tabOrder": z},
+             "visual": visual}
+        if filtre:
+            v["filterConfig"] = filtre
+        self.visuels.append(v)
+        return v
+
+    # ---------------------------------------------------------------- types de visuels
+    def zone(self, nom, x, y, l, h, fond="#FFFFFF", bordure=True, rayon=12, texte_zone=None, style=None, align="left"):
+        """Zone de texte (fixe) : sert de fond, de libellé ou de note."""
+        run = {"value": texte_zone or " "}
+        if style:
+            run["textStyle"] = style
+        visual = {"visualType": "textbox",
+                  "objects": {"general": [{"properties": {"paragraphs": [{"textRuns": [run], "horizontalTextAlignment": align}]}}]},
+                  "visualContainerObjects": conteneur(fond=fond, bordure=bordure, rayon=rayon, marge=4 if texte_zone else 0),
+                  "drillFilterOtherVisuals": True}
+        return self.ajouter(nom, x, y, l, h, visual)
+
+    def carte(self, nom, x, y, l, h, m, taille=18.0, couleur_valeur=TEXTE, police="Segoe UI Semibold", filtre=None,
+              titre=None, fond=None, bordure=False, rayon=12, couleur_titre=GRIS, taille_titre=9.0):
+        visual = {
+            "visualType": "card",
+            "query": {"queryState": {"Values": {"projections": [projection(mesure(m))]}}},
+            "objects": {
+                "labels": [{"properties": {"color": couleur(couleur_valeur), "fontSize": lit(float(taille)), "fontFamily": lit(police)}}],
+                "categoryLabels": [{"properties": {"show": lit(False)}}],
+            },
+            "visualContainerObjects": conteneur(titre=titre, fond=fond, bordure=bordure, rayon=rayon, couleur_titre=couleur_titre,
+                                                taille_titre=taille_titre, marge=2, titre_gras=False),
+            "drillFilterOtherVisuals": True,
+        }
+        return self.ajouter(nom, x, y, l, h, visual, filtre)
+
+    def image(self, nom, x, y, l, h, m):
+        visual = {"visualType": "image",
+                  "objects": {"general": [{"properties": {"imageUrl": {"expr": mesure(m)}}}],
+                              "imageScaling": [{"properties": {"imageScalingType": lit("Fit")}}]},
+                  "visualContainerObjects": conteneur(fond=None, bordure=False),
+                  "drillFilterOtherVisuals": True}
+        return self.ajouter(nom, x, y, l, h, visual)
+
+    def tendance(self, nom, x, y, l, h, m, trait=BLEU, filtre=None):
+        """Mini courbe (sparkline) : mesure par date d'extraction, sans axes ni légende."""
+        cat = col("Extraction", "Date_Extraction")
+        visual = {
+            "visualType": "lineChart",
+            "query": {
+                "queryState": {"Category": {"projections": [projection(cat, actif=True)]},
+                               "Y": {"projections": [projection(mesure(m))]}},
+                "sortDefinition": {"sort": [{"field": cat, "direction": "Ascending"}], "isDefaultSort": True},
+            },
+            "objects": {
+                "categoryAxis": [{"properties": {"show": lit(False), "axisType": lit("Categorical")}}],
+                "valueAxis": [{"properties": {"show": lit(False), "gridlineShow": lit(False)}}],
+                "legend": [{"properties": {"show": lit(False)}}],
+                "dataPoint": [{"properties": {"fill": couleur(trait)}}],
+                "lineStyles": [{"properties": {"strokeWidth": lit(2)}}],
+                "labels": [{"properties": {"show": lit(False)}}],
+            },
+            "visualContainerObjects": conteneur(bordure=False, marge=0),
+            "drillFilterOtherVisuals": True,
+        }
+        return self.ajouter(nom, x, y, l, h, visual, filtre)
+
+    def tableau(self, nom, x, y, l, h, colonnes, tri, titre, sous_titre=None, filtre=None, mef=(), largeurs=None, spark=None):
+        """colonnes : liste de (champ, libellé). mef : (nom de mesure, police, fond) appliqués à une colonne."""
+        projs = [projection(c, a) for c, a in colonnes]
+        if spark:
+            projs.append(projection(sparkline(spark), "Tendance"))
+        objets = {
+            "grid": [{"properties": {"gridHorizontal": lit(False), "gridVertical": lit(False), "rowPadding": lit(3.0)}}],
+            "columnHeaders": [{"properties": {"fontColor": couleur(GRIS), "backColor": couleur("#FFFFFF"), "fontSize": lit(8.0)}}],
+            "values": [{"properties": {"fontSize": lit(9.0), "backColorPrimary": couleur("#FFFFFF"), "backColorSecondary": couleur("#FFFFFF")}}],
+            "total": [{"properties": {"totals": lit(False)}}],
+        }
+        for cible, police, fond in mef:
+            props = {}
+            if police:
+                props["fontColor"] = couleur(police)
+            if fond:
+                props["backColor"] = couleur(fond)
+            objets["values"].append({"properties": props, "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}], "metadata": cible}})
+        if largeurs:
+            objets["columnWidth"] = [{"properties": {"value": lit(float(w))}, "selector": {"metadata": k}} for k, w in largeurs.items()]
+        if spark:
+            objets["sparklines"] = [{"properties": {"dataColor": couleur(BLEU), "strokeWidth": lit(2)},
+                                     "selector": {"metadata": qref(sparkline(spark))}}]
+        visual = {
+            "visualType": "tableEx",
+            "query": {"queryState": {"Values": {"projections": projs}},
+                      "sortDefinition": {"sort": [{"field": tri[0], "direction": tri[1]}], "isDefaultSort": True}},
+            "objects": objets,
+            "visualContainerObjects": conteneur(titre=titre, fond="#FFFFFF", sous_titre=sous_titre, marge=12),
+            "drillFilterOtherVisuals": True,
+        }
+        return self.ajouter(nom, x, y, l, h, visual, filtre)
+
+    def matrice(self, nom, x, y, l, h, titre, filtre):
+        lignes = col("Carnet", "Magasin_Groupe")
+        colonnes = col("Colonnes_Matrice", "Colonne")
+        valeur = mesure("Valeur matrice (col)")
+        cible = qref(valeur)
+        visual = {
+            "visualType": "pivotTable",
+            "query": {
+                "queryState": {"Rows": {"projections": [projection(lignes, "Magasin usine", actif=True)]},
+                               "Columns": {"projections": [projection(colonnes, actif=True)]},
+                               "Values": {"projections": [projection(valeur, "M€")]}},
+                "sortDefinition": {"sort": [{"field": lignes, "direction": "Ascending"}], "isDefaultSort": True},
+            },
+            "objects": {
+                "subTotals": [{"properties": {"rowSubtotals": lit(True), "columnSubtotals": lit(False)}}],
+                "columnHeaders": [{"properties": {"fontColor": couleur("#FFFFFF"), "backColor": couleur(MARINE), "fontSize": lit(9.0), "bold": lit(True)}}],
+                "rowHeaders": [{"properties": {"fontSize": lit(9.0), "bold": lit(True)}}],
+                "values": [
+                    {"properties": {"fontSize": lit(9.0)}},
+                    {"properties": {"backColor": couleur("Fond matrice (col)"), "fontColor": couleur("Couleur police matrice (col)")},
+                     "selector": {"data": [{"dataViewWildcard": {"matchingOption": 0}}], "metadata": cible}},
+                ],
+                "total": [{"properties": {"backColor": couleur("#EEF2F7"), "fontColor": couleur(MARINE), "bold": lit(True)}}],
+                "grid": [{"properties": {"rowPadding": lit(5.0), "gridHorizontal": lit(True), "gridHorizontalColor": couleur(BORD)}}],
+                "columnWidth": [{"properties": {"value": lit(150.0)}, "selector": {"metadata": "Carnet.Magasin_Groupe"}}],
+            },
+            "visualContainerObjects": conteneur(titre=titre, fond="#FFFFFF", sous_titre="M€ · magasins principaux puis « Autres » · dégradé de bleu : poids du carnet par famille · pastille : % échu par magasin", marge=12),
+            "drillFilterOtherVisuals": True,
+        }
+        return self.ajouter(nom, x, y, l, h, visual, filtre)
+
+    def json(self) -> dict:
+        return {
+            "$schema": S_PAGE, "name": self.nom, "displayName": self.affichage, "displayOption": "FitToWidth",
+            "height": float(self.hauteur), "width": float(self.largeur),
+            "objects": {"background": [{"properties": {"color": couleur(FOND_PAGE), "transparency": lit(0.0)}}],
+                        "outspace": [{"properties": {"color": couleur(FOND_PAGE)}}]},
+        }
+
+
+# ====================================================================== page « Carnet PMC »
+def page_carnet() -> Page:
+    p = Page("CarnetPMC", "Carnet PMC", 1600, 2170)
+    blanc = {"fontFamily": "Segoe UI", "fontSize": "9pt", "color": GRIS}
+
+    # --- bandeau
+    p.zone("bandeau_fond", 0, 0, 1600, 88, fond=MARINE, bordure=False, rayon=0)
+    p.image("logo_societe_1", 24, 16, 120, 56, "Logo société 1")
+    p.carte("societe_1_code", 152, 18, 210, 26, "Libellé société 1", 11, "#FFFFFF", "Segoe UI Bold")
+    p.carte("societe_1_nom", 152, 44, 210, 24, "Nom société 1", 9, GRIS_CLAIR, "Segoe UI")
+    p.carte("titre_page", 460, 6, 640, 46, "Titre page", 22, "#FFFFFF", "Segoe UI Bold")
+    p.carte("bandeau_sous_titre", 460, 50, 640, 28, "Bandeau", 10, GRIS_CLAIR, "Segoe UI")
+    p.carte("mise_a_jour", 1110, 28, 150, 30, "Libellé mise à jour", 9, "#FFFFFF", "Segoe UI Semibold")
+    p.carte("societe_2_code", 1262, 18, 200, 26, "Libellé société 2", 11, "#FFFFFF", "Segoe UI Bold")
+    p.carte("societe_2_nom", 1262, 44, 200, 24, "Nom société 2", 9, GRIS_CLAIR, "Segoe UI")
+    p.image("logo_societe_2", 1456, 16, 120, 56, "Logo société 2")
+
+    # --- 6 colonnes × 4 indicateurs (table Segments, filtre Ordre = 1..6)
+    lignes = [
+        ("Carnet total", "Carnet total", BLEU),
+        ("Carnet livrable (échus + mois)", "Carnet livrable (échus + mois)", TEAL),
+        ("Livrable 3 jours", "Livrable 3 jours", TEAL),
+        ("Carnet échus", "Carnet échus", ORANGE),
+    ]
+    y0, h_entete, h_ligne = 104, 30, 66
+    for i in range(6):
+        k = i + 1
+        x = 24 + i * 261
+        f = filtre_segment(k)
+        p.zone(f"col{k}_fond", x, y0, 248, h_entete + 4 * h_ligne, fond="#FFFFFF")
+        p.zone(f"col{k}_echus_fond", x + 1, y0 + h_entete + 3 * h_ligne, 246, h_ligne - 1, fond=JAUNE, bordure=False, rayon=10)
+        p.carte(f"col{k}_entete", x, y0, 248, h_entete, "Libellé colonne", 11, "#FFFFFF", "Segoe UI Bold", filtre=f,
+                fond="Couleur en-tête colonne", bordure=False, rayon=10)
+        for r, (libelle, base, trait) in enumerate(lignes):
+            y = y0 + h_entete + r * h_ligne
+            p.zone(f"col{k}_l{r}_libelle", x + 8, y + 4, 170, 20, fond=None, bordure=False, texte_zone=libelle, style=blanc)
+            p.carte(f"col{k}_l{r}_valeur", x + 4, y + 20, 120, 30, f"{base} M (col)", 17, TEXTE, "Segoe UI Bold", filtre=f)
+            p.carte(f"col{k}_l{r}_tendance", x + 4, y + 47, 150, 18, f"Tendance {base} (col)", 8, f"Couleur tendance {base} (col)",
+                    "Segoe UI Semibold", filtre=f)
+            p.tendance(f"col{k}_l{r}_courbe", x + 168, y + 16, 74, 34, f"{base} (col)", trait, filtre=f)
+        y = y0 + h_entete + 3 * h_ligne
+        p.carte(f"col{k}_pct_echu", x + 118, y + 24, 56, 22, "% échu (col)", 8, "Couleur % échu (col)", "Segoe UI Bold",
+                filtre=f, fond="Fond % échu (col)", rayon=8)
+
+    # --- bandeau d'indicateurs du pôle
+    yk, hk, lk = y0 + h_entete + 4 * h_ligne + 14, 92, 210
+    kpis = [
+        ("Taux d'échu", "% échu", "Couleur % échu", "Fond % échu", "Libellé seuil échu", "% échu", ORANGE),
+        ("Retard moyen des échus", "Retard moyen des échus (j)", "Couleur retard", "Fond retard", "Libellé seuil retard", "Retard moyen des échus (j)", ORANGE),
+        ("Âge moyen du carnet", "Âge moyen du carnet (j)", "Couleur âge", "Fond âge", "Libellé seuil âge", "Âge moyen du carnet (j)", ORANGE),
+        ("Commandes en carnet", "Nb commandes", BLEU, "#FFFFFF", "Libellé commandes échues", "Nb commandes", BLEU),
+        ("=Titre carte bloqué", "Carnet bloqué M", "#B91C1C", "Fond bloqué", "Libellé bloqué", "Carnet bloqué", "#B91C1C"),
+        ("Part livrable", "Part livrable 3 jours", "#15803D", VERT_F, None, "Part livrable 3 jours", "#15803D"),
+    ]
+    for i, (titre, valeur, coul, fond, sous, courbe, trait) in enumerate(kpis):
+        x = 24 + i * 223
+        p.carte(f"kpi{i + 1}_valeur", x, yk, lk, hk, valeur, 22, coul, "Segoe UI Bold", titre=titre, fond=fond, bordure=True)
+        if sous:
+            p.carte(f"kpi{i + 1}_sous_titre", x + 6, yk + hk - 24, lk - 12, 20, sous, 7, GRIS, "Segoe UI")
+        else:
+            p.zone(f"kpi{i + 1}_sous_titre", x + 6, yk + hk - 26, lk - 12, 22, fond=None, bordure=False,
+                   texte_zone="Part livrable 3 jours / carnet total", style={"fontFamily": "Segoe UI", "fontSize": "7pt", "color": GRIS})
+        p.tendance(f"kpi{i + 1}_courbe", x + lk - 82, yk + 26, 74, 30, courbe, trait)
+
+    # --- visuels de détail
+    yd = yk + hk + 16
+    spark = "Carnet total (col)"
+    pct = "Mesures.% échu (col)"
+    mef_pct = [(pct, "Couleur % échu (col)", "Fond % échu (col)"), ("Mesures.Carnet échus M (col)", ORANGE, None)]
+    cols_std = lambda dim, lib: [(dim, lib), (mesure("Carnet total M (col)"), "Carnet M€"),
+                                 (mesure("Carnet échus M (col)"), "Échu M€"), (mesure("% échu (col)"), "% échu")]
+    sous = "M€ · carnet et % échu"
+
+    p.tableau("detail_type_client", 24, yd, 508, 300, cols_std(col("Carnet", "Type_Client"), "Type de client"),
+              (mesure("Carnet total M (col)"), "Descending"), "=Titre type client", sous, filtre_segment(4), mef_pct,
+              {"Carnet.Type_Client": 150}, spark)
+    p.tableau("detail_statut", 24, yd + 314, 508, 300,
+              [(col("Carnet", "Statut_Affiche"), "Statut d'expédition"), (mesure("Carnet total M (col)"), "Carnet M€"),
+               (mesure("% du carnet (statut) (col)"), "Part du carnet"), (mesure("% échu (col)"), "% échu")],
+              (col("Carnet", "Statut_Affiche"), "Ascending"), "=Titre statut",
+              "M€ · statut d'expédition · part du carnet · en rouge : statuts bloquants", filtre_segment(2),
+              [("Carnet.Statut_Affiche", "Couleur statut", None), ("Mesures.% du carnet (statut) (col)", MARINE, BORD),
+               (pct, "Couleur % échu (col)", "Fond % échu (col)")],
+              {"Carnet.Statut_Affiche": 170}, spark)
+
+    ym = yd + 628
+    p.matrice("matrice_distribution", 24, ym, 1031, 310, "=Titre matrice", filtre_segment(2))
+    p.tableau("categorie_distribution", 1068, ym, 508, 310, cols_std(col("Carnet", "Categorie_Groupe"), "Catégorie"),
+              (col("Carnet", "Categorie_Groupe"), "Ascending"), "=Titre catégorie", sous, filtre_segment(2), mef_pct,
+              {"Carnet.Categorie_Groupe": 140}, spark)
+    p.matrice("matrice_classique", 24, ym + 324, 1031, 310, "=Titre matrice", filtre_segment(4))
+    p.tableau("categorie_moderne", 1068, ym + 324, 508, 310, cols_std(col("Carnet", "Categorie_Groupe"), "Catégorie"),
+              (col("Carnet", "Categorie_Groupe"), "Ascending"), "=Titre catégorie", sous, filtre_segment(5), mef_pct,
+              {"Carnet.Categorie_Groupe": 140}, spark)
+    p.tableau("categorie_btob", 24, ym + 648, 508, 310, cols_std(col("Carnet", "Categorie_Groupe"), "Catégorie"),
+              (col("Carnet", "Categorie_Groupe"), "Ascending"), "=Titre catégorie", sous, filtre_segment(6), mef_pct,
+              {"Carnet.Categorie_Groupe": 140}, spark)
+
+    p.carte("pied_de_page", 24, ym + 972, 1552, 30, "Pied de page", 8, GRIS, "Segoe UI")
+    assert ym + 1002 <= p.hauteur, ym + 1002
+    return p
+
+
+# ====================================================================== pages Paramètres et Contrôle
+def page_parametres() -> Page:
+    p = Page("Parametres", "Paramètres", 1600, 1100)
+    p.zone("titre", 24, 16, 1552, 60, fond=MARINE, bordure=False, texte_zone="Paramètres du rapport",
+           style={"fontFamily": "Segoe UI Bold", "fontSize": "18pt", "color": "#FFFFFF"})
+    p.zone("aide", 24, 84, 1552, 44, fond="#FFFFFF",
+           texte_zone="Les paramètres se modifient dans le classeur Carnet_Modele.xlsx (chemin : paramètre CheminParametres), puis Accueil › Actualiser. "
+                      "Les noms des colonnes de votre export se saisissent dans la feuille Parametres_Colonnes.",
+           style={"fontFamily": "Segoe UI", "fontSize": "10pt", "color": TEXTE})
+    p.tableau("param_generaux", 24, 140, 1000, 560,
+              [(col("Param_Liste", "Parametre"), "Paramètre"), (col("Param_Liste", "Valeur"), "Valeur"), (col("Param_Liste", "Description"), "Description")],
+              (col("Param_Liste", "Parametre"), "Ascending"), "Paramètres généraux (feuille Parametres_Generaux)")
+    p.tableau("param_segments", 1040, 140, 536, 260,
+              [(col("Segments", "Libelle"), "Colonne"), (col("Segments", "Niveau"), "Niveau"), (col("Segments", "Valeur"), "Valeur dans les données")],
+              (col("Segments", "Libelle"), "Ascending"), "Colonnes de cartes (feuille Colonnes_Cartes)")
+    p.tableau("param_statuts", 1040, 414, 536, 286,
+              [(col("Statuts", "Code"), "Code"), (col("Statuts", "Libelle"), "Libellé"), (col("Statuts", "Afficher"), "Affiché"), (col("Statuts", "Couleur"), "Couleur")],
+              (col("Statuts", "Libelle"), "Ascending"), "Statuts d'expédition (feuille Statuts)")
+    p.tableau("param_colonnes", 24, 714, 1552, 370,
+              [(col("Param_Colonnes", "Champ_Modele"), "Champ du modèle"), (col("Param_Colonnes", "Colonne_Source"), "Colonne de votre export"),
+               (col("Param_Colonnes", "Type"), "Type"), (col("Param_Colonnes", "Obligatoire"), "Obligatoire"), (col("Param_Colonnes", "Description"), "Description")],
+              (col("Param_Colonnes", "Champ_Modele"), "Ascending"), "Correspondance des colonnes (feuille Parametres_Colonnes)")
+    return p
+
+
+def page_controle() -> Page:
+    p = Page("Controle", "Contrôle", 1600, 760)
+    p.zone("titre", 24, 16, 1552, 60, fond=MARINE, bordure=False, texte_zone="Contrôle des données chargées",
+           style={"fontFamily": "Segoe UI Bold", "fontSize": "18pt", "color": "#FFFFFF"})
+    cartes = [("Nb extractions", "Extractions chargées"), ("Nb lignes", "Lignes (dernière extraction)"),
+              ("Nb lignes sans date d'origine", "Lignes sans date d'origine"), ("Montant sans date d'origine", "Montant sans date d'origine"),
+              ("Nb lignes DAS vide", "Lignes sans DAS"), ("Nb lignes statut inconnu", "Lignes au statut inconnu"),
+              ("Nb lignes montant nul ou négatif", "Lignes à montant ≤ 0")]
+    for i, (m, titre) in enumerate(cartes):
+        p.carte(f"ctrl_{i + 1}", 24 + i * 222, 92, 210, 92, m, 20, MARINE, "Segoe UI Bold", titre=titre, fond="#FFFFFF", bordure=True)
+    p.tableau("ctrl_perimetres", 24, 200, 760, 540,
+              [(col("Carnet", "DAS"), "DAS"), (col("Carnet", "Reseau"), "Réseau"), (mesure("Carnet total M"), "Carnet M€"),
+               (mesure("Nb lignes"), "Lignes"), (mesure("% échu"), "% échu")],
+              (col("Carnet", "DAS"), "Ascending"), "Carnet par DAS et réseau (dernière extraction)")
+    p.tableau("ctrl_extractions", 800, 200, 776, 540,
+              [(col("Extraction", "Libelle_Extraction"), "Extraction"), (mesure("Carnet total M"), "Carnet M€"),
+               (mesure("Carnet échus M"), "Échus M€"), (mesure("% échu"), "% échu"), (mesure("Nb lignes"), "Lignes")],
+              (col("Extraction", "Libelle_Extraction"), "Ascending"), "Historique des extractions")
+    return p
+
+
+# ====================================================================== écriture du projet
+def ecrire_json(chemin: Path, contenu: dict) -> None:
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    chemin.write_text(json.dumps(contenu, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def plateforme(type_, nom) -> dict:
+    return {"$schema": S_PLATFORM, "metadata": {"type": type_, "displayName": nom},
+            "config": {"version": "2.0", "logicalId": str(uuid.uuid5(uuid.NAMESPACE_URL, f"carnet-pmc/{type_}"))}}
+
+
+def ecrire_modele(dossier: Path) -> None:
+    ecrire_json(dossier / "definition.pbism", {"$schema": S_PBISM, "version": "4.2", "settings": {}})
+    ecrire_json(dossier / ".platform", plateforme("SemanticModel", NOM))
+    d = dossier / "definition"
+    (d / "tables").mkdir(parents=True, exist_ok=True)
+    (d / "database.tmdl").write_text("database\n\tcompatibilityLevel: 1601\n\n", encoding="utf-8")
+    objets = objets_modele()
+
+    def desindente(t: str) -> str:
+        return "\n".join(l[1:] if l.startswith(T) else l for l in t.splitlines()) + "\n"
+
+    tables = [n for k, n, _ in objets if k == "table"]
+    requetes = [n for k, n, _ in objets if k in ("expression", "table")]
+    model = [
+        "model Model",
+        "\tculture: fr-FR",
+        "\tdefaultPowerBIDataSourceVersion: powerBI_V3",
+        "\tdiscourageImplicitMeasures",
+        "\tsourceQueryCulture: fr-FR",
+        "\tdataAccessOptions",
+        "\t\tlegacyRedirects",
+        "\t\treturnErrorValuesAsNull",
+        "",
+        "annotation __PBI_TimeIntelligenceEnabled = 0",
+        "",
+        "annotation PBI_QueryOrder = " + json.dumps(requetes, ensure_ascii=False),
+        "",
+    ] + [f"ref table {n}" for n in tables] + [""]
+    (d / "model.tmdl").write_text("\n".join(model) + "\n", encoding="utf-8")
+    (d / "expressions.tmdl").write_text("\n".join(desindente(t) for k, _, t in objets if k == "expression"), encoding="utf-8")
+    (d / "relationships.tmdl").write_text("\n".join(desindente(t) for k, _, t in objets if k == "relationship"), encoding="utf-8")
+    for k, n, t in objets:
+        if k == "table":
+            (d / "tables" / f"{n}.tmdl").write_text(desindente(t), encoding="utf-8")
+
+
+def ecrire_rapport(dossier: Path, pages: list[Page]) -> list[Path]:
+    fichiers = []
+    ecrire_json(dossier / "definition.pbir", {"$schema": S_PBIR, "version": "4.0",
+                                              "datasetReference": {"byPath": {"path": f"../{NOM}.SemanticModel"}}})
+    ecrire_json(dossier / ".platform", plateforme("Report", NOM))
+    d = dossier / "definition"
+    ecrire_json(d / "version.json", {"$schema": S_VERSION, "version": "2.0.0"})
+    fichiers.append(d / "version.json")
+    ecrire_json(d / "report.json", {
+        "$schema": S_REPORT,
+        "themeCollection": {
+            "baseTheme": {"name": "CY24SU10", "reportVersionAtImport": "5.61", "type": "SharedResources"},
+            "customTheme": {"name": "theme_carnet.json", "reportVersionAtImport": "5.61", "type": "RegisteredResources"},
+        },
+        "layoutOptimization": "None",
+        "objects": {"outspacePane": [{"properties": {"expanded": lit(False), "visible": lit(True)}}]},
+        "resourcePackages": [
+            {"name": "SharedResources", "type": "SharedResources", "items": [{"name": "CY24SU10", "path": "BaseThemes/CY24SU10.json", "type": "BaseTheme"}]},
+            {"name": "RegisteredResources", "type": "RegisteredResources", "items": [{"name": "theme_carnet.json", "path": "theme_carnet.json", "type": "CustomTheme"}]},
+        ],
+        "settings": {"useStylableVisualContainerHeader": True, "exportDataMode": "AllowSummarizedAndUnderlying",
+                     "defaultDrillFilterOtherVisuals": True, "allowChangeFilterTypes": True, "useEnhancedTooltips": True},
+    })
+    fichiers.append(d / "report.json")
+    ecrire_json(d / "pages" / "pages.json", {"$schema": S_PAGES, "pageOrder": [pg.nom for pg in pages], "activePageName": pages[0].nom})
+    fichiers.append(d / "pages" / "pages.json")
+    for pg in pages:
+        ecrire_json(d / "pages" / pg.nom / "page.json", pg.json())
+        fichiers.append(d / "pages" / pg.nom / "page.json")
+        for v in pg.visuels:
+            f = d / "pages" / pg.nom / "visuals" / v["name"] / "visual.json"
+            ecrire_json(f, v)
+            fichiers.append(f)
+    ressources = dossier / "StaticResources"
+    (ressources / "SharedResources" / "BaseThemes").mkdir(parents=True, exist_ok=True)
+    (ressources / "RegisteredResources").mkdir(parents=True, exist_ok=True)
+    shutil.copy(THEME_BASE, ressources / "SharedResources" / "BaseThemes" / "CY24SU10.json")
+    shutil.copy(THEME, ressources / "RegisteredResources" / "theme_carnet.json")
+    return fichiers
+
+
+def valider(fichiers: list[Path], schemas: Path) -> int:
+    """Valide chaque JSON contre son $schema (copie locale du dépôt microsoft/json-schemas)."""
+    import jsonschema
+    from referencing import Registry, Resource
+    from referencing.jsonschema import DRAFT7
+
+    registre = Registry()
+    for f in schemas.rglob("*.json"):
+        try:
+            contenu = json.loads(f.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            continue
+        ressource = Resource.from_contents(contenu, default_specification=DRAFT7)
+        registre = registre.with_resource(f"{URL}/" + f.relative_to(schemas).as_posix(), ressource)
+    erreurs = 0
+    for f in fichiers:
+        doc = json.loads(f.read_text(encoding="utf-8"))
+        schema = registre.get_or_retrieve(doc["$schema"]).value.contents
+        v = jsonschema.Draft7Validator(schema, registry=registre)
+        for e in v.iter_errors(doc):
+            erreurs += 1
+            if erreurs <= 25:
+                print(f"  {f.relative_to(PROJET)} : {e.json_path} : {e.message[:200]}")
+    return erreurs
+
+
+def main() -> None:
+    if PROJET.exists():
+        shutil.rmtree(PROJET)
+    PROJET.mkdir(parents=True)
+    ecrire_json(PROJET / f"{NOM}.pbip", {"$schema": S_PBIP, "version": "1.0",
+                                          "artifacts": [{"report": {"path": f"{NOM}.Report"}}],
+                                          "settings": {"enableAutoRecovery": True}})
+    (PROJET / ".gitignore").write_text("**/.pbi/localSettings.json\n**/.pbi/cache.abf\n", encoding="utf-8")
+    ecrire_modele(PROJET / f"{NOM}.SemanticModel")
+    pages = [page_carnet(), page_parametres(), page_controle()]
+    fichiers = ecrire_rapport(PROJET / f"{NOM}.Report", pages)
+    print(f"{PROJET.relative_to(RACINE)} : {sum(len(p.visuels) for p in pages)} visuels sur {len(pages)} pages")
+
+    schemas = None
+    if "--schemas" in sys.argv:
+        schemas = Path(sys.argv[sys.argv.index("--schemas") + 1])
+    if schemas:
+        n = valider(fichiers, schemas)
+        print(f"Validation schémas : {len(fichiers)} fichiers, {n} erreur(s)")
+        if n:
+            sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

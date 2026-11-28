@@ -1,0 +1,23 @@
+table Extraction
+
+	column Date_Extraction
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: Date_Extraction
+
+	column Libelle_Extraction
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Libelle_Extraction
+		sortByColumn: Date_Extraction
+
+	partition Extraction = m
+		mode: import
+		source =
+				let
+				    Source = Table.Distinct(Table.SelectColumns(Carnet, {"Date_Extraction"})),
+				    Libelle = Table.AddColumn(Source, "Libelle_Extraction", each Date.ToText([Date_Extraction], "dd/MM/yyyy"), type text),
+				    Tri = Table.Sort(Libelle, {{"Date_Extraction", Order.Ascending}})
+				in
+				    Tri

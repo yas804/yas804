@@ -1,0 +1,40 @@
+table Segments
+
+	column Ordre
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Ordre
+
+	column Libelle
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Libelle
+		sortByColumn: Ordre
+
+	column Niveau
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Niveau
+
+	column Valeur
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Valeur
+
+	column Couleur
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Couleur
+
+	partition Segments = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(CheminParametres), null, true),
+				    T = Source{[Item = "T_Segments", Kind = "Table"]}[Data],
+				    Lignes = Table.SelectRows(T, each [Libelle] <> null),
+				    Typage = Table.TransformColumnTypes(Lignes, {{"Ordre", Int64.Type}, {"Libelle", type text}, {"Niveau", type text}, {"Valeur", type text}, {"Couleur", type text}})
+				in
+				    Typage

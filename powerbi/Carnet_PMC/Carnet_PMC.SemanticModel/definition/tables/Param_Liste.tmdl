@@ -1,0 +1,39 @@
+table Param_Liste
+
+	column Parametre
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Parametre
+		sortByColumn: Ordre
+
+	column Valeur
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Valeur
+
+	column Description
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Description
+
+	column Ordre
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Ordre
+
+	partition Param_Liste = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(CheminParametres), null, true),
+				    T = Source{[Item = "T_Parametres", Kind = "Table"]}[Data],
+				    Lignes = Table.SelectRows(T, each [Parametre] <> null),
+				    Texte = Table.TransformColumns(Lignes, {{"Valeur", each
+				        if _ = null then "(vide)"
+				        else if Value.Is(_, type number) then Number.ToText(_, "G", "fr-FR")
+				        else let t = Text.From(_, "fr-FR") in if Text.StartsWith(t, "data:") then "(image intégrée)" else t, type text}}),
+				    Index = Table.AddIndexColumn(Texte, "Ordre", 1, 1, Int64.Type),
+				    Typage = Table.TransformColumnTypes(Index, {{"Parametre", type text}, {"Description", type text}})
+				in
+				    Typage

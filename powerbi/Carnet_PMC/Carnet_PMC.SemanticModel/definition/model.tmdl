@@ -1,0 +1,23 @@
+model Model
+	culture: fr-FR
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: fr-FR
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["CheminParametres", "CheminDonnees", "Param_Colonnes", "Parametres", "Param_Liste", "Segments", "Statuts", "Carnet", "Extraction", "Colonnes_Matrice", "Mesures"]
+
+ref table Param_Colonnes
+ref table Parametres
+ref table Param_Liste
+ref table Segments
+ref table Statuts
+ref table Carnet
+ref table Extraction
+ref table Colonnes_Matrice
+ref table Mesures
+

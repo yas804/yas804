@@ -51,7 +51,7 @@ def colonne(n, type_, fmt=None, cache=False, tri=None, resume="none", categorie=
 
 
 def partition(nom_table, m):
-    return f"{T*2}partition {nom_table} = m\n{T*3}mode: import\n{T*3}source =\n{bloc(m, 4)}"
+    return f"{T*2}partition {nom_table} = m\n{T*3}mode: import\n{T*3}source =\n{bloc(m, 5)}"
 
 
 def table(nom_table, colonnes, m):
@@ -134,9 +134,16 @@ in
 
 M_CARNET = """
 let
-    P = Parametres{0},
+    // 0. Paramètres lus directement dans le classeur (requête autonome : évite l'erreur Formula.Firewall)
+    Classeur = Excel.Workbook(File.Contents(CheminParametres), null, true),
+    TParam = Table.SelectRows(Classeur{[Item = "T_Parametres", Kind = "Table"]}[Data], each [Parametre] <> null),
+    P = Record.FromList(TParam[Valeur], List.Transform(TParam[Parametre], Text.Trim)),
+    Param_Colonnes = Table.SelectRows(Table.TransformColumnTypes(Classeur{[Item = "T_Colonnes", Kind = "Table"]}[Data],
+        {{"Champ_Modele", type text}, {"Colonne_Source", type text}, {"Type", type text}, {"Obligatoire", type text}}), each [Champ_Modele] <> null),
+    Statuts = Table.TransformColumns(Table.SelectRows(Classeur{[Item = "T_Statuts", Kind = "Table"]}[Data], each [Code] <> null),
+        {{"Code", each Text.Trim(Text.From(_, "fr-FR")), type text}}),
     JoursCourt = if P[Jours_Livrable_Court] = null then 3 else P[Jours_Livrable_Court],
-    DateParDefaut = if P[Date_Reference] = null then Date.From(DateTime.LocalNow()) else P[Date_Reference],
+    DateParDefaut = if P[Date_Reference] = null then Date.From(DateTime.LocalNow()) else Date.From(P[Date_Reference]),
 
     // 1. Lecture du fichier (Excel : feuille paramétrée ; CSV : séparateur paramétré)
     Extension = Text.Lower(List.Last(Text.Split(CheminDonnees, "."))),
@@ -180,7 +187,7 @@ let
     LivCourt = Table.AddColumn(LivM, "Est_Livrable_Court", each [Jours_Ecart] <> null and [Jours_Ecart] <= JoursCourt, type logical),
     Retard = Table.AddColumn(LivCourt, "Jours_Retard", each if [Est_Echu] then -[Jours_Ecart] else 0, Int64.Type),
     Age = Table.AddColumn(Retard, "Age_Jours", each if [Date_Commande] = null then null else Duration.Days([Date_Extraction] - [Date_Commande]), Int64.Type),
-    Bloque = Table.AddColumn(Age, "Est_Bloque", each [Code_Statut] <> null and [Code_Statut] = Text.From(P[Code_Statut_Bloque]), type logical),
+    Bloque = Table.AddColumn(Age, "Est_Bloque", each [Code_Statut] <> null and [Code_Statut] = Text.Trim(Text.From(P[Code_Statut_Bloque], "fr-FR")), type logical),
 
     // 4. Statuts d'expédition (feuille Statuts) : libellé, regroupement « Autres », couleur
     AvecStatut = Table.NestedJoin(Bloque, {"Code_Statut"}, Statuts, {"Code"}, "S", JoinKind.LeftOuter),
@@ -452,8 +459,25 @@ MESURES += [
 ]
 
 
+# Montants en millions (affichage « 48,2 M » sans réglage d'unités dans les visuels)
+F_M = '#,0.0 " M"'
+M_BASES = ["Carnet total", "Carnet livrable (échus + mois)", "Livrable 3 jours", "Carnet échus", "Carnet bloqué"]
+MESURES += [(f"{b} M", f"DIVIDE ( [{b}], 1000000 )", F_M, "1. Carnet") for b in M_BASES]
+
+# Libellés de la colonne / du périmètre filtré (table Segments, filtre de niveau visuel)
+MESURES += [
+    ("Libellé colonne", 'COALESCE ( SELECTEDVALUE ( Segments[Libelle] ), "Pôle " & MAX ( Parametres[Pole] ) )', None, "7. Cartes par colonne"),
+    ("Titre type client", '"Carnet par type de client · " & [Libellé colonne]', None, "7. Cartes par colonne"),
+    ("Titre statut", '"Carnet par statut d\'expédition · " & [Libellé colonne]', None, "7. Cartes par colonne"),
+    ("Titre matrice", '"Carnet par magasin usine / famille de produit · " & [Libellé colonne]', None, "7. Cartes par colonne"),
+    ("Titre catégorie", '"Carnet par catégorie · " & [Libellé colonne]', None, "7. Cartes par colonne"),
+]
+
 FORMATS = {m[0]: m[2] for m in MESURES}
-MESURES += [(f"{m} (col)", par_colonne(m), FORMATS.get(m), "7. Cartes par colonne") for m in CARTES + CARTES_TXT]
+FORMATS_DYN = {m[0]: m[5] for m in MESURES if len(m) > 5}
+A_ENVELOPPER = (CARTES + CARTES_TXT + [f"{b} M" for b in M_BASES[:4]]
+                + ["% du carnet (statut)", "Valeur matrice", "Fond matrice", "Couleur police matrice"])
+MESURES += [(f"{m} (col)", par_colonne(m), FORMATS.get(m), "7. Cartes par colonne", None, FORMATS_DYN.get(m)) for m in A_ENVELOPPER]
 
 
 def mesure_tmdl(m) -> str:
@@ -472,31 +496,32 @@ def mesure_tmdl(m) -> str:
     return "\n".join(l)
 
 
-def main() -> None:
+def objets_modele() -> list[tuple[str, str, str]]:
+    """Liste (type, nom, texte TMDL indenté d'un niveau) : expression, table ou relationship."""
     parties = []
     for p in ("CheminParametres", "CheminDonnees"):
-        parties.append(
+        parties.append(("expression", p,
             f'{T}expression {p} = "C:\\Carnet\\Carnet_Modele.xlsx" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]\n'
             f"{T*2}annotation PBI_ResultType = Text"
-        )
+        ))
 
-    parties.append(table("Param_Colonnes", [colonne(c, "string") for c in ("Champ_Modele", "Colonne_Source", "Type", "Obligatoire", "Description")], M_PARAM_COLONNES))
+    parties.append(("table", "Param_Colonnes", table("Param_Colonnes", [colonne(c, "string") for c in ("Champ_Modele", "Colonne_Source", "Type", "Obligatoire", "Description")], M_PARAM_COLONNES)))
 
     cols_p = []
     for p, *_ in PARAMETRES:
         tt = TYPES_TMDL_PARAMS[type_param(p)]
         fmt = "dd/mm/yyyy" if tt == "dateTime" else ("0.0 %" if p.startswith("Seuil_Echu") else None)
         cols_p.append(colonne(p, tt, fmt, categorie="ImageUrl" if p.endswith("_Logo") else None))
-    parties.append(table("Parametres", cols_p, M_PARAMETRES))
+    parties.append(("table", "Parametres", table("Parametres", cols_p, M_PARAMETRES)))
 
-    parties.append(table("Param_Liste", [colonne("Parametre", "string", tri="Ordre"), colonne("Valeur", "string"),
-                                         colonne("Description", "string"), colonne("Ordre", "int64", cache=True)], M_PARAM_LISTE))
+    parties.append(("table", "Param_Liste", table("Param_Liste", [colonne("Parametre", "string", tri="Ordre"), colonne("Valeur", "string"),
+                                         colonne("Description", "string"), colonne("Ordre", "int64", cache=True)], M_PARAM_LISTE)))
 
-    parties.append(table("Segments", [colonne("Ordre", "int64", cache=True), colonne("Libelle", "string", tri="Ordre"),
-                                      colonne("Niveau", "string"), colonne("Valeur", "string"), colonne("Couleur", "string", cache=True)], M_SEGMENTS))
+    parties.append(("table", "Segments", table("Segments", [colonne("Ordre", "int64", cache=True), colonne("Libelle", "string", tri="Ordre"),
+                                      colonne("Niveau", "string"), colonne("Valeur", "string"), colonne("Couleur", "string", cache=True)], M_SEGMENTS)))
 
-    parties.append(table("Statuts", [colonne("Code", "string"), colonne("Libelle", "string", tri="Ordre"), colonne("Afficher", "string"),
-                                     colonne("Ordre", "int64", cache=True), colonne("Couleur", "string")], M_STATUTS))
+    parties.append(("table", "Statuts", table("Statuts", [colonne("Code", "string"), colonne("Libelle", "string", tri="Ordre"), colonne("Afficher", "string"),
+                                     colonne("Ordre", "int64", cache=True), colonne("Couleur", "string")], M_STATUTS)))
 
     cols = []
     for champ, _src, type_, *_ in COLONNES:
@@ -522,20 +547,24 @@ def main() -> None:
         colonne("Categorie_Groupe", "string", tri="Ordre_Categorie"),
         colonne("Ordre_Categorie", "int64", cache=True),
     ]
-    parties.append(table("Carnet", cols, M_CARNET))
+    parties.append(("table", "Carnet", table("Carnet", cols, M_CARNET)))
 
-    parties.append(table("Extraction", [colonne("Date_Extraction", "dateTime", "dd/mm/yyyy"),
-                                        colonne("Libelle_Extraction", "string", tri="Date_Extraction")], M_EXTRACTION))
+    parties.append(("table", "Extraction", table("Extraction", [colonne("Date_Extraction", "dateTime", "dd/mm/yyyy"),
+                                        colonne("Libelle_Extraction", "string", tri="Date_Extraction")], M_EXTRACTION)))
 
-    parties.append(table("Colonnes_Matrice", [colonne("Colonne", "string", tri="Ordre"), colonne("Ordre", "int64", cache=True),
-                                              colonne("Type", "string", cache=True)], M_COLONNES_MATRICE))
+    parties.append(("table", "Colonnes_Matrice", table("Colonnes_Matrice", [colonne("Colonne", "string", tri="Ordre"), colonne("Ordre", "int64", cache=True),
+                                              colonne("Type", "string", cache=True)], M_COLONNES_MATRICE)))
 
-    parties.append("\n\n".join([f"{T}table Mesures"] + [mesure_tmdl(m) for m in MESURES]
-                               + [colonne("Colonne", "string", cache=True), partition("Mesures", M_MESURES)]))
+    parties.append(("table", "Mesures", "\n\n".join([f"{T}table Mesures"] + [mesure_tmdl(m) for m in MESURES]
+                               + [colonne("Colonne", "string", cache=True), partition("Mesures", M_MESURES)])))
 
-    parties.append(f"{T}relationship Carnet_Extraction\n{T*2}fromColumn: Carnet.Date_Extraction\n{T*2}toColumn: Extraction.Date_Extraction")
+    parties.append(("relationship", "Carnet_Extraction", f"{T}relationship Carnet_Extraction\n{T*2}fromColumn: Carnet.Date_Extraction\n{T*2}toColumn: Extraction.Date_Extraction"))
+    return parties
 
-    SORTIE.write_text("createOrReplace\n\n" + "\n\n".join(parties) + "\n", encoding="utf-8")
+
+def main() -> None:
+    parties = objets_modele()
+    SORTIE.write_text("createOrReplace\n\n" + "\n\n".join(t for _, _, t in parties) + "\n", encoding="utf-8")
 
     # plan B : vue Requête DAX
     dax = ["// Plan B : coller dans la vue Requête DAX, exécuter, puis « Mettre à jour le modèle avec les modifications ».",

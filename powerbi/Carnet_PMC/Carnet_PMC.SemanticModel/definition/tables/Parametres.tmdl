@@ -1,0 +1,162 @@
+table Parametres
+
+	column Titre_Page
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Titre_Page
+
+	column Pole
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Pole
+
+	column Direction
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Direction
+
+	column Plateforme
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Plateforme
+
+	column Societe_1_Code
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Societe_1_Code
+
+	column Societe_1_Nom
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Societe_1_Nom
+
+	column Societe_1_Logo
+		dataType: string
+		dataCategory: ImageUrl
+		summarizeBy: none
+		sourceColumn: Societe_1_Logo
+
+	column Societe_2_Code
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Societe_2_Code
+
+	column Societe_2_Nom
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Societe_2_Nom
+
+	column Societe_2_Logo
+		dataType: string
+		dataCategory: ImageUrl
+		summarizeBy: none
+		sourceColumn: Societe_2_Logo
+
+	column Date_Reference
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: Date_Reference
+
+	column Jours_Livrable_Court
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Jours_Livrable_Court
+
+	column Seuil_Echu_Vert
+		dataType: double
+		formatString: 0.0 %
+		summarizeBy: none
+		sourceColumn: Seuil_Echu_Vert
+
+	column Seuil_Echu_Orange
+		dataType: double
+		formatString: 0.0 %
+		summarizeBy: none
+		sourceColumn: Seuil_Echu_Orange
+
+	column Seuil_Retard_Vert
+		dataType: double
+		summarizeBy: none
+		sourceColumn: Seuil_Retard_Vert
+
+	column Seuil_Retard_Orange
+		dataType: double
+		summarizeBy: none
+		sourceColumn: Seuil_Retard_Orange
+
+	column Seuil_Age_Vert
+		dataType: double
+		summarizeBy: none
+		sourceColumn: Seuil_Age_Vert
+
+	column Seuil_Age_Orange
+		dataType: double
+		summarizeBy: none
+		sourceColumn: Seuil_Age_Orange
+
+	column Code_Statut_Bloque
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Code_Statut_Bloque
+
+	column Nb_Magasins_Principaux
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Nb_Magasins_Principaux
+
+	column Nb_Familles_Principales
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Nb_Familles_Principales
+
+	column Nb_Categories_Principales
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Nb_Categories_Principales
+
+	column Feuille_Donnees
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Feuille_Donnees
+
+	column Separateur_CSV
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Separateur_CSV
+
+	partition Parametres = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(CheminParametres), null, true),
+				    T = Source{[Item = "T_Parametres", Kind = "Table"]}[Data],
+				    Paires = Table.SelectRows(Table.SelectColumns(T, {"Parametre", "Valeur"}), each [Parametre] <> null),
+				    UneLigne = Table.FromRecords({Record.FromList(Paires[Valeur], List.Transform(Paires[Parametre], Text.Trim))}),
+				    Typage = Table.TransformColumnTypes(UneLigne, {
+				        {"Titre_Page", type text},
+				        {"Pole", type text},
+				        {"Direction", type text},
+				        {"Plateforme", type text},
+				        {"Societe_1_Code", type text},
+				        {"Societe_1_Nom", type text},
+				        {"Societe_1_Logo", type text},
+				        {"Societe_2_Code", type text},
+				        {"Societe_2_Nom", type text},
+				        {"Societe_2_Logo", type text},
+				        {"Date_Reference", type date},
+				        {"Jours_Livrable_Court", Int64.Type},
+				        {"Seuil_Echu_Vert", type number},
+				        {"Seuil_Echu_Orange", type number},
+				        {"Seuil_Retard_Vert", type number},
+				        {"Seuil_Retard_Orange", type number},
+				        {"Seuil_Age_Vert", type number},
+				        {"Seuil_Age_Orange", type number},
+				        {"Code_Statut_Bloque", type text},
+				        {"Nb_Magasins_Principaux", Int64.Type},
+				        {"Nb_Familles_Principales", Int64.Type},
+				        {"Nb_Categories_Principales", Int64.Type},
+				        {"Feuille_Donnees", type text},
+				        {"Separateur_CSV", type text}}, "fr-FR")
+				in
+				    Typage

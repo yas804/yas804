@@ -1,0 +1,31 @@
+table Colonnes_Matrice
+
+	column Colonne
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Colonne
+		sortByColumn: Ordre
+
+	column Ordre
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Ordre
+
+	column Type
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Type
+
+	partition Colonnes_Matrice = m
+		mode: import
+		source =
+				let
+				    Familles = Table.Distinct(Table.SelectColumns(Carnet, {"Famille_Groupe", "Ordre_Famille"})),
+				    Renomme = Table.RenameColumns(Familles, {{"Famille_Groupe", "Colonne"}, {"Ordre_Famille", "Ordre"}}),
+				    Type = Table.AddColumn(Renomme, "Type", each "Famille", type text),
+				    Fixes = #table(type table [Colonne = text, Ordre = Int64.Type, Type = text], {{"Total", 101, "Total"}, {"Échu", 102, "Échu"}, {"% échu", 103, "% échu"}}),
+				    Tout = Table.Combine({Type, Fixes})
+				in
+				    Tout

@@ -1,0 +1,821 @@
+table Mesures
+
+	measure 'Date extraction retenue' =
+			MAX ( Extraction[Date_Extraction] )
+		formatString: dd/mm/yyyy
+		displayFolder: 0. Contexte
+
+	measure 'Date extraction M-1' =
+			VAR _d = [Date extraction retenue]
+			RETURN
+			    CALCULATE ( MAX ( Extraction[Date_Extraction] ), REMOVEFILTERS ( Extraction ), Extraction[Date_Extraction] <= EOMONTH ( _d, -1 ) )
+		formatString: dd/mm/yyyy
+		displayFolder: 0. Contexte
+
+	measure 'Titre page' =
+			MAX ( Parametres[Titre_Page] )
+		displayFolder: 0. Contexte
+
+	measure Bandeau =
+			"Pôle " & MAX ( Parametres[Pole] ) & "  ·  " & MAX ( Parametres[Direction] ) & "  ·  " & MAX ( Parametres[Plateforme] )
+		displayFolder: 0. Contexte
+
+	measure 'Libellé pôle' =
+			"Pôle " & MAX ( Parametres[Pole] )
+		displayFolder: 0. Contexte
+
+	measure 'Libellé mise à jour' =
+			"Mise à jour " & FORMAT ( [Date extraction retenue], "dd/mm/yyyy" )
+		displayFolder: 0. Contexte
+
+	measure 'Libellé société 1' =
+			"Société " & MAX ( Parametres[Societe_1_Code] )
+		displayFolder: 0. Contexte
+
+	measure 'Libellé société 2' =
+			"Société " & MAX ( Parametres[Societe_2_Code] )
+		displayFolder: 0. Contexte
+
+	measure 'Nom société 1' =
+			MAX ( Parametres[Societe_1_Nom] )
+		displayFolder: 0. Contexte
+
+	measure 'Nom société 2' =
+			MAX ( Parametres[Societe_2_Nom] )
+		displayFolder: 0. Contexte
+
+	measure 'Logo société 1' =
+			MAX ( Parametres[Societe_1_Logo] )
+		displayFolder: 0. Contexte
+		dataCategory: ImageUrl
+
+	measure 'Logo société 2' =
+			MAX ( Parametres[Societe_2_Logo] )
+		displayFolder: 0. Contexte
+		dataCategory: ImageUrl
+
+	measure 'Libellé livrable court' =
+			"Livrable " & MAX ( Parametres[Jours_Livrable_Court] ) & " jours"
+		displayFolder: 0. Contexte
+
+	measure 'Seuil échu vert' =
+			MAX ( Parametres[Seuil_Echu_Vert] )
+		formatString: 0.0 %
+		displayFolder: 0. Contexte
+
+	measure 'Seuil échu orange' =
+			MAX ( Parametres[Seuil_Echu_Orange] )
+		formatString: 0.0 %
+		displayFolder: 0. Contexte
+
+	measure 'Seuil retard vert' =
+			MAX ( Parametres[Seuil_Retard_Vert] )
+		formatString: #,0
+		displayFolder: 0. Contexte
+
+	measure 'Seuil retard orange' =
+			MAX ( Parametres[Seuil_Retard_Orange] )
+		formatString: #,0
+		displayFolder: 0. Contexte
+
+	measure 'Seuil âge vert' =
+			MAX ( Parametres[Seuil_Age_Vert] )
+		formatString: #,0
+		displayFolder: 0. Contexte
+
+	measure 'Seuil âge orange' =
+			MAX ( Parametres[Seuil_Age_Orange] )
+		formatString: #,0
+		displayFolder: 0. Contexte
+
+	measure 'Libellé seuil échu' =
+			"seuil vert < " & FORMAT ( [Seuil échu vert], "0.0 %" )
+		displayFolder: 0. Contexte
+
+	measure 'Libellé seuil retard' =
+			"vert ≤ " & [Seuil retard vert] & " j · orange ≤ " & [Seuil retard orange] & " j"
+		displayFolder: 0. Contexte
+
+	measure 'Libellé seuil âge' =
+			"vert ≤ " & [Seuil âge vert] & " j · orange ≤ " & [Seuil âge orange] & " j"
+		displayFolder: 0. Contexte
+
+	measure 'Libellé commandes échues' =
+			"dont échues : " & FORMAT ( [Nb commandes échues], "#,0" ) & " (" & FORMAT ( [% commandes échues], "0.0 %" ) & ")"
+		displayFolder: 0. Contexte
+
+	measure 'Libellé bloqué' =
+			"Statut bloqué " & MAX ( Parametres[Code_Statut_Bloque] ) & " · suivi prioritaire"
+		displayFolder: 0. Contexte
+
+	measure 'Titre carte bloqué' =
+			"Carnet bloqué (statut " & MAX ( Parametres[Code_Statut_Bloque] ) & ")"
+		displayFolder: 0. Contexte
+
+	measure 'Pied de page' =
+			"Mise en forme conditionnelle : pastille % échu verte < " & FORMAT ( [Seuil échu vert], "0.0 %" )
+			    & " · orange < " & FORMAT ( [Seuil échu orange], "0.0 %" )
+			    & " · rouge au-delà (seuils modifiables dans la page Paramètres). Dates calculées sur la date d'origine. Extraction du "
+			    & FORMAT ( [Date extraction retenue], "dd/mm/yyyy" ) & " – carnet en cours uniquement (aucune ligne facturée)."
+		displayFolder: 0. Contexte
+
+	measure 'Carnet total' =
+			VAR _d = [Date extraction retenue]
+			RETURN
+			    CALCULATE ( SUM ( Carnet[Montant_HT] ), KEEPFILTERS ( Carnet[Date_Extraction] = _d ) )
+		formatString: #,0 €
+		displayFolder: 1. Carnet
+
+	measure 'Carnet livrable (échus + mois)' =
+			CALCULATE ( [Carnet total], Carnet[Est_Livrable_M] = TRUE () )
+		formatString: #,0 €
+		displayFolder: 1. Carnet
+
+	measure 'Livrable 3 jours' =
+			CALCULATE ( [Carnet total], Carnet[Est_Livrable_Court] = TRUE () )
+		formatString: #,0 €
+		displayFolder: 1. Carnet
+
+	measure 'Carnet échus' =
+			CALCULATE ( [Carnet total], Carnet[Est_Echu] = TRUE () )
+		formatString: #,0 €
+		displayFolder: 1. Carnet
+
+	measure 'Reste du carnet' =
+			[Carnet total] - [Carnet échus]
+		formatString: #,0 €
+		displayFolder: 1. Carnet
+
+	measure 'Carnet bloqué' =
+			CALCULATE ( [Carnet total], Carnet[Est_Bloque] = TRUE () )
+		formatString: #,0 €
+		displayFolder: 1. Carnet
+
+	measure '% échu' =
+			DIVIDE ( [Carnet échus], [Carnet total] )
+		formatString: 0.0 %
+		displayFolder: 2. Ratios
+
+	measure 'Part livrable 3 jours' =
+			DIVIDE ( [Livrable 3 jours], [Carnet total] )
+		formatString: 0.0 %
+		displayFolder: 2. Ratios
+
+	measure '% livrable (échus + mois)' =
+			DIVIDE ( [Carnet livrable (échus + mois)], [Carnet total] )
+		formatString: 0.0 %
+		displayFolder: 2. Ratios
+
+	measure '% bloqué' =
+			DIVIDE ( [Carnet bloqué], [Carnet total] )
+		formatString: 0.0 %
+		displayFolder: 2. Ratios
+
+	measure '% du carnet (statut)' =
+			DIVIDE (
+			    [Carnet total],
+			    CALCULATE ( [Carnet total], REMOVEFILTERS ( Carnet[Statut_Affiche], Carnet[Ordre_Statut], Carnet[Code_Statut], Carnet[Libelle_Statut] ) )
+			)
+		formatString: 0.0 %
+		displayFolder: 2. Ratios
+
+	measure '% commandes échues' =
+			DIVIDE ( [Nb commandes échues], [Nb commandes] )
+		formatString: 0.0 %
+		displayFolder: 2. Ratios
+
+	measure 'Nb commandes' =
+			VAR _d = [Date extraction retenue]
+			RETURN
+			    CALCULATE ( DISTINCTCOUNT ( Carnet[N_Commande] ), KEEPFILTERS ( Carnet[Date_Extraction] = _d ) )
+		formatString: #,0
+		displayFolder: 3. Volumes et délais
+
+	measure 'Nb commandes échues' =
+			CALCULATE ( [Nb commandes], Carnet[Est_Echu] = TRUE () )
+		formatString: #,0
+		displayFolder: 3. Volumes et délais
+
+	measure 'Nb lignes' =
+			VAR _d = [Date extraction retenue]
+			RETURN
+			    CALCULATE ( COUNTROWS ( Carnet ), KEEPFILTERS ( Carnet[Date_Extraction] = _d ) )
+		formatString: #,0
+		displayFolder: 3. Volumes et délais
+
+	measure 'Nb clients' =
+			VAR _d = [Date extraction retenue]
+			RETURN
+			    CALCULATE ( DISTINCTCOUNT ( Carnet[Code_Client] ), KEEPFILTERS ( Carnet[Date_Extraction] = _d ) )
+		formatString: #,0
+		displayFolder: 3. Volumes et délais
+
+	measure 'Retard moyen des échus (j)' =
+			VAR _d = [Date extraction retenue]
+			VAR _pondere =
+			    CALCULATE (
+			        SUMX ( Carnet, Carnet[Montant_HT] * Carnet[Jours_Retard] ),
+			        KEEPFILTERS ( Carnet[Date_Extraction] = _d ),
+			        Carnet[Est_Echu] = TRUE ()
+			    )
+			RETURN
+			    DIVIDE ( _pondere, [Carnet échus] )
+		formatString: #,0.0
+		displayFolder: 3. Volumes et délais
+
+	measure 'Âge moyen du carnet (j)' =
+			VAR _d = [Date extraction retenue]
+			VAR _pondere =
+			    CALCULATE (
+			        SUMX ( Carnet, Carnet[Montant_HT] * Carnet[Age_Jours] ),
+			        KEEPFILTERS ( Carnet[Date_Extraction] = _d ),
+			        NOT ISBLANK ( Carnet[Age_Jours] )
+			    )
+			VAR _base = CALCULATE ( [Carnet total], NOT ISBLANK ( Carnet[Age_Jours] ) )
+			RETURN
+			    DIVIDE ( _pondere, _base )
+		formatString: #,0.0
+		displayFolder: 3. Volumes et délais
+
+	measure 'Carnet total M-1' =
+			VAR _p = [Date extraction M-1]
+			RETURN
+			    IF ( NOT ISBLANK ( _p ), CALCULATE ( [Carnet total], REMOVEFILTERS ( Extraction ), Extraction[Date_Extraction] = _p ) )
+		formatString: #,0 €
+		displayFolder: 4. Évolution vs M-1
+
+	measure 'Var. Carnet total vs M-1' =
+			DIVIDE ( [Carnet total] - [Carnet total M-1], [Carnet total M-1] )
+		formatString: +0 %;-0 %;0 %
+		displayFolder: 4. Évolution vs M-1
+
+	measure 'Tendance Carnet total' =
+			VAR _v = [Var. Carnet total vs M-1]
+			RETURN
+			    IF (
+			        ISBLANK ( _v ),
+			        "pas d'historique M-1",
+			        IF ( _v > 0, "▲ ", IF ( _v < 0, "▼ ", "► " ) ) & FORMAT ( ABS ( _v ) * 100, "0" ) & " % vs M-1"
+			    )
+		displayFolder: 4. Évolution vs M-1
+
+	measure 'Couleur tendance Carnet total' =
+			VAR _v = [Var. Carnet total vs M-1]
+			RETURN
+			    SWITCH ( TRUE (), ISBLANK ( _v ) || _v = 0, "#64748B", _v > 0, "#15803D", "#B91C1C" )
+		displayFolder: 4. Évolution vs M-1
+
+	measure 'Carnet livrable (échus + mois) M-1' =
+			VAR _p = [Date extraction M-1]
+			RETURN
+			    IF ( NOT ISBLANK ( _p ), CALCULATE ( [Carnet livrable (échus + mois)], REMOVEFILTERS ( Extraction ), Extraction[Date_Extraction] = _p ) )
+		formatString: #,0 €
+		displayFolder: 4. Évolution vs M-1
+
+	measure 'Var. Carnet livrable (échus + mois) vs M-1' =
+			DIVIDE ( [Carnet livrable (échus + mois)] - [Carnet livrable (échus + mois) M-1], [Carnet livrable (échus + mois) M-1] )
+		formatString: +0 %;-0 %;0 %
+		displayFolder: 4. Évolution vs M-1
+
+	measure 'Tendance Carnet livrable (échus + mois)' =
+			VAR _v = [Var. Carnet livrable (échus + mois) vs M-1]
+			RETURN
+			    IF (
+			        ISBLANK ( _v ),
+			        "pas d'historique M-1",
+			        IF ( _v > 0, "▲ ", IF ( _v < 0, "▼ ", "► " ) ) & FORMAT ( ABS ( _v ) * 100, "0" ) & " % vs M-1"
+			    )
+		displayFolder: 4. Évolution vs M-1
+
+	measure 'Couleur tendance Carnet livrable (échus + mois)' =
+			VAR _v = [Var. Carnet livrable (échus + mois) vs M-1]
+			RETURN
+			    SWITCH ( TRUE (), ISBLANK ( _v ) || _v = 0, "#64748B", _v > 0, "#15803D", "#B91C1C" )
+		displayFolder: 4. Évolution vs M-1
+
+	measure 'Livrable 3 jours M-1' =
+			VAR _p = [Date extraction M-1]
+			RETURN
+			    IF ( NOT ISBLANK ( _p ), CALCULATE ( [Livrable 3 jours], REMOVEFILTERS ( Extraction ), Extraction[Date_Extraction] = _p ) )
+		formatString: #,0 €
+		displayFolder: 4. Évolution vs M-1
+
+	measure 'Var. Livrable 3 jours vs M-1' =
+			DIVIDE ( [Livrable 3 jours] - [Livrable 3 jours M-1], [Livrable 3 jours M-1] )
+		formatString: +0 %;-0 %;0 %
+		displayFolder: 4. Évolution vs M-1
+
+	measure 'Tendance Livrable 3 jours' =
+			VAR _v = [Var. Livrable 3 jours vs M-1]
+			RETURN
+			    IF (
+			        ISBLANK ( _v ),
+			        "pas d'historique M-1",
+			        IF ( _v > 0, "▲ ", IF ( _v < 0, "▼ ", "► " ) ) & FORMAT ( ABS ( _v ) * 100, "0" ) & " % vs M-1"
+			    )
+		displayFolder: 4. Évolution vs M-1
+
+	measure 'Couleur tendance Livrable 3 jours' =
+			VAR _v = [Var. Livrable 3 jours vs M-1]
+			RETURN
+			    SWITCH ( TRUE (), ISBLANK ( _v ) || _v = 0, "#64748B", _v > 0, "#15803D", "#B91C1C" )
+		displayFolder: 4. Évolution vs M-1
+
+	measure 'Carnet échus M-1' =
+			VAR _p = [Date extraction M-1]
+			RETURN
+			    IF ( NOT ISBLANK ( _p ), CALCULATE ( [Carnet échus], REMOVEFILTERS ( Extraction ), Extraction[Date_Extraction] = _p ) )
+		formatString: #,0 €
+		displayFolder: 4. Évolution vs M-1
+
+	measure 'Var. Carnet échus vs M-1' =
+			DIVIDE ( [Carnet échus] - [Carnet échus M-1], [Carnet échus M-1] )
+		formatString: +0 %;-0 %;0 %
+		displayFolder: 4. Évolution vs M-1
+
+	measure 'Tendance Carnet échus' =
+			VAR _v = [Var. Carnet échus vs M-1]
+			RETURN
+			    IF (
+			        ISBLANK ( _v ),
+			        "pas d'historique M-1",
+			        IF ( _v > 0, "▲ ", IF ( _v < 0, "▼ ", "► " ) ) & FORMAT ( ABS ( _v ) * 100, "0" ) & " % vs M-1"
+			    )
+		displayFolder: 4. Évolution vs M-1
+
+	measure 'Couleur tendance Carnet échus' =
+			VAR _v = [Var. Carnet échus vs M-1]
+			RETURN
+			    SWITCH ( TRUE (), ISBLANK ( _v ) || _v = 0, "#64748B", _v > 0, "#B91C1C", "#15803D" )
+		displayFolder: 4. Évolution vs M-1
+
+	measure 'Couleur % échu' =
+			VAR _v = [% échu]
+			RETURN
+			    SWITCH ( TRUE (),
+			        ISBLANK ( _v ), "#64748B",
+			        _v < [Seuil échu vert], "#15803D",
+			        _v < [Seuil échu orange], "#B45309",
+			        "#B91C1C"
+			    )
+		displayFolder: 5. Mise en forme
+
+	measure 'Fond % échu' =
+			VAR _v = [% échu]
+			RETURN
+			    SWITCH ( TRUE (),
+			        ISBLANK ( _v ), "#FFFFFF",
+			        _v < [Seuil échu vert], "#DCFCE7",
+			        _v < [Seuil échu orange], "#FEF3C7",
+			        "#FEE2E2"
+			    )
+		displayFolder: 5. Mise en forme
+
+	measure 'Couleur retard' =
+			VAR _v = [Retard moyen des échus (j)]
+			RETURN
+			    SWITCH ( TRUE (),
+			        ISBLANK ( _v ), "#64748B",
+			        _v <= [Seuil retard vert], "#15803D",
+			        _v <= [Seuil retard orange], "#B45309",
+			        "#B91C1C"
+			    )
+		displayFolder: 5. Mise en forme
+
+	measure 'Fond retard' =
+			VAR _v = [Retard moyen des échus (j)]
+			RETURN
+			    SWITCH ( TRUE (),
+			        ISBLANK ( _v ), "#FFFFFF",
+			        _v <= [Seuil retard vert], "#DCFCE7",
+			        _v <= [Seuil retard orange], "#FEF3C7",
+			        "#FEE2E2"
+			    )
+		displayFolder: 5. Mise en forme
+
+	measure 'Couleur âge' =
+			VAR _v = [Âge moyen du carnet (j)]
+			RETURN
+			    SWITCH ( TRUE (),
+			        ISBLANK ( _v ), "#64748B",
+			        _v <= [Seuil âge vert], "#15803D",
+			        _v <= [Seuil âge orange], "#B45309",
+			        "#B91C1C"
+			    )
+		displayFolder: 5. Mise en forme
+
+	measure 'Fond âge' =
+			VAR _v = [Âge moyen du carnet (j)]
+			RETURN
+			    SWITCH ( TRUE (),
+			        ISBLANK ( _v ), "#FFFFFF",
+			        _v <= [Seuil âge vert], "#DCFCE7",
+			        _v <= [Seuil âge orange], "#FEF3C7",
+			        "#FEE2E2"
+			    )
+		displayFolder: 5. Mise en forme
+
+	measure 'Fond bloqué' =
+			IF ( [Carnet bloqué] > 0, "#FEE2E2", "#FFFFFF" )
+		displayFolder: 5. Mise en forme
+
+	measure 'Couleur statut' =
+			COALESCE ( MAX ( Carnet[Couleur_Statut] ), "#94A3B8" )
+		displayFolder: 5. Mise en forme
+
+	measure 'Valeur matrice' =
+			VAR _type = SELECTEDVALUE ( Colonnes_Matrice[Type] )
+			VAR _col = SELECTEDVALUE ( Colonnes_Matrice[Colonne] )
+			RETURN
+			    SWITCH ( _type,
+			        "Famille", CALCULATE ( [Carnet total], KEEPFILTERS ( TREATAS ( { _col }, Carnet[Famille_Groupe] ) ) ) / 1000000,
+			        "Total", [Carnet total] / 1000000,
+			        "Échu", [Carnet échus] / 1000000,
+			        "% échu", [% échu]
+			    )
+		displayFolder: 5. Mise en forme
+		formatStringDefinition = IF ( SELECTEDVALUE ( Colonnes_Matrice[Type] ) = "% échu", "0.0 %", "#,0.0" )
+
+	measure 'Fond matrice' =
+			VAR _type = SELECTEDVALUE ( Colonnes_Matrice[Type] )
+			VAR _v = [Valeur matrice]
+			VAR _max =
+			    MAXX (
+			        CROSSJOIN ( ALLSELECTED ( Carnet[Magasin_Groupe] ), FILTER ( ALLSELECTED ( Colonnes_Matrice ), Colonnes_Matrice[Type] = "Famille" ) ),
+			        [Valeur matrice]
+			    )
+			VAR _r = DIVIDE ( _v, _max )
+			RETURN
+			    SWITCH ( TRUE (),
+			        _type = "% échu", [Fond % échu],
+			        NOT ISINSCOPE ( Carnet[Magasin_Groupe] ), "#EEF2F7",
+			        _type <> "Famille" || ISBLANK ( _v ), "#FFFFFF",
+			        _r >= 0.8, "#8FB0DC",
+			        _r >= 0.6, "#A9C2E5",
+			        _r >= 0.4, "#C3D5EE",
+			        _r >= 0.2, "#DCE6F5",
+			        "#EEF3FA"
+			    )
+		displayFolder: 5. Mise en forme
+
+	measure 'Couleur police matrice' =
+			SWITCH ( SELECTEDVALUE ( Colonnes_Matrice[Type] ),
+			    "Échu", "#B45309",
+			    "% échu", [Couleur % échu],
+			    "#1E293B"
+			)
+		displayFolder: 5. Mise en forme
+
+	measure 'Couleur en-tête colonne' =
+			COALESCE ( SELECTEDVALUE ( Segments[Couleur] ), "#1E5AA8" )
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Nb extractions' =
+			COUNTROWS ( Extraction )
+		formatString: #,0
+		displayFolder: 6. Contrôle
+
+	measure 'Nb lignes sans date d''origine' =
+			CALCULATE ( [Nb lignes], ISBLANK ( Carnet[Date_Livraison_Origine] ) ) + 0
+		formatString: #,0
+		displayFolder: 6. Contrôle
+
+	measure 'Montant sans date d''origine' =
+			CALCULATE ( [Carnet total], ISBLANK ( Carnet[Date_Livraison_Origine] ) ) + 0
+		formatString: #,0 €
+		displayFolder: 6. Contrôle
+
+	measure 'Nb lignes DAS vide' =
+			CALCULATE ( [Nb lignes], ISBLANK ( Carnet[DAS] ) ) + 0
+		formatString: #,0
+		displayFolder: 6. Contrôle
+
+	measure 'Nb lignes statut inconnu' =
+			CALCULATE ( [Nb lignes], ISBLANK ( Carnet[Libelle_Statut] ) ) + 0
+		formatString: #,0
+		displayFolder: 6. Contrôle
+
+	measure 'Nb lignes montant nul ou négatif' =
+			CALCULATE ( [Nb lignes], Carnet[Montant_HT] <= 0 ) + 0
+		formatString: #,0
+		displayFolder: 6. Contrôle
+
+	measure 'Carnet total M' =
+			DIVIDE ( [Carnet total], 1000000 )
+		formatString: #,0.0 " M"
+		displayFolder: 1. Carnet
+
+	measure 'Carnet livrable (échus + mois) M' =
+			DIVIDE ( [Carnet livrable (échus + mois)], 1000000 )
+		formatString: #,0.0 " M"
+		displayFolder: 1. Carnet
+
+	measure 'Livrable 3 jours M' =
+			DIVIDE ( [Livrable 3 jours], 1000000 )
+		formatString: #,0.0 " M"
+		displayFolder: 1. Carnet
+
+	measure 'Carnet échus M' =
+			DIVIDE ( [Carnet échus], 1000000 )
+		formatString: #,0.0 " M"
+		displayFolder: 1. Carnet
+
+	measure 'Carnet bloqué M' =
+			DIVIDE ( [Carnet bloqué], 1000000 )
+		formatString: #,0.0 " M"
+		displayFolder: 1. Carnet
+
+	measure 'Libellé colonne' =
+			COALESCE ( SELECTEDVALUE ( Segments[Libelle] ), "Pôle " & MAX ( Parametres[Pole] ) )
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Titre type client' =
+			"Carnet par type de client · " & [Libellé colonne]
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Titre statut' =
+			"Carnet par statut d'expédition · " & [Libellé colonne]
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Titre matrice' =
+			"Carnet par magasin usine / famille de produit · " & [Libellé colonne]
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Titre catégorie' =
+			"Carnet par catégorie · " & [Libellé colonne]
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Carnet total (col)' =
+			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+			VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [Carnet total], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [Carnet total], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+			        [Carnet total]
+			    )
+		formatString: #,0 €
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Carnet livrable (échus + mois) (col)' =
+			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+			VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [Carnet livrable (échus + mois)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [Carnet livrable (échus + mois)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+			        [Carnet livrable (échus + mois)]
+			    )
+		formatString: #,0 €
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Livrable 3 jours (col)' =
+			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+			VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [Livrable 3 jours], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [Livrable 3 jours], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+			        [Livrable 3 jours]
+			    )
+		formatString: #,0 €
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Carnet échus (col)' =
+			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+			VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [Carnet échus], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [Carnet échus], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+			        [Carnet échus]
+			    )
+		formatString: #,0 €
+		displayFolder: 7. Cartes par colonne
+
+	measure '% échu (col)' =
+			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+			VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [% échu], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [% échu], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+			        [% échu]
+			    )
+		formatString: 0.0 %
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Tendance Carnet total (col)' =
+			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+			VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [Tendance Carnet total], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [Tendance Carnet total], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+			        [Tendance Carnet total]
+			    )
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Tendance Carnet livrable (échus + mois) (col)' =
+			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+			VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [Tendance Carnet livrable (échus + mois)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [Tendance Carnet livrable (échus + mois)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+			        [Tendance Carnet livrable (échus + mois)]
+			    )
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Tendance Livrable 3 jours (col)' =
+			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+			VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [Tendance Livrable 3 jours], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [Tendance Livrable 3 jours], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+			        [Tendance Livrable 3 jours]
+			    )
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Tendance Carnet échus (col)' =
+			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+			VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [Tendance Carnet échus], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [Tendance Carnet échus], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+			        [Tendance Carnet échus]
+			    )
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Couleur tendance Carnet total (col)' =
+			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+			VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [Couleur tendance Carnet total], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [Couleur tendance Carnet total], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+			        [Couleur tendance Carnet total]
+			    )
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Couleur tendance Carnet livrable (échus + mois) (col)' =
+			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+			VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [Couleur tendance Carnet livrable (échus + mois)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [Couleur tendance Carnet livrable (échus + mois)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+			        [Couleur tendance Carnet livrable (échus + mois)]
+			    )
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Couleur tendance Livrable 3 jours (col)' =
+			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+			VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [Couleur tendance Livrable 3 jours], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [Couleur tendance Livrable 3 jours], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+			        [Couleur tendance Livrable 3 jours]
+			    )
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Couleur tendance Carnet échus (col)' =
+			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+			VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [Couleur tendance Carnet échus], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [Couleur tendance Carnet échus], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+			        [Couleur tendance Carnet échus]
+			    )
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Couleur % échu (col)' =
+			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+			VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [Couleur % échu], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [Couleur % échu], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+			        [Couleur % échu]
+			    )
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Fond % échu (col)' =
+			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+			VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [Fond % échu], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [Fond % échu], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+			        [Fond % échu]
+			    )
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Carnet total M (col)' =
+			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+			VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [Carnet total M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [Carnet total M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+			        [Carnet total M]
+			    )
+		formatString: #,0.0 " M"
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Carnet livrable (échus + mois) M (col)' =
+			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+			VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [Carnet livrable (échus + mois) M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [Carnet livrable (échus + mois) M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+			        [Carnet livrable (échus + mois) M]
+			    )
+		formatString: #,0.0 " M"
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Livrable 3 jours M (col)' =
+			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+			VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [Livrable 3 jours M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [Livrable 3 jours M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+			        [Livrable 3 jours M]
+			    )
+		formatString: #,0.0 " M"
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Carnet échus M (col)' =
+			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+			VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [Carnet échus M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [Carnet échus M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+			        [Carnet échus M]
+			    )
+		formatString: #,0.0 " M"
+		displayFolder: 7. Cartes par colonne
+
+	measure '% du carnet (statut) (col)' =
+			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+			VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [% du carnet (statut)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [% du carnet (statut)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+			        [% du carnet (statut)]
+			    )
+		formatString: 0.0 %
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Valeur matrice (col)' =
+			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+			VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [Valeur matrice], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [Valeur matrice], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+			        [Valeur matrice]
+			    )
+		displayFolder: 7. Cartes par colonne
+		formatStringDefinition = IF ( SELECTEDVALUE ( Colonnes_Matrice[Type] ) = "% échu", "0.0 %", "#,0.0" )
+
+	measure 'Fond matrice (col)' =
+			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+			VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [Fond matrice], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [Fond matrice], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+			        [Fond matrice]
+			    )
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Couleur police matrice (col)' =
+			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+			VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [Couleur police matrice], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [Couleur police matrice], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+			        [Couleur police matrice]
+			    )
+		displayFolder: 7. Cartes par colonne
+
+	column Colonne
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Colonne
+
+	partition Mesures = m
+		mode: import
+		source =
+				#table(type table [Colonne = text], {})

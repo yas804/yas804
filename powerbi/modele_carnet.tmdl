@@ -36,13 +36,13 @@ createOrReplace
 		partition Param_Colonnes = m
 			mode: import
 			source =
-				let
-				    Source = Excel.Workbook(File.Contents(CheminParametres), null, true),
-				    T = Source{[Item = "T_Colonnes", Kind = "Table"]}[Data],
-				    Typage = Table.TransformColumnTypes(T, {{"Champ_Modele", type text}, {"Colonne_Source", type text}, {"Type", type text}, {"Obligatoire", type text}, {"Description", type text}}),
-				    Lignes = Table.SelectRows(Typage, each [Champ_Modele] <> null)
-				in
-				    Lignes
+					let
+					    Source = Excel.Workbook(File.Contents(CheminParametres), null, true),
+					    T = Source{[Item = "T_Colonnes", Kind = "Table"]}[Data],
+					    Typage = Table.TransformColumnTypes(T, {{"Champ_Modele", type text}, {"Colonne_Source", type text}, {"Type", type text}, {"Obligatoire", type text}, {"Description", type text}}),
+					    Lignes = Table.SelectRows(Typage, each [Champ_Modele] <> null)
+					in
+					    Lignes
 
 	table Parametres
 
@@ -174,38 +174,38 @@ createOrReplace
 		partition Parametres = m
 			mode: import
 			source =
-				let
-				    Source = Excel.Workbook(File.Contents(CheminParametres), null, true),
-				    T = Source{[Item = "T_Parametres", Kind = "Table"]}[Data],
-				    Paires = Table.SelectRows(Table.SelectColumns(T, {"Parametre", "Valeur"}), each [Parametre] <> null),
-				    UneLigne = Table.FromRecords({Record.FromList(Paires[Valeur], List.Transform(Paires[Parametre], Text.Trim))}),
-				    Typage = Table.TransformColumnTypes(UneLigne, {
-				        {"Titre_Page", type text},
-				        {"Pole", type text},
-				        {"Direction", type text},
-				        {"Plateforme", type text},
-				        {"Societe_1_Code", type text},
-				        {"Societe_1_Nom", type text},
-				        {"Societe_1_Logo", type text},
-				        {"Societe_2_Code", type text},
-				        {"Societe_2_Nom", type text},
-				        {"Societe_2_Logo", type text},
-				        {"Date_Reference", type date},
-				        {"Jours_Livrable_Court", Int64.Type},
-				        {"Seuil_Echu_Vert", type number},
-				        {"Seuil_Echu_Orange", type number},
-				        {"Seuil_Retard_Vert", type number},
-				        {"Seuil_Retard_Orange", type number},
-				        {"Seuil_Age_Vert", type number},
-				        {"Seuil_Age_Orange", type number},
-				        {"Code_Statut_Bloque", type text},
-				        {"Nb_Magasins_Principaux", Int64.Type},
-				        {"Nb_Familles_Principales", Int64.Type},
-				        {"Nb_Categories_Principales", Int64.Type},
-				        {"Feuille_Donnees", type text},
-				        {"Separateur_CSV", type text}}, "fr-FR")
-				in
-				    Typage
+					let
+					    Source = Excel.Workbook(File.Contents(CheminParametres), null, true),
+					    T = Source{[Item = "T_Parametres", Kind = "Table"]}[Data],
+					    Paires = Table.SelectRows(Table.SelectColumns(T, {"Parametre", "Valeur"}), each [Parametre] <> null),
+					    UneLigne = Table.FromRecords({Record.FromList(Paires[Valeur], List.Transform(Paires[Parametre], Text.Trim))}),
+					    Typage = Table.TransformColumnTypes(UneLigne, {
+					        {"Titre_Page", type text},
+					        {"Pole", type text},
+					        {"Direction", type text},
+					        {"Plateforme", type text},
+					        {"Societe_1_Code", type text},
+					        {"Societe_1_Nom", type text},
+					        {"Societe_1_Logo", type text},
+					        {"Societe_2_Code", type text},
+					        {"Societe_2_Nom", type text},
+					        {"Societe_2_Logo", type text},
+					        {"Date_Reference", type date},
+					        {"Jours_Livrable_Court", Int64.Type},
+					        {"Seuil_Echu_Vert", type number},
+					        {"Seuil_Echu_Orange", type number},
+					        {"Seuil_Retard_Vert", type number},
+					        {"Seuil_Retard_Orange", type number},
+					        {"Seuil_Age_Vert", type number},
+					        {"Seuil_Age_Orange", type number},
+					        {"Code_Statut_Bloque", type text},
+					        {"Nb_Magasins_Principaux", Int64.Type},
+					        {"Nb_Familles_Principales", Int64.Type},
+					        {"Nb_Categories_Principales", Int64.Type},
+					        {"Feuille_Donnees", type text},
+					        {"Separateur_CSV", type text}}, "fr-FR")
+					in
+					    Typage
 
 	table Param_Liste
 
@@ -234,18 +234,18 @@ createOrReplace
 		partition Param_Liste = m
 			mode: import
 			source =
-				let
-				    Source = Excel.Workbook(File.Contents(CheminParametres), null, true),
-				    T = Source{[Item = "T_Parametres", Kind = "Table"]}[Data],
-				    Lignes = Table.SelectRows(T, each [Parametre] <> null),
-				    Texte = Table.TransformColumns(Lignes, {{"Valeur", each
-				        if _ = null then "(vide)"
-				        else if Value.Is(_, type number) then Number.ToText(_, "G", "fr-FR")
-				        else let t = Text.From(_, "fr-FR") in if Text.StartsWith(t, "data:") then "(image intégrée)" else t, type text}}),
-				    Index = Table.AddIndexColumn(Texte, "Ordre", 1, 1, Int64.Type),
-				    Typage = Table.TransformColumnTypes(Index, {{"Parametre", type text}, {"Description", type text}})
-				in
-				    Typage
+					let
+					    Source = Excel.Workbook(File.Contents(CheminParametres), null, true),
+					    T = Source{[Item = "T_Parametres", Kind = "Table"]}[Data],
+					    Lignes = Table.SelectRows(T, each [Parametre] <> null),
+					    Texte = Table.TransformColumns(Lignes, {{"Valeur", each
+					        if _ = null then "(vide)"
+					        else if Value.Is(_, type number) then Number.ToText(_, "G", "fr-FR")
+					        else let t = Text.From(_, "fr-FR") in if Text.StartsWith(t, "data:") then "(image intégrée)" else t, type text}}),
+					    Index = Table.AddIndexColumn(Texte, "Ordre", 1, 1, Int64.Type),
+					    Typage = Table.TransformColumnTypes(Index, {{"Parametre", type text}, {"Description", type text}})
+					in
+					    Typage
 
 	table Segments
 
@@ -280,13 +280,13 @@ createOrReplace
 		partition Segments = m
 			mode: import
 			source =
-				let
-				    Source = Excel.Workbook(File.Contents(CheminParametres), null, true),
-				    T = Source{[Item = "T_Segments", Kind = "Table"]}[Data],
-				    Lignes = Table.SelectRows(T, each [Libelle] <> null),
-				    Typage = Table.TransformColumnTypes(Lignes, {{"Ordre", Int64.Type}, {"Libelle", type text}, {"Niveau", type text}, {"Valeur", type text}, {"Couleur", type text}})
-				in
-				    Typage
+					let
+					    Source = Excel.Workbook(File.Contents(CheminParametres), null, true),
+					    T = Source{[Item = "T_Segments", Kind = "Table"]}[Data],
+					    Lignes = Table.SelectRows(T, each [Libelle] <> null),
+					    Typage = Table.TransformColumnTypes(Lignes, {{"Ordre", Int64.Type}, {"Libelle", type text}, {"Niveau", type text}, {"Valeur", type text}, {"Couleur", type text}})
+					in
+					    Typage
 
 	table Statuts
 
@@ -320,14 +320,14 @@ createOrReplace
 		partition Statuts = m
 			mode: import
 			source =
-				let
-				    Source = Excel.Workbook(File.Contents(CheminParametres), null, true),
-				    T = Source{[Item = "T_Statuts", Kind = "Table"]}[Data],
-				    Lignes = Table.SelectRows(T, each [Code] <> null),
-				    CodeTexte = Table.TransformColumns(Lignes, {{"Code", each Text.Trim(Text.From(_, "fr-FR")), type text}}),
-				    Typage = Table.TransformColumnTypes(CodeTexte, {{"Libelle", type text}, {"Afficher", type text}, {"Ordre", Int64.Type}, {"Couleur", type text}})
-				in
-				    Typage
+					let
+					    Source = Excel.Workbook(File.Contents(CheminParametres), null, true),
+					    T = Source{[Item = "T_Statuts", Kind = "Table"]}[Data],
+					    Lignes = Table.SelectRows(T, each [Code] <> null),
+					    CodeTexte = Table.TransformColumns(Lignes, {{"Code", each Text.Trim(Text.From(_, "fr-FR")), type text}}),
+					    Typage = Table.TransformColumnTypes(CodeTexte, {{"Libelle", type text}, {"Afficher", type text}, {"Ordre", Int64.Type}, {"Couleur", type text}})
+					in
+					    Typage
 
 	table Carnet
 
@@ -534,87 +534,94 @@ createOrReplace
 		partition Carnet = m
 			mode: import
 			source =
-				let
-				    P = Parametres{0},
-				    JoursCourt = if P[Jours_Livrable_Court] = null then 3 else P[Jours_Livrable_Court],
-				    DateParDefaut = if P[Date_Reference] = null then Date.From(DateTime.LocalNow()) else P[Date_Reference],
+					let
+					    // 0. Paramètres lus directement dans le classeur (requête autonome : évite l'erreur Formula.Firewall)
+					    Classeur = Excel.Workbook(File.Contents(CheminParametres), null, true),
+					    TParam = Table.SelectRows(Classeur{[Item = "T_Parametres", Kind = "Table"]}[Data], each [Parametre] <> null),
+					    P = Record.FromList(TParam[Valeur], List.Transform(TParam[Parametre], Text.Trim)),
+					    Param_Colonnes = Table.SelectRows(Table.TransformColumnTypes(Classeur{[Item = "T_Colonnes", Kind = "Table"]}[Data],
+					        {{"Champ_Modele", type text}, {"Colonne_Source", type text}, {"Type", type text}, {"Obligatoire", type text}}), each [Champ_Modele] <> null),
+					    Statuts = Table.TransformColumns(Table.SelectRows(Classeur{[Item = "T_Statuts", Kind = "Table"]}[Data], each [Code] <> null),
+					        {{"Code", each Text.Trim(Text.From(_, "fr-FR")), type text}}),
+					    JoursCourt = if P[Jours_Livrable_Court] = null then 3 else P[Jours_Livrable_Court],
+					    DateParDefaut = if P[Date_Reference] = null then Date.From(DateTime.LocalNow()) else Date.From(P[Date_Reference]),
 
-				    // 1. Lecture du fichier (Excel : feuille paramétrée ; CSV : séparateur paramétré)
-				    Extension = Text.Lower(List.Last(Text.Split(CheminDonnees, "."))),
-				    Brut =
-				        if Extension = "csv" then
-				            Csv.Document(File.Contents(CheminDonnees), [Delimiter = P[Separateur_CSV], Encoding = 65001, QuoteStyle = QuoteStyle.Csv])
-				        else
-				            Excel.Workbook(File.Contents(CheminDonnees), null, true){[Item = P[Feuille_Donnees], Kind = "Sheet"]}[Data],
-				    Entetes = Table.TransformColumnNames(Table.PromoteHeaders(Brut, [PromoteAllScalars = true]), Text.Trim),
+					    // 1. Lecture du fichier (Excel : feuille paramétrée ; CSV : séparateur paramétré)
+					    Extension = Text.Lower(List.Last(Text.Split(CheminDonnees, "."))),
+					    Brut =
+					        if Extension = "csv" then
+					            Csv.Document(File.Contents(CheminDonnees), [Delimiter = P[Separateur_CSV], Encoding = 65001, QuoteStyle = QuoteStyle.Csv])
+					        else
+					            Excel.Workbook(File.Contents(CheminDonnees), null, true){[Item = P[Feuille_Donnees], Kind = "Sheet"]}[Data],
+					    Entetes = Table.TransformColumnNames(Table.PromoteHeaders(Brut, [PromoteAllScalars = true]), Text.Trim),
 
-				    // 2. Correspondance des colonnes (feuille Parametres_Colonnes)
-				    Mapping = Table.SelectRows(Param_Colonnes, each [Colonne_Source] <> null and Text.Trim([Colonne_Source]) <> ""),
-				    Sources = List.Transform(Mapping[Colonne_Source], Text.Trim),
-				    Obligatoires = Table.SelectRows(Param_Colonnes, each [Obligatoire] = "Oui")[Champ_Modele],
-				    NonRenseignes = List.Difference(Obligatoires, Mapping[Champ_Modele]),
-				    Introuvables = List.Difference(Sources, Table.ColumnNames(Entetes)),
-				    Controle =
-				        if not List.IsEmpty(NonRenseignes) then
-				            error Error.Record("Paramétrage incomplet", "Champs obligatoires sans Colonne_Source : " & Text.Combine(NonRenseignes, ", "))
-				        else if not List.IsEmpty(Introuvables) then
-				            error Error.Record("Colonnes introuvables", "Colonnes absentes du fichier de données : " & Text.Combine(Introuvables, ", "))
-				        else
-				            Entetes,
-				    Garde = Table.SelectColumns(Controle, Sources),
-				    Renomme = Table.RenameColumns(Garde, List.Zip({Sources, Mapping[Champ_Modele]})),
-				    Manquants = List.Difference(Param_Colonnes[Champ_Modele], Table.ColumnNames(Renomme)),
-				    Complete = List.Accumulate(Manquants, Renomme, (t, c) => Table.AddColumn(t, c, each null)),
-				    Ordonne = Table.SelectColumns(Complete, Param_Colonnes[Champ_Modele]),
-				    Types = [Texte = type text, Date = type date, Nombre = type number],
-				    Typage = Table.TransformColumnTypes(Ordonne, List.Transform(Table.ToRecords(Param_Colonnes), each {[Champ_Modele], Record.FieldOrDefault(Types, [Type], type text)}), "fr-FR"),
-				    Nettoye = Table.TransformColumns(Typage, {
-				        {"Date_Extraction", each if _ = null then DateParDefaut else _, type date},
-				        {"Montant_HT", each if _ = null then 0 else _, type number},
-				        {"Code_Statut", each if _ = null then null else Text.Trim(_), type text}}),
-				    Base = Table.Buffer(Nettoye),
+					    // 2. Correspondance des colonnes (feuille Parametres_Colonnes)
+					    Mapping = Table.SelectRows(Param_Colonnes, each [Colonne_Source] <> null and Text.Trim([Colonne_Source]) <> ""),
+					    Sources = List.Transform(Mapping[Colonne_Source], Text.Trim),
+					    Obligatoires = Table.SelectRows(Param_Colonnes, each [Obligatoire] = "Oui")[Champ_Modele],
+					    NonRenseignes = List.Difference(Obligatoires, Mapping[Champ_Modele]),
+					    Introuvables = List.Difference(Sources, Table.ColumnNames(Entetes)),
+					    Controle =
+					        if not List.IsEmpty(NonRenseignes) then
+					            error Error.Record("Paramétrage incomplet", "Champs obligatoires sans Colonne_Source : " & Text.Combine(NonRenseignes, ", "))
+					        else if not List.IsEmpty(Introuvables) then
+					            error Error.Record("Colonnes introuvables", "Colonnes absentes du fichier de données : " & Text.Combine(Introuvables, ", "))
+					        else
+					            Entetes,
+					    Garde = Table.SelectColumns(Controle, Sources),
+					    Renomme = Table.RenameColumns(Garde, List.Zip({Sources, Mapping[Champ_Modele]})),
+					    Manquants = List.Difference(Param_Colonnes[Champ_Modele], Table.ColumnNames(Renomme)),
+					    Complete = List.Accumulate(Manquants, Renomme, (t, c) => Table.AddColumn(t, c, each null)),
+					    Ordonne = Table.SelectColumns(Complete, Param_Colonnes[Champ_Modele]),
+					    Types = [Texte = type text, Date = type date, Nombre = type number],
+					    Typage = Table.TransformColumnTypes(Ordonne, List.Transform(Table.ToRecords(Param_Colonnes), each {[Champ_Modele], Record.FieldOrDefault(Types, [Type], type text)}), "fr-FR"),
+					    Nettoye = Table.TransformColumns(Typage, {
+					        {"Date_Extraction", each if _ = null then DateParDefaut else _, type date},
+					        {"Montant_HT", each if _ = null then 0 else _, type number},
+					        {"Code_Statut", each if _ = null then null else Text.Trim(_), type text}}),
+					    Base = Table.Buffer(Nettoye),
 
-				    // 3. Indicateurs par ligne (référence = date d'extraction de la ligne, calcul sur la date d'origine)
-				    Ecart = Table.AddColumn(Base, "Jours_Ecart", each if [Date_Livraison_Origine] = null then null else Duration.Days([Date_Livraison_Origine] - [Date_Extraction]), Int64.Type),
-				    Echu = Table.AddColumn(Ecart, "Est_Echu", each [Jours_Ecart] <> null and [Jours_Ecart] < 0, type logical),
-				    LivM = Table.AddColumn(Echu, "Est_Livrable_M", each [Date_Livraison_Origine] <> null and [Date_Livraison_Origine] <= Date.EndOfMonth([Date_Extraction]), type logical),
-				    LivCourt = Table.AddColumn(LivM, "Est_Livrable_Court", each [Jours_Ecart] <> null and [Jours_Ecart] <= JoursCourt, type logical),
-				    Retard = Table.AddColumn(LivCourt, "Jours_Retard", each if [Est_Echu] then -[Jours_Ecart] else 0, Int64.Type),
-				    Age = Table.AddColumn(Retard, "Age_Jours", each if [Date_Commande] = null then null else Duration.Days([Date_Extraction] - [Date_Commande]), Int64.Type),
-				    Bloque = Table.AddColumn(Age, "Est_Bloque", each [Code_Statut] <> null and [Code_Statut] = Text.From(P[Code_Statut_Bloque]), type logical),
+					    // 3. Indicateurs par ligne (référence = date d'extraction de la ligne, calcul sur la date d'origine)
+					    Ecart = Table.AddColumn(Base, "Jours_Ecart", each if [Date_Livraison_Origine] = null then null else Duration.Days([Date_Livraison_Origine] - [Date_Extraction]), Int64.Type),
+					    Echu = Table.AddColumn(Ecart, "Est_Echu", each [Jours_Ecart] <> null and [Jours_Ecart] < 0, type logical),
+					    LivM = Table.AddColumn(Echu, "Est_Livrable_M", each [Date_Livraison_Origine] <> null and [Date_Livraison_Origine] <= Date.EndOfMonth([Date_Extraction]), type logical),
+					    LivCourt = Table.AddColumn(LivM, "Est_Livrable_Court", each [Jours_Ecart] <> null and [Jours_Ecart] <= JoursCourt, type logical),
+					    Retard = Table.AddColumn(LivCourt, "Jours_Retard", each if [Est_Echu] then -[Jours_Ecart] else 0, Int64.Type),
+					    Age = Table.AddColumn(Retard, "Age_Jours", each if [Date_Commande] = null then null else Duration.Days([Date_Extraction] - [Date_Commande]), Int64.Type),
+					    Bloque = Table.AddColumn(Age, "Est_Bloque", each [Code_Statut] <> null and [Code_Statut] = Text.Trim(Text.From(P[Code_Statut_Bloque], "fr-FR")), type logical),
 
-				    // 4. Statuts d'expédition (feuille Statuts) : libellé, regroupement « Autres », couleur
-				    AvecStatut = Table.NestedJoin(Bloque, {"Code_Statut"}, Statuts, {"Code"}, "S", JoinKind.LeftOuter),
-				    Etendu = Table.ExpandTableColumn(AvecStatut, "S", {"Libelle", "Afficher", "Ordre", "Couleur"}, {"Libelle_Statut", "S_Afficher", "S_Ordre", "Couleur_Statut"}),
-				    StatutAff = Table.AddColumn(Etendu, "Statut_Affiche", each
-				        if [S_Afficher] = "Oui" then [Libelle_Statut] & " (" & [Code_Statut] & ")" else "Autres statuts (regroupés)", type text),
-				    StatutOrdre = Table.AddColumn(StatutAff, "Ordre_Statut", each if [S_Afficher] = "Oui" then [S_Ordre] else 99, Int64.Type),
-				    StatutCouleur = Table.TransformColumns(StatutOrdre, {{"Couleur_Statut", each if _ = null then "#94A3B8" else _, type text}}),
-				    SansTech = Table.RemoveColumns(StatutCouleur, {"S_Afficher", "S_Ordre"}),
+					    // 4. Statuts d'expédition (feuille Statuts) : libellé, regroupement « Autres », couleur
+					    AvecStatut = Table.NestedJoin(Bloque, {"Code_Statut"}, Statuts, {"Code"}, "S", JoinKind.LeftOuter),
+					    Etendu = Table.ExpandTableColumn(AvecStatut, "S", {"Libelle", "Afficher", "Ordre", "Couleur"}, {"Libelle_Statut", "S_Afficher", "S_Ordre", "Couleur_Statut"}),
+					    StatutAff = Table.AddColumn(Etendu, "Statut_Affiche", each
+					        if [S_Afficher] = "Oui" then [Libelle_Statut] & " (" & [Code_Statut] & ")" else "Autres statuts (regroupés)", type text),
+					    StatutOrdre = Table.AddColumn(StatutAff, "Ordre_Statut", each if [S_Afficher] = "Oui" then [S_Ordre] else 99, Int64.Type),
+					    StatutCouleur = Table.TransformColumns(StatutOrdre, {{"Couleur_Statut", each if _ = null then "#94A3B8" else _, type text}}),
+					    SansTech = Table.RemoveColumns(StatutCouleur, {"S_Afficher", "S_Ordre"}),
 
-				    // 5. Regroupements « principaux + Autres » (classés sur la dernière extraction)
-				    Derniere = List.Max(Base[Date_Extraction]),
-				    Recents = Table.SelectRows(Base, each [Date_Extraction] = Derniere),
-				    Principaux = (col as text, n as nullable number) as list =>
-				        let
-				            G = Table.Group(Table.SelectRows(Recents, each Record.Field(_, col) <> null), {col}, {{"M", each List.Sum([Montant_HT]), type number}}),
-				            S = Table.Sort(G, {{"M", Order.Descending}})
-				        in
-				            List.FirstN(Table.Column(S, col), if n = null then 3 else n),
-				    TopMag = Principaux("Magasin_Usine", P[Nb_Magasins_Principaux]),
-				    TopFam = Principaux("Famille_Produit", P[Nb_Familles_Principales]),
-				    TopCat = Principaux("Categorie", P[Nb_Categories_Principales]),
-				    Groupe = (t as table, src as text, top as list, autres as text, nomG as text, nomO as text) as table =>
-				        let
-				            A = Table.AddColumn(t, nomG, each let v = Record.Field(_, src) in if List.Contains(top, v) then v else autres, type text),
-				            B = Table.AddColumn(A, nomO, each let i = List.PositionOf(top, Record.Field(_, src)) in if i < 0 then 99 else i + 1, Int64.Type)
-				        in
-				            B,
-				    G1 = Groupe(SansTech, "Magasin_Usine", TopMag, "Autres", "Magasin_Groupe", "Ordre_Magasin"),
-				    G2 = Groupe(G1, "Famille_Produit", TopFam, "Autres familles", "Famille_Groupe", "Ordre_Famille"),
-				    G3 = Groupe(G2, "Categorie", TopCat, "Autres catégories", "Categorie_Groupe", "Ordre_Categorie")
-				in
-				    G3
+					    // 5. Regroupements « principaux + Autres » (classés sur la dernière extraction)
+					    Derniere = List.Max(Base[Date_Extraction]),
+					    Recents = Table.SelectRows(Base, each [Date_Extraction] = Derniere),
+					    Principaux = (col as text, n as nullable number) as list =>
+					        let
+					            G = Table.Group(Table.SelectRows(Recents, each Record.Field(_, col) <> null), {col}, {{"M", each List.Sum([Montant_HT]), type number}}),
+					            S = Table.Sort(G, {{"M", Order.Descending}})
+					        in
+					            List.FirstN(Table.Column(S, col), if n = null then 3 else n),
+					    TopMag = Principaux("Magasin_Usine", P[Nb_Magasins_Principaux]),
+					    TopFam = Principaux("Famille_Produit", P[Nb_Familles_Principales]),
+					    TopCat = Principaux("Categorie", P[Nb_Categories_Principales]),
+					    Groupe = (t as table, src as text, top as list, autres as text, nomG as text, nomO as text) as table =>
+					        let
+					            A = Table.AddColumn(t, nomG, each let v = Record.Field(_, src) in if List.Contains(top, v) then v else autres, type text),
+					            B = Table.AddColumn(A, nomO, each let i = List.PositionOf(top, Record.Field(_, src)) in if i < 0 then 99 else i + 1, Int64.Type)
+					        in
+					            B,
+					    G1 = Groupe(SansTech, "Magasin_Usine", TopMag, "Autres", "Magasin_Groupe", "Ordre_Magasin"),
+					    G2 = Groupe(G1, "Famille_Produit", TopFam, "Autres familles", "Famille_Groupe", "Ordre_Famille"),
+					    G3 = Groupe(G2, "Categorie", TopCat, "Autres catégories", "Categorie_Groupe", "Ordre_Categorie")
+					in
+					    G3
 
 	table Extraction
 
@@ -633,12 +640,12 @@ createOrReplace
 		partition Extraction = m
 			mode: import
 			source =
-				let
-				    Source = Table.Distinct(Table.SelectColumns(Carnet, {"Date_Extraction"})),
-				    Libelle = Table.AddColumn(Source, "Libelle_Extraction", each Date.ToText([Date_Extraction], "dd/MM/yyyy"), type text),
-				    Tri = Table.Sort(Libelle, {{"Date_Extraction", Order.Ascending}})
-				in
-				    Tri
+					let
+					    Source = Table.Distinct(Table.SelectColumns(Carnet, {"Date_Extraction"})),
+					    Libelle = Table.AddColumn(Source, "Libelle_Extraction", each Date.ToText([Date_Extraction], "dd/MM/yyyy"), type text),
+					    Tri = Table.Sort(Libelle, {{"Date_Extraction", Order.Ascending}})
+					in
+					    Tri
 
 	table Colonnes_Matrice
 
@@ -663,14 +670,14 @@ createOrReplace
 		partition Colonnes_Matrice = m
 			mode: import
 			source =
-				let
-				    Familles = Table.Distinct(Table.SelectColumns(Carnet, {"Famille_Groupe", "Ordre_Famille"})),
-				    Renomme = Table.RenameColumns(Familles, {{"Famille_Groupe", "Colonne"}, {"Ordre_Famille", "Ordre"}}),
-				    Type = Table.AddColumn(Renomme, "Type", each "Famille", type text),
-				    Fixes = #table(type table [Colonne = text, Ordre = Int64.Type, Type = text], {{"Total", 101, "Total"}, {"Échu", 102, "Échu"}, {"% échu", 103, "% échu"}}),
-				    Tout = Table.Combine({Type, Fixes})
-				in
-				    Tout
+					let
+					    Familles = Table.Distinct(Table.SelectColumns(Carnet, {"Famille_Groupe", "Ordre_Famille"})),
+					    Renomme = Table.RenameColumns(Familles, {{"Famille_Groupe", "Colonne"}, {"Ordre_Famille", "Ordre"}}),
+					    Type = Table.AddColumn(Renomme, "Type", each "Famille", type text),
+					    Fixes = #table(type table [Colonne = text, Ordre = Int64.Type, Type = text], {{"Total", 101, "Total"}, {"Échu", 102, "Échu"}, {"% échu", 103, "% échu"}}),
+					    Tout = Table.Combine({Type, Fixes})
+					in
+					    Tout
 
 	table Mesures
 
@@ -1174,6 +1181,51 @@ createOrReplace
 			formatString: #,0
 			displayFolder: 6. Contrôle
 
+		measure 'Carnet total M' =
+				DIVIDE ( [Carnet total], 1000000 )
+			formatString: #,0.0 " M"
+			displayFolder: 1. Carnet
+
+		measure 'Carnet livrable (échus + mois) M' =
+				DIVIDE ( [Carnet livrable (échus + mois)], 1000000 )
+			formatString: #,0.0 " M"
+			displayFolder: 1. Carnet
+
+		measure 'Livrable 3 jours M' =
+				DIVIDE ( [Livrable 3 jours], 1000000 )
+			formatString: #,0.0 " M"
+			displayFolder: 1. Carnet
+
+		measure 'Carnet échus M' =
+				DIVIDE ( [Carnet échus], 1000000 )
+			formatString: #,0.0 " M"
+			displayFolder: 1. Carnet
+
+		measure 'Carnet bloqué M' =
+				DIVIDE ( [Carnet bloqué], 1000000 )
+			formatString: #,0.0 " M"
+			displayFolder: 1. Carnet
+
+		measure 'Libellé colonne' =
+				COALESCE ( SELECTEDVALUE ( Segments[Libelle] ), "Pôle " & MAX ( Parametres[Pole] ) )
+			displayFolder: 7. Cartes par colonne
+
+		measure 'Titre type client' =
+				"Carnet par type de client · " & [Libellé colonne]
+			displayFolder: 7. Cartes par colonne
+
+		measure 'Titre statut' =
+				"Carnet par statut d'expédition · " & [Libellé colonne]
+			displayFolder: 7. Cartes par colonne
+
+		measure 'Titre matrice' =
+				"Carnet par magasin usine / famille de produit · " & [Libellé colonne]
+			displayFolder: 7. Cartes par colonne
+
+		measure 'Titre catégorie' =
+				"Carnet par catégorie · " & [Libellé colonne]
+			displayFolder: 7. Cartes par colonne
+
 		measure 'Carnet total (col)' =
 				VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
 				VAR _val = SELECTEDVALUE ( Segments[Valeur] )
@@ -1344,6 +1396,100 @@ createOrReplace
 				    )
 			displayFolder: 7. Cartes par colonne
 
+		measure 'Carnet total M (col)' =
+				VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+				VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+				RETURN
+				    SWITCH ( _niv,
+				        "DAS", CALCULATE ( [Carnet total M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+				        "Réseau", CALCULATE ( [Carnet total M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+				        [Carnet total M]
+				    )
+			formatString: #,0.0 " M"
+			displayFolder: 7. Cartes par colonne
+
+		measure 'Carnet livrable (échus + mois) M (col)' =
+				VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+				VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+				RETURN
+				    SWITCH ( _niv,
+				        "DAS", CALCULATE ( [Carnet livrable (échus + mois) M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+				        "Réseau", CALCULATE ( [Carnet livrable (échus + mois) M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+				        [Carnet livrable (échus + mois) M]
+				    )
+			formatString: #,0.0 " M"
+			displayFolder: 7. Cartes par colonne
+
+		measure 'Livrable 3 jours M (col)' =
+				VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+				VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+				RETURN
+				    SWITCH ( _niv,
+				        "DAS", CALCULATE ( [Livrable 3 jours M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+				        "Réseau", CALCULATE ( [Livrable 3 jours M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+				        [Livrable 3 jours M]
+				    )
+			formatString: #,0.0 " M"
+			displayFolder: 7. Cartes par colonne
+
+		measure 'Carnet échus M (col)' =
+				VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+				VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+				RETURN
+				    SWITCH ( _niv,
+				        "DAS", CALCULATE ( [Carnet échus M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+				        "Réseau", CALCULATE ( [Carnet échus M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+				        [Carnet échus M]
+				    )
+			formatString: #,0.0 " M"
+			displayFolder: 7. Cartes par colonne
+
+		measure '% du carnet (statut) (col)' =
+				VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+				VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+				RETURN
+				    SWITCH ( _niv,
+				        "DAS", CALCULATE ( [% du carnet (statut)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+				        "Réseau", CALCULATE ( [% du carnet (statut)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+				        [% du carnet (statut)]
+				    )
+			formatString: 0.0 %
+			displayFolder: 7. Cartes par colonne
+
+		measure 'Valeur matrice (col)' =
+				VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+				VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+				RETURN
+				    SWITCH ( _niv,
+				        "DAS", CALCULATE ( [Valeur matrice], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+				        "Réseau", CALCULATE ( [Valeur matrice], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+				        [Valeur matrice]
+				    )
+			displayFolder: 7. Cartes par colonne
+			formatStringDefinition = IF ( SELECTEDVALUE ( Colonnes_Matrice[Type] ) = "% échu", "0.0 %", "#,0.0" )
+
+		measure 'Fond matrice (col)' =
+				VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+				VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+				RETURN
+				    SWITCH ( _niv,
+				        "DAS", CALCULATE ( [Fond matrice], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+				        "Réseau", CALCULATE ( [Fond matrice], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+				        [Fond matrice]
+				    )
+			displayFolder: 7. Cartes par colonne
+
+		measure 'Couleur police matrice (col)' =
+				VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+				VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+				RETURN
+				    SWITCH ( _niv,
+				        "DAS", CALCULATE ( [Couleur police matrice], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+				        "Réseau", CALCULATE ( [Couleur police matrice], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+				        [Couleur police matrice]
+				    )
+			displayFolder: 7. Cartes par colonne
+
 		column Colonne
 			dataType: string
 			isHidden
@@ -1353,7 +1499,7 @@ createOrReplace
 		partition Mesures = m
 			mode: import
 			source =
-				#table(type table [Colonne = text], {})
+					#table(type table [Colonne = text], {})
 
 	relationship Carnet_Extraction
 		fromColumn: Carnet.Date_Extraction

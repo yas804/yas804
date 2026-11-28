@@ -4,6 +4,31 @@ La page à reproduire est la maquette de référence `docs/reference_dashboard.p
 
 ---
 
+## Voie rapide (recommandée) : ouvrir le projet PBIP prêt à l'emploi
+
+Le dossier `powerbi/Carnet_PMC/` contient le rapport complet : le modèle (requêtes, relation, 111 mesures) et les 3 pages déjà construites. Ces pages sont « Carnet PMC » (172 visuels placés comme sur la maquette), « Paramètres » et « Contrôle ».
+
+1. Copiez `modele/Carnet_Modele.xlsx` dans `C:\Carnet\`.
+2. Copiez **tout le dossier** `powerbi/Carnet_PMC/` sur votre PC, sans séparer les fichiers.
+3. Double-cliquez sur `Carnet_PMC.pbip`. Power BI Desktop doit être une version récente, d'octobre 2025 ou après. Sur une version plus ancienne, activez *Fichier › Options › Fonctionnalités en préversion › « Format de projet Power BI (PBIP) »* et *« Format de rapport amélioré (PBIR) »*.
+4. Le rapport s'ouvre sans données. Cliquez sur **Accueil › Actualiser**. Si Power BI demande des **niveaux de confidentialité**, choisissez *Organisationnel* pour les deux fichiers, ou cochez *Ignorer les niveaux de confidentialité*.
+5. Si vos fichiers ne sont pas dans `C:\Carnet\`, passez par *Accueil › Transformer les données › Modifier les paramètres* (`CheminParametres`, `CheminDonnees`), puis cliquez sur **Actualiser**.
+6. Recette : comparez les cartes avec `docs/valeurs_attendues.md`.
+7. Enregistrez votre travail. Pour un fichier unique, utilisez *Fichier › Enregistrer sous › .pbix*.
+
+**Si le projet refuse de s'ouvrir**, notez le message exact et envoyez-le pour correction. En attendant, utilisez la voie manuelle ci-dessous (étapes 1 à 11), avec le script `powerbi/modele_carnet.tmdl`.
+
+**Fonctionnement de la page** :
+- Chaque visuel porte un **filtre de niveau visuel masqué** `Segments[Ordre]` (1 = Pôle … 6 = BtoB). Les mesures « (col) » appliquent le périmètre de cette colonne.
+- Pour changer le périmètre d'un visuel, modifiez ce filtre. Pour renommer une colonne, modifiez la feuille `Colonnes_Cartes` du classeur.
+- Les titres des visuels de détail sont dynamiques, par exemple « Carnet par catégorie · Moderne ».
+- Les logos s'affichent via un visuel **Image** relié aux mesures `Logo société 1` et `Logo société 2`. Si l'image ne s'affiche pas, choisissez *Format › Image › URL d'image › fx › Logo société 1*, ou insérez directement l'image.
+- Dans les tableaux de détail, la barre bicolore de la maquette est remplacée par des colonnes Carnet / Échu, une pastille % échu et une courbe de tendance.
+
+---
+
+# Voie manuelle
+
 ## Étape 1 – Fichiers
 1. Créez le dossier `C:\Carnet\` et copiez-y `modele/Carnet_Modele.xlsx`.
 2. Le classeur contient les feuilles suivantes :

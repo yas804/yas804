@@ -1,0 +1,40 @@
+table Statuts
+
+	column Code
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Code
+
+	column Libelle
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Libelle
+		sortByColumn: Ordre
+
+	column Afficher
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Afficher
+
+	column Ordre
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Ordre
+
+	column Couleur
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Couleur
+
+	partition Statuts = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(CheminParametres), null, true),
+				    T = Source{[Item = "T_Statuts", Kind = "Table"]}[Data],
+				    Lignes = Table.SelectRows(T, each [Code] <> null),
+				    CodeTexte = Table.TransformColumns(Lignes, {{"Code", each Text.Trim(Text.From(_, "fr-FR")), type text}}),
+				    Typage = Table.TransformColumnTypes(CodeTexte, {{"Libelle", type text}, {"Afficher", type text}, {"Ordre", Int64.Type}, {"Couleur", type text}})
+				in
+				    Typage

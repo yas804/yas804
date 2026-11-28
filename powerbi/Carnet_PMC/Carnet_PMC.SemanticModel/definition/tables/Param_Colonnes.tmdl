@@ -1,0 +1,37 @@
+table Param_Colonnes
+
+	column Champ_Modele
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Champ_Modele
+
+	column Colonne_Source
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Colonne_Source
+
+	column Type
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Type
+
+	column Obligatoire
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Obligatoire
+
+	column Description
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Description
+
+	partition Param_Colonnes = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(CheminParametres), null, true),
+				    T = Source{[Item = "T_Colonnes", Kind = "Table"]}[Data],
+				    Typage = Table.TransformColumnTypes(T, {{"Champ_Modele", type text}, {"Colonne_Source", type text}, {"Type", type text}, {"Obligatoire", type text}, {"Description", type text}}),
+				    Lignes = Table.SelectRows(Typage, each [Champ_Modele] <> null)
+				in
+				    Lignes

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Carnet_PMC"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "516c0c7a-5db2-533a-8138-b29913442d26"
+  }
+}
