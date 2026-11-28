@@ -483,7 +483,7 @@ def ecrire_modele(dossier: Path) -> None:
         return "\n".join(l[1:] if l.startswith(T) else l for l in t.splitlines()) + "\n"
 
     tables = [n for k, n, _ in objets if k == "table"]
-    requetes = [n for k, n, _ in objets if k in ("expression", "table")]
+    requetes = [n for k, n, t in objets if k == "expression" or (k == "table" and "= calculated" not in t)]
     model = [
         "model Model",
         "\tculture: fr-FR",

@@ -35,7 +35,7 @@ def nom(n: str) -> str:
     return n if n.replace("_", "").isalnum() and n.isascii() else "'" + n.replace("'", "''") + "'"
 
 
-def colonne(n, type_, fmt=None, cache=False, tri=None, resume="none", categorie=None):
+def colonne(n, type_, fmt=None, cache=False, tri=None, resume="none", categorie=None, calc=False):
     l = [f"{T*2}column {nom(n)}", f"{T*3}dataType: {type_}"]
     if fmt:
         l.append(f"{T*3}formatString: {fmt}")
@@ -44,7 +44,9 @@ def colonne(n, type_, fmt=None, cache=False, tri=None, resume="none", categorie=
     if categorie:
         l.append(f"{T*3}dataCategory: {categorie}")
     l.append(f"{T*3}summarizeBy: {resume}")
-    l.append(f"{T*3}sourceColumn: {n}")
+    if calc:
+        l.append(f"{T*3}isNameInferred")
+    l.append(f"{T*3}sourceColumn: [{n}]" if calc else f"{T*3}sourceColumn: {n}")
     if tri:
         l.append(f"{T*3}sortByColumn: {tri}")
     return "\n".join(l)
@@ -52,6 +54,12 @@ def colonne(n, type_, fmt=None, cache=False, tri=None, resume="none", categorie=
 
 def partition(nom_table, m):
     return f"{T*2}partition {nom_table} = m\n{T*3}mode: import\n{T*3}source =\n{bloc(m, 5)}"
+
+
+def table_calculee(nom_table, colonnes, dax):
+    """Table calculée DAX (pas de relecture du fichier source à l'actualisation)."""
+    part = f"{T*2}partition {nom_table} = calculated\n{T*3}mode: import\n{T*3}source =\n{bloc(dax, 5)}"
+    return "\n\n".join([f"{T}table {nom_table}"] + colonnes + [part])
 
 
 def table(nom_table, colonnes, m):
@@ -241,6 +249,28 @@ let
     Tout = Table.Combine({Type, Fixes})
 in
     Tout
+"""
+
+DAX_EXTRACTION = """
+ADDCOLUMNS (
+    DISTINCT ( SELECTCOLUMNS ( Carnet, "Date_Extraction", Carnet[Date_Extraction] ) ),
+    "Libelle_Extraction", FORMAT ( [Date_Extraction], "dd/mm/yyyy" )
+)
+"""
+
+DAX_COLONNES_MATRICE = """
+UNION (
+    SELECTCOLUMNS (
+        SUMMARIZE ( Carnet, Carnet[Famille_Groupe], Carnet[Ordre_Famille] ),
+        "Colonne", Carnet[Famille_Groupe],
+        "Ordre", Carnet[Ordre_Famille],
+        "Type", "Famille"
+    ),
+    DATATABLE (
+        "Colonne", STRING, "Ordre", INTEGER, "Type", STRING,
+        { { "Total", 101, "Total" }, { "Échu", 102, "Échu" }, { "% échu", 103, "% échu" } }
+    )
+)
 """
 
 M_MESURES = "#table(type table [Colonne = text], {})"
@@ -549,11 +579,11 @@ def objets_modele() -> list[tuple[str, str, str]]:
     ]
     parties.append(("table", "Carnet", table("Carnet", cols, M_CARNET)))
 
-    parties.append(("table", "Extraction", table("Extraction", [colonne("Date_Extraction", "dateTime", "dd/mm/yyyy"),
-                                        colonne("Libelle_Extraction", "string", tri="Date_Extraction")], M_EXTRACTION)))
+    parties.append(("table", "Extraction", table_calculee("Extraction", [colonne("Date_Extraction", "dateTime", "dd/mm/yyyy", calc=True),
+                                        colonne("Libelle_Extraction", "string", tri="Date_Extraction", calc=True)], DAX_EXTRACTION)))
 
-    parties.append(("table", "Colonnes_Matrice", table("Colonnes_Matrice", [colonne("Colonne", "string", tri="Ordre"), colonne("Ordre", "int64", cache=True),
-                                              colonne("Type", "string", cache=True)], M_COLONNES_MATRICE)))
+    parties.append(("table", "Colonnes_Matrice", table_calculee("Colonnes_Matrice", [colonne("Colonne", "string", tri="Ordre", calc=True),
+                                              colonne("Ordre", "int64", cache=True, calc=True), colonne("Type", "string", cache=True, calc=True)], DAX_COLONNES_MATRICE)))
 
     parties.append(("table", "Mesures", "\n\n".join([f"{T}table Mesures"] + [mesure_tmdl(m) for m in MESURES]
                                + [colonne("Colonne", "string", cache=True), partition("Mesures", M_MESURES)])))

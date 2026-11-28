@@ -3,29 +3,36 @@ table Colonnes_Matrice
 	column Colonne
 		dataType: string
 		summarizeBy: none
-		sourceColumn: Colonne
+		isNameInferred
+		sourceColumn: [Colonne]
 		sortByColumn: Ordre
 
 	column Ordre
 		dataType: int64
 		isHidden
 		summarizeBy: none
-		sourceColumn: Ordre
+		isNameInferred
+		sourceColumn: [Ordre]
 
 	column Type
 		dataType: string
 		isHidden
 		summarizeBy: none
-		sourceColumn: Type
+		isNameInferred
+		sourceColumn: [Type]
 
-	partition Colonnes_Matrice = m
+	partition Colonnes_Matrice = calculated
 		mode: import
 		source =
-				let
-				    Familles = Table.Distinct(Table.SelectColumns(Carnet, {"Famille_Groupe", "Ordre_Famille"})),
-				    Renomme = Table.RenameColumns(Familles, {{"Famille_Groupe", "Colonne"}, {"Ordre_Famille", "Ordre"}}),
-				    Type = Table.AddColumn(Renomme, "Type", each "Famille", type text),
-				    Fixes = #table(type table [Colonne = text, Ordre = Int64.Type, Type = text], {{"Total", 101, "Total"}, {"Échu", 102, "Échu"}, {"% échu", 103, "% échu"}}),
-				    Tout = Table.Combine({Type, Fixes})
-				in
-				    Tout
+				UNION (
+				    SELECTCOLUMNS (
+				        SUMMARIZE ( Carnet, Carnet[Famille_Groupe], Carnet[Ordre_Famille] ),
+				        "Colonne", Carnet[Famille_Groupe],
+				        "Ordre", Carnet[Ordre_Famille],
+				        "Type", "Famille"
+				    ),
+				    DATATABLE (
+				        "Colonne", STRING, "Ordre", INTEGER, "Type", STRING,
+				        { { "Total", 101, "Total" }, { "Échu", 102, "Échu" }, { "% échu", 103, "% échu" } }
+				    )
+				)

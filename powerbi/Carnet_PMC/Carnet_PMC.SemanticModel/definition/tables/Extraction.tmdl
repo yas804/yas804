@@ -4,20 +4,20 @@ table Extraction
 		dataType: dateTime
 		formatString: dd/mm/yyyy
 		summarizeBy: none
-		sourceColumn: Date_Extraction
+		isNameInferred
+		sourceColumn: [Date_Extraction]
 
 	column Libelle_Extraction
 		dataType: string
 		summarizeBy: none
-		sourceColumn: Libelle_Extraction
+		isNameInferred
+		sourceColumn: [Libelle_Extraction]
 		sortByColumn: Date_Extraction
 
-	partition Extraction = m
+	partition Extraction = calculated
 		mode: import
 		source =
-				let
-				    Source = Table.Distinct(Table.SelectColumns(Carnet, {"Date_Extraction"})),
-				    Libelle = Table.AddColumn(Source, "Libelle_Extraction", each Date.ToText([Date_Extraction], "dd/MM/yyyy"), type text),
-				    Tri = Table.Sort(Libelle, {{"Date_Extraction", Order.Ascending}})
-				in
-				    Tri
+				ADDCOLUMNS (
+				    DISTINCT ( SELECTCOLUMNS ( Carnet, "Date_Extraction", Carnet[Date_Extraction] ) ),
+				    "Libelle_Extraction", FORMAT ( [Date_Extraction], "dd/mm/yyyy" )
+				)
