@@ -208,10 +208,11 @@ table Carnet
 				    Classeur = Excel.Workbook(File.Contents(CheminParametres), null, true),
 				    TParam = Table.SelectRows(Classeur{[Item = "T_Parametres", Kind = "Table"]}[Data], each [Parametre] <> null),
 				    P = Record.FromList(TParam[Valeur], List.Transform(TParam[Parametre], Text.Trim)),
-				    Param_Colonnes = Table.SelectRows(Table.TransformColumnTypes(Classeur{[Item = "T_Colonnes", Kind = "Table"]}[Data],
-				        {{"Champ_Modele", type text}, {"Colonne_Source", type text}, {"Type", type text}, {"Obligatoire", type text}}), each [Champ_Modele] <> null),
-				    Statuts = Table.TransformColumns(Table.SelectRows(Classeur{[Item = "T_Statuts", Kind = "Table"]}[Data], each [Code] <> null),
-				        {{"Code", each Text.Trim(Text.From(_, "fr-FR")), type text}}),
+				    Param_Colonnes = Table.Buffer(Table.SelectRows(Table.TransformColumnTypes(Classeur{[Item = "T_Colonnes", Kind = "Table"]}[Data],
+				        {{"Champ_Modele", type text}, {"Colonne_Source", type text}, {"Type", type text}, {"Obligatoire", type text}}), each [Champ_Modele] <> null)),
+				    Statuts = Table.Buffer(Table.TransformColumns(Table.SelectRows(Classeur{[Item = "T_Statuts", Kind = "Table"]}[Data], each [Code] <> null),
+				        {{"Code", each Text.Trim(Text.From(_, "fr-FR")), type text}})),
+				    CodeBloque = Text.Trim(Text.From(P[Code_Statut_Bloque], "fr-FR")),
 				    JoursCourt = if P[Jours_Livrable_Court] = null then 3 else P[Jours_Livrable_Court],
 				    DateParDefaut = if P[Date_Reference] = null then Date.From(DateTime.LocalNow()) else Date.From(P[Date_Reference]),
 
@@ -257,7 +258,7 @@ table Carnet
 				    LivCourt = Table.AddColumn(LivM, "Est_Livrable_Court", each [Jours_Ecart] <> null and [Jours_Ecart] <= JoursCourt, type logical),
 				    Retard = Table.AddColumn(LivCourt, "Jours_Retard", each if [Est_Echu] then -[Jours_Ecart] else 0, Int64.Type),
 				    Age = Table.AddColumn(Retard, "Age_Jours", each if [Date_Commande] = null then null else Duration.Days([Date_Extraction] - [Date_Commande]), Int64.Type),
-				    Bloque = Table.AddColumn(Age, "Est_Bloque", each [Code_Statut] <> null and [Code_Statut] = Text.Trim(Text.From(P[Code_Statut_Bloque], "fr-FR")), type logical),
+				    Bloque = Table.AddColumn(Age, "Est_Bloque", each [Code_Statut] <> null and [Code_Statut] = CodeBloque, type logical),
 
 				    // 4. Statuts d'expédition (feuille Statuts) : libellé, regroupement « Autres », couleur
 				    AvecStatut = Table.NestedJoin(Bloque, {"Code_Statut"}, Statuts, {"Code"}, "S", JoinKind.LeftOuter),
@@ -270,13 +271,13 @@ table Carnet
 
 				    // 5. Regroupements « principaux + Autres » (classés sur la dernière extraction)
 				    Derniere = List.Max(Base[Date_Extraction]),
-				    Recents = Table.SelectRows(Base, each [Date_Extraction] = Derniere),
+				    Recents = Table.Buffer(Table.SelectRows(Base, each [Date_Extraction] = Derniere)),
 				    Principaux = (col as text, n as nullable number) as list =>
 				        let
 				            G = Table.Group(Table.SelectRows(Recents, each Record.Field(_, col) <> null), {col}, {{"M", each List.Sum([Montant_HT]), type number}}),
 				            S = Table.Sort(G, {{"M", Order.Descending}})
 				        in
-				            List.FirstN(Table.Column(S, col), if n = null then 3 else n),
+				            List.Buffer(List.FirstN(Table.Column(S, col), if n = null then 3 else n)),
 				    TopMag = Principaux("Magasin_Usine", P[Nb_Magasins_Principaux]),
 				    TopFam = Principaux("Famille_Produit", P[Nb_Familles_Principales]),
 				    TopCat = Principaux("Categorie", P[Nb_Categories_Principales]),
