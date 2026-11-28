@@ -178,9 +178,35 @@ def tableau_produit(per, lignes):
             f"<th>CA carnet (M€)</th><th>Part du CA</th><th>Qté carnet</th><th>Qté échue</th><th>% qté échue</th></tr>{rows}</table></div></div>")
 
 blocs = [tableau_produit(per, lignes) for per, lignes in LIGNES_PRODUIT]
+
+def matrice_zones():
+    lignes = dict(LIGNES_PRODUIT)["CLASSIQUE"]
+    base = [x for x in L if x["res"] == "CLASSIQUE"]
+    for x, l in zip(L, [l for l in exp if d(l["Date D'Origi"]) and d(l["Date D'Origi"]) <= fin_m1]):
+        x["zone"] = l.get("Zone") or "Sans zone"
+    zones = sorted({x["zone"] for x in base})
+    fr = lambda v, n: f"{v:,.{n}f}".replace(",", " ").replace(".", ",")
+    h1 = "<tr><th rowspan=2 style='text-align:left'>Produit</th>" + "".join(f"<th colspan=3>{z}</th>" for z in zones) + "<th colspan=3>Total</th></tr>"
+    h2 = "<tr>" + "<th>CA M€</th><th>Qté</th><th>Qté échue</th>" * (len(zones) + 1) + "</tr>"
+    rows = ""
+    for lib, cs in lignes:
+        ls = [x for x in base if str(x[champ[cs]]).upper() == lib.upper()]
+        if not ls: continue
+        n = niveau[cs]
+        pre = {1: "", 2: "&nbsp;&nbsp;&nbsp;&nbsp;› ", 3: "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;· "}[n]
+        coul = {1: "#13233B;font-weight:700", 2: "#1E5AA8", 3: "#64748B"}[n]
+        cells = ""
+        for z in zones + [None]:
+            sub = [x for x in ls if z is None or x["zone"] == z]
+            cells += f"<td class='r'>{fr(sum(x['mt'] for x in sub)/1e6, 2)}</td><td class='r'>{fr(sum(x['q'] for x in sub), 0)}</td><td class='r o'>{fr(sum(x['q'] for x in sub if x['echu']), 0)}</td>"
+        rows += f"<tr style='{'background:#EEF3FA' if n == 1 else ''}'><td style='color:{coul}'>{pre}{html.escape(lib)}</td>{cells}</tr>"
+    return f"<div class='st' style='background:#1E5AA8'>Classique · carnet par produit et par zone</div><div class='c'><table class='mz'>{h1}{h2}{rows}</table></div>"
+
+zone_html = matrice_zones()
 page2 = html_page.split("<div class=w>")[0].replace("</style>", """.st{color:#fff;font-weight:700;font-size:15px;border-radius:8px;padding:8px 14px;margin:16px 0 6px}
 .tp{width:100%;border-collapse:collapse;font-size:12px}.tp th{font-size:11px;color:#64748B;text-align:right;padding:5px 6px;border-bottom:1px solid #CBD5E1}
-.tp td{padding:5px 6px;border-bottom:1px solid #EEF2F7}.g6{display:grid;grid-template-columns:770px 770px;gap:0 12px}</style>""") + \
-    "<div class=w><div class=g6>" + "".join(blocs) + "</div><div class=ft>Fond bleu clair = catégorie · › famille · · sous-famille · CA carnet = échus + M + M+1 · pastille % qté échue : vert &lt; 12,5 % · orange &lt; 13,5 % · rouge au-delà.</div></div><div class=tag>SIMULATION – données fictives</div></body></html>"
+.tp td{padding:5px 6px;border-bottom:1px solid #EEF2F7}.g6{display:grid;grid-template-columns:770px 770px;gap:0 12px}
+.mz{width:100%;border-collapse:collapse;font-size:11.5px}.mz th{background:#13233B;color:#fff;padding:5px;font-size:10.5px;border:1px solid #2A3B55}.mz td{padding:5px;border-bottom:1px solid #EEF2F7}</style>""") + \
+    "<div class=w><div class=g6>" + "".join(blocs) + "</div>" + zone_html + "<div class=ft>Fond bleu clair = catégorie · › famille · · sous-famille · CA carnet = échus + M + M+1 · pastille % qté échue : vert &lt; 12,5 % · orange &lt; 13,5 % · rouge au-delà.</div></div><div class=tag>SIMULATION – données fictives</div></body></html>"
 (R / "docs" / "apercu_produit.html").write_text(page2, encoding="utf-8")
 print("docs/apercu_rapport.html", len(L), "lignes en carnet")
