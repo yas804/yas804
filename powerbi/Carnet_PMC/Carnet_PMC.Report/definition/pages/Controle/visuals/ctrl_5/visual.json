@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
   "name": "ctrl_5",
   "position": {
-    "x": 912.0,
+    "x": 1272.0,
     "y": 92.0,
     "z": 500,
     "height": 92.0,
-    "width": 210.0,
+    "width": 300.0,
     "tabOrder": 500
   },
   "visual": {
@@ -23,11 +23,11 @@
                       "Entity": "Mesures"
                     }
                   },
-                  "Property": "Nb lignes DAS vide"
+                  "Property": "Nb lignes sans date d'origine"
                 }
               },
-              "queryRef": "Mesures.Nb lignes DAS vide",
-              "nativeQueryRef": "Nb lignes DAS vide"
+              "queryRef": "Mesures.Nb lignes sans date d'origine",
+              "nativeQueryRef": "Nb lignes sans date d'origine"
             }
           ]
         }
@@ -42,7 +42,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#13233B'"
+                      "Value": "'#B91C1C'"
                     }
                   }
                 }
@@ -93,7 +93,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Lignes sans DAS'"
+                  "Value": "'Lignes sans date d''origine'"
                 }
               }
             },

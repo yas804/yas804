@@ -3,6 +3,15 @@
 > **v2 du 28/11/2026.** Elle est refaite à partir de la maquette fournie par l'utilisateur (`docs/reference_dashboard.html`, capture `docs/reference_dashboard.png`), qui fait référence.
 > Les points marqués ⚠️ sont à confirmer (voir la section 8).
 
+## Mise à jour v3 (données réelles) – prioritaire sur le reste de la fiche
+- **Source** : export ERP réel (colonnes : Réseau, N° cmd, Date D'Origi, Article, Prix Total, Statut Expéd, Cat.Client, magasin…) et classeur référentiel **PMC CA 2026** (CodeArticle → UNIVERS, Categorie, FAMILLE_EXT, SS_FAMILLE_EXT, MARQUE_REGROUPEMENT).
+- **DAS** déduit du Réseau : REVENTE = ARTISANS ET INDUSTRIELS, CLASSIQUE, MODERNE ; RETAIL = EXPERT DU SOMMEIL, HESTIA SOFA, SHOWROOM, SITE HESTIA, SITE INTERNET.
+- **Montant** = Prix Total.
+- **Dates** (référence = aujourd'hui, sur la date d'origine) : échus = date dépassée ; livrable = échus + mois en cours ; **carnet total = échus + M + M+1**.
+- **Pas de comparaison vs M-1** ni de courbes de tendance.
+- **Bloqué** = statut d'expédition 20, ou code de blocage renseigné (paramétrable).
+- Page **Contrôle** : réseaux non affectés, articles absents du référentiel, statuts inconnus, lignes hors horizon ou sans date.
+
 ## 1. Public et objectif
 - **Direction / pôle PMC** : niveau et tendance du carnet, poids de l'échu.
 - **ADV / commerciaux** : commandes échues et bloquées à relancer.

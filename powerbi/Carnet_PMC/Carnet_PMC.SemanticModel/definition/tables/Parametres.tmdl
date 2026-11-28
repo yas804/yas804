@@ -100,6 +100,11 @@ table Parametres
 		summarizeBy: none
 		sourceColumn: Code_Statut_Bloque
 
+	column Bloque_Si_Code_Blocage
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Bloque_Si_Code_Blocage
+
 	column Nb_Magasins_Principaux
 		dataType: int64
 		summarizeBy: none
@@ -124,6 +129,41 @@ table Parametres
 		dataType: string
 		summarizeBy: none
 		sourceColumn: Separateur_CSV
+
+	column Feuille_Referentiel
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Feuille_Referentiel
+
+	column Ref_Code
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Ref_Code
+
+	column Ref_Univers
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Ref_Univers
+
+	column Ref_Categorie
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Ref_Categorie
+
+	column Ref_Famille
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Ref_Famille
+
+	column Ref_Sous_Famille
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Ref_Sous_Famille
+
+	column Ref_Marque
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Ref_Marque
 
 	partition Parametres = m
 		mode: import
@@ -153,10 +193,18 @@ table Parametres
 				        {"Seuil_Age_Vert", type number},
 				        {"Seuil_Age_Orange", type number},
 				        {"Code_Statut_Bloque", type text},
+				        {"Bloque_Si_Code_Blocage", type text},
 				        {"Nb_Magasins_Principaux", Int64.Type},
 				        {"Nb_Familles_Principales", Int64.Type},
 				        {"Nb_Categories_Principales", Int64.Type},
 				        {"Feuille_Donnees", type text},
-				        {"Separateur_CSV", type text}}, "fr-FR")
+				        {"Separateur_CSV", type text},
+				        {"Feuille_Referentiel", type text},
+				        {"Ref_Code", type text},
+				        {"Ref_Univers", type text},
+				        {"Ref_Categorie", type text},
+				        {"Ref_Famille", type text},
+				        {"Ref_Sous_Famille", type text},
+				        {"Ref_Marque", type text}}, "fr-FR")
 				in
 				    Typage

@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Carnet total",
+                    "value": "Carnet total (échus + M + M+1)",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9pt",

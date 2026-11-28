@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
   "name": "ctrl_3",
   "position": {
-    "x": 468.0,
+    "x": 648.0,
     "y": 92.0,
     "z": 300,
     "height": 92.0,
-    "width": 210.0,
+    "width": 300.0,
     "tabOrder": 300
   },
   "visual": {
@@ -23,11 +23,11 @@
                       "Entity": "Mesures"
                     }
                   },
-                  "Property": "Nb lignes sans date d'origine"
+                  "Property": "Nb lignes hors horizon"
                 }
               },
-              "queryRef": "Mesures.Nb lignes sans date d'origine",
-              "nativeQueryRef": "Nb lignes sans date d'origine"
+              "queryRef": "Mesures.Nb lignes hors horizon",
+              "nativeQueryRef": "Nb lignes hors horizon"
             }
           ]
         }
@@ -42,7 +42,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#13233B'"
+                      "Value": "'#B45309'"
                     }
                   }
                 }
@@ -93,7 +93,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Lignes sans date d''origine'"
+                  "Value": "'Lignes au-delà de M+1 (hors carnet)'"
                 }
               }
             },

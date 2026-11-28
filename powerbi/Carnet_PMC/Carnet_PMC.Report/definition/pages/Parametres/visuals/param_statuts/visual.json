@@ -3,11 +3,11 @@
   "name": "param_statuts",
   "position": {
     "x": 1040.0,
-    "y": 414.0,
-    "z": 400,
-    "height": 286.0,
+    "y": 528.0,
+    "z": 500,
+    "height": 172.0,
     "width": 536.0,
-    "tabOrder": 400
+    "tabOrder": 500
   },
   "visual": {
     "visualType": "tableEx",

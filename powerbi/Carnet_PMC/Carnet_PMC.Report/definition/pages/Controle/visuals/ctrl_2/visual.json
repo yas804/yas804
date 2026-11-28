@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
   "name": "ctrl_2",
   "position": {
-    "x": 246.0,
+    "x": 336.0,
     "y": 92.0,
     "z": 200,
     "height": 92.0,
-    "width": 210.0,
+    "width": 300.0,
     "tabOrder": 200
   },
   "visual": {
@@ -23,11 +23,11 @@
                       "Entity": "Mesures"
                     }
                   },
-                  "Property": "Nb lignes"
+                  "Property": "Montant export M"
                 }
               },
-              "queryRef": "Mesures.Nb lignes",
-              "nativeQueryRef": "Nb lignes"
+              "queryRef": "Mesures.Montant export M",
+              "nativeQueryRef": "Montant export M"
             }
           ]
         }
@@ -93,7 +93,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Lignes (dernière extraction)'"
+                  "Value": "'Montant total de l''export'"
                 }
               }
             },

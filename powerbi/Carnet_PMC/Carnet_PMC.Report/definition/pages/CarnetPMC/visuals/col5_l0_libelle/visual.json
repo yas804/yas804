@@ -4,10 +4,10 @@
   "position": {
     "x": 1076.0,
     "y": 136.0,
-    "z": 9300,
+    "z": 7700,
     "height": 20.0,
     "width": 236.0,
-    "tabOrder": 9300
+    "tabOrder": 7700
   },
   "visual": {
     "visualType": "textbox",
@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Carnet total",
+                    "value": "Carnet total (échus + M + M+1)",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9pt",

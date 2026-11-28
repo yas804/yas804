@@ -330,10 +330,10 @@ def page_carnet() -> Page:
 
     # --- 6 colonnes × 4 indicateurs (table Segments, filtre Ordre = 1..6)
     lignes = [
-        ("Carnet total", "Carnet total", BLEU),
-        ("Carnet livrable (échus + mois)", "Carnet livrable (échus + mois)", TEAL),
-        ("Livrable 3 jours", "Livrable 3 jours", TEAL),
-        ("Carnet échus", "Carnet échus", ORANGE),
+        ("Carnet total (échus + M + M+1)", "Carnet total", "Info carnet total"),
+        ("Carnet livrable (échus + mois)", "Carnet livrable (échus + mois)", "Info livrable"),
+        ("Livrable 3 jours", "Livrable 3 jours", "Info livrable 3 jours"),
+        ("Carnet échus", "Carnet échus", "Info échus"),
     ]
     y0, h_entete, h_ligne = 104, 30, 66
     for i in range(6):
@@ -344,13 +344,11 @@ def page_carnet() -> Page:
         p.zone(f"col{k}_echus_fond", x + 1, y0 + h_entete + 3 * h_ligne, 246, h_ligne - 1, fond=JAUNE, bordure=False, rayon=10)
         p.carte(f"col{k}_entete", x, y0, 248, h_entete, "Libellé colonne", 11, "#FFFFFF", "Segoe UI Bold", filtre=f,
                 fond="Couleur en-tête colonne", bordure=False, rayon=10)
-        for r, (libelle, base, trait) in enumerate(lignes):
+        for r, (libelle, base, info) in enumerate(lignes):
             y = y0 + h_entete + r * h_ligne
             p.zone(f"col{k}_l{r}_libelle", x + 8, y + 2, 236, 20, fond=None, bordure=False, texte_zone=libelle, style=blanc)
             p.carte(f"col{k}_l{r}_valeur", x + 4, y + 20, 120, 30, f"{base} M (col)", 17, TEXTE, "Segoe UI Bold", filtre=f)
-            p.carte(f"col{k}_l{r}_tendance", x + 4, y + 47, 150, 18, f"Tendance {base} (col)", 8, f"Couleur tendance {base} (col)",
-                    "Segoe UI Semibold", filtre=f)
-            p.tendance(f"col{k}_l{r}_courbe", x + 168, y + 22, 74, 32, f"{base} (col)", trait, filtre=f)
+            p.carte(f"col{k}_l{r}_info", x + 4, y + 47, 180, 18, f"{info} (col)", 8, GRIS, "Segoe UI Semibold", filtre=f)
         y = y0 + h_entete + 3 * h_ligne
         p.carte(f"col{k}_pct_echu", x + 118, y + 24, 56, 22, "% échu (col)", 8, "Couleur % échu (col)", "Segoe UI Bold",
                 filtre=f, fond="Fond % échu (col)", rayon=8)
@@ -373,11 +371,10 @@ def page_carnet() -> Page:
         else:
             p.zone(f"kpi{i + 1}_sous_titre", x + 6, yk + hk - 26, lk - 12, 22, fond=None, bordure=False,
                    texte_zone="Part livrable 3 jours / carnet total", style={"fontFamily": "Segoe UI", "fontSize": "7pt", "color": GRIS})
-        p.tendance(f"kpi{i + 1}_courbe", x + lk - 82, yk + 26, 74, 30, courbe, trait)
 
     # --- visuels de détail
     yd = yk + hk + 16
-    spark = "Carnet total (col)"
+    spark = None  # pas d'historique : pas de courbe de tendance
     pct = "Mesures.% échu (col)"
     mef_pct = [(pct, "Couleur % échu (col)", "Fond % échu (col)"), ("Mesures.Carnet échus M (col)", ORANGE, None)]
     cols_std = lambda dim, lib: [(dim, lib), (mesure("Carnet total M (col)"), "Carnet M€"),
@@ -420,16 +417,19 @@ def page_parametres() -> Page:
     p.zone("titre", 24, 16, 1552, 60, fond=MARINE, bordure=False, texte_zone="Paramètres du rapport",
            style={"fontFamily": "Segoe UI Bold", "fontSize": "18pt", "color": "#FFFFFF"})
     p.zone("aide", 24, 84, 1552, 44, fond="#FFFFFF",
-           texte_zone="Les paramètres se modifient dans le classeur Carnet_Modele.xlsx (chemin : paramètre CheminParametres), puis Accueil › Actualiser. "
-                      "Les noms des colonnes de votre export se saisissent dans la feuille Parametres_Colonnes.",
+           texte_zone="Les paramètres se modifient dans Carnet_Modele.xlsx puis Accueil › Actualiser. Chemins des fichiers : Accueil › Transformer les données › Modifier les paramètres "
+                      "(CheminParametres = Carnet_Modele.xlsx · CheminDonnees = export du carnet · CheminReferentiel = classeur PMC CA 2026).",
            style={"fontFamily": "Segoe UI", "fontSize": "10pt", "color": TEXTE})
     p.tableau("param_generaux", 24, 140, 1000, 560,
               [(col("Param_Liste", "Parametre"), "Paramètre"), (col("Param_Liste", "Valeur"), "Valeur"), (col("Param_Liste", "Description"), "Description")],
               (col("Param_Liste", "Parametre"), "Ascending"), "Paramètres généraux (feuille Parametres_Generaux)")
-    p.tableau("param_segments", 1040, 140, 536, 260,
+    p.tableau("param_reseaux", 1040, 344, 536, 170,
+              [(col("Reseaux", "Reseau"), "Réseau (export)"), (col("Reseaux", "DAS"), "DAS")],
+              (col("Reseaux", "DAS"), "Ascending"), "Réseaux → DAS (feuille Reseaux)")
+    p.tableau("param_segments", 1040, 140, 536, 190,
               [(col("Segments", "Libelle"), "Colonne"), (col("Segments", "Niveau"), "Niveau"), (col("Segments", "Valeur"), "Valeur dans les données")],
               (col("Segments", "Libelle"), "Ascending"), "Colonnes de cartes (feuille Colonnes_Cartes)")
-    p.tableau("param_statuts", 1040, 414, 536, 286,
+    p.tableau("param_statuts", 1040, 528, 536, 172,
               [(col("Statuts", "Code"), "Code"), (col("Statuts", "Libelle"), "Libellé"), (col("Statuts", "Afficher"), "Affiché"), (col("Statuts", "Couleur"), "Couleur")],
               (col("Statuts", "Libelle"), "Ascending"), "Statuts d'expédition (feuille Statuts)")
     p.tableau("param_colonnes", 24, 714, 1552, 370,
@@ -439,24 +439,54 @@ def page_parametres() -> Page:
     return p
 
 
+def filtre_valeur(table: str, colonne: str, valeur: str) -> dict:
+    return {"filters": [{
+        "name": ident("val", table, colonne, valeur),
+        "field": col(table, colonne),
+        "type": "Categorical",
+        "filter": {"Version": 2, "From": [{"Name": "t", "Entity": table, "Type": 0}],
+                   "Where": [{"Condition": {"In": {"Expressions": [{"Column": {"Expression": {"SourceRef": {"Source": "t"}}, "Property": colonne}}],
+                                                   "Values": [[{"Literal": {"Value": "'" + valeur.replace("'", "''") + "'"}}]]}}}]},
+        "howCreated": "User",
+    }]}
+
+
 def page_controle() -> Page:
-    p = Page("Controle", "Contrôle", 1600, 760)
-    p.zone("titre", 24, 16, 1552, 60, fond=MARINE, bordure=False, texte_zone="Contrôle des données chargées",
+    p = Page("Controle", "Contrôle", 1600, 1000)
+    p.zone("titre", 24, 16, 1552, 60, fond=MARINE, bordure=False, texte_zone="Contrôle des données (à vérifier après chaque actualisation)",
            style={"fontFamily": "Segoe UI Bold", "fontSize": "18pt", "color": "#FFFFFF"})
-    cartes = [("Nb extractions", "Extractions chargées"), ("Nb lignes", "Lignes (dernière extraction)"),
-              ("Nb lignes sans date d'origine", "Lignes sans date d'origine"), ("Montant sans date d'origine", "Montant sans date d'origine"),
-              ("Nb lignes DAS vide", "Lignes sans DAS"), ("Nb lignes statut inconnu", "Lignes au statut inconnu"),
-              ("Nb lignes montant nul ou négatif", "Lignes à montant ≤ 0")]
-    for i, (m, titre) in enumerate(cartes):
-        p.carte(f"ctrl_{i + 1}", 24 + i * 222, 92, 210, 92, m, 20, MARINE, "Segoe UI Bold", titre=titre, fond="#FFFFFF", bordure=True)
-    p.tableau("ctrl_perimetres", 24, 200, 760, 540,
-              [(col("Carnet", "DAS"), "DAS"), (col("Carnet", "Reseau"), "Réseau"), (mesure("Carnet total M"), "Carnet M€"),
-               (mesure("Nb lignes"), "Lignes"), (mesure("% échu"), "% échu")],
-              (col("Carnet", "DAS"), "Ascending"), "Carnet par DAS et réseau (dernière extraction)")
-    p.tableau("ctrl_extractions", 800, 200, 776, 540,
-              [(col("Extraction", "Libelle_Extraction"), "Extraction"), (mesure("Carnet total M"), "Carnet M€"),
-               (mesure("Carnet échus M"), "Échus M€"), (mesure("% échu"), "% échu"), (mesure("Nb lignes"), "Lignes")],
-              (col("Extraction", "Libelle_Extraction"), "Ascending"), "Historique des extractions")
+    cartes = [("Nb lignes export", "Lignes dans l'export", MARINE), ("Montant export M", "Montant total de l'export", MARINE),
+              ("Nb lignes hors horizon", "Lignes au-delà de M+1 (hors carnet)", ORANGE), ("Montant hors horizon M", "Montant au-delà de M+1", ORANGE),
+              ("Nb lignes sans date d'origine", "Lignes sans date d'origine", "#B91C1C"),
+              ("Nb lignes réseau non affecté", "Lignes : réseau absent de la feuille Reseaux", "#B91C1C"),
+              ("Nb lignes article non référencé", "Lignes : article absent de PMC CA 2026", "#B91C1C"),
+              ("Nb articles non référencés", "Articles absents de PMC CA 2026", "#B91C1C"),
+              ("Nb lignes statut inconnu", "Lignes : statut absent de la feuille Statuts", ORANGE),
+              ("Nb lignes montant nul ou négatif", "Lignes à montant ≤ 0", ORANGE)]
+    for i, (m, titre, coul) in enumerate(cartes):
+        x, y = 24 + (i % 5) * 312, 92 + (i // 5) * 104
+        p.carte(f"ctrl_{i + 1}", x, y, 300, 92, m, 20, coul, "Segoe UI Bold", titre=titre, fond="#FFFFFF", bordure=True)
+    yt = 312
+    p.tableau("ctrl_echeances", 24, yt, 500, 260,
+              [(col("Carnet", "Tranche_Echeance"), "Échéance (date d'origine)"), (mesure("Montant export M"), "Montant M€"),
+               (mesure("Nb lignes export"), "Lignes")],
+              (col("Carnet", "Tranche_Echeance"), "Ascending"), "Répartition de l'export par échéance",
+              "Carnet total = Échus + Mois M + Mois M+1")
+    p.tableau("ctrl_reseaux", 540, yt, 500, 660,
+              [(col("Carnet", "DAS"), "DAS"), (col("Carnet", "Reseau"), "Réseau"), (mesure("Montant export M"), "Montant M€"),
+               (mesure("Nb lignes export"), "Lignes")],
+              (col("Carnet", "DAS"), "Ascending"), "Réseaux de l'export et DAS affecté",
+              "NON AFFECTÉ = réseau à ajouter dans la feuille Reseaux")
+    p.tableau("ctrl_articles", 1056, yt, 520, 660,
+              [(col("Carnet", "Code_Article"), "Article"), (col("Carnet", "Designation_Article"), "Description"),
+               (mesure("Montant export M"), "Montant M€"), (mesure("Nb lignes export"), "Lignes")],
+              (mesure("Montant export M"), "Descending"), "Articles absents du référentiel PMC CA 2026",
+              "À ajouter dans PMC CA 2026 (sinon classés « Non référencé »)", filtre_valeur("Carnet", "Univers", "Non référencé"))
+    p.tableau("ctrl_statuts", 24, yt + 276, 500, 384,
+              [(col("Carnet", "Code_Statut"), "Statut Expéd"), (col("Carnet", "Libelle_Statut"), "Libellé"),
+               (mesure("Montant export M"), "Montant M€"), (mesure("Nb lignes export"), "Lignes")],
+              (mesure("Montant export M"), "Descending"), "Statuts d'expédition présents dans l'export",
+              "Libellé vide = code à ajouter dans la feuille Statuts")
     return p
 
 

@@ -4,10 +4,10 @@
   "position": {
     "x": 1068.0,
     "y": 1472.0,
-    "z": 15300,
+    "z": 12300,
     "height": 310.0,
     "width": 508.0,
-    "tabOrder": 15300
+    "tabOrder": 12300
   },
   "visual": {
     "visualType": "tableEx",
@@ -74,36 +74,6 @@
               "queryRef": "Mesures.% échu (col)",
               "nativeQueryRef": "% échu (col)",
               "displayName": "% échu"
-            },
-            {
-              "field": {
-                "SparklineData": {
-                  "Measure": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "Mesures"
-                        }
-                      },
-                      "Property": "Carnet total (col)"
-                    }
-                  },
-                  "Groupings": [
-                    {
-                      "Column": {
-                        "Expression": {
-                          "SourceRef": {
-                            "Entity": "Extraction"
-                          }
-                        },
-                        "Property": "Date_Extraction"
-                      }
-                    }
-                  ]
-                }
-              },
-              "queryRef": "SparklineData(Mesures.Carnet total (col)_[Extraction.Date_Extraction])",
-              "displayName": "Tendance"
             }
           ]
         }
@@ -322,33 +292,6 @@
           },
           "selector": {
             "metadata": "Carnet.Categorie_Groupe"
-          }
-        }
-      ],
-      "sparklines": [
-        {
-          "properties": {
-            "dataColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#1E5AA8'"
-                    }
-                  }
-                }
-              }
-            },
-            "strokeWidth": {
-              "expr": {
-                "Literal": {
-                  "Value": "2L"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "SparklineData(Mesures.Carnet total (col)_[Extraction.Date_Extraction])"
           }
         }
       ]

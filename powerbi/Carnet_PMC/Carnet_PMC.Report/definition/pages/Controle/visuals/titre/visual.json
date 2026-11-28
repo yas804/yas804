@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Contrôle des données chargées",
+                    "value": "Contrôle des données (à vérifier après chaque actualisation)",
                     "textStyle": {
                       "fontFamily": "Segoe UI Bold",
                       "fontSize": "18pt",

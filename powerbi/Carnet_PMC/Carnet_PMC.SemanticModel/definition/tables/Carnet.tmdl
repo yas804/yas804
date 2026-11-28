@@ -6,11 +6,6 @@ table Carnet
 		summarizeBy: none
 		sourceColumn: Date_Extraction
 
-	column DAS
-		dataType: string
-		summarizeBy: none
-		sourceColumn: DAS
-
 	column Reseau
 		dataType: string
 		summarizeBy: none
@@ -30,6 +25,11 @@ table Carnet
 		dataType: string
 		summarizeBy: none
 		sourceColumn: N_Ligne
+
+	column Type_Commande
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Type_Commande
 
 	column Date_Commande
 		dataType: dateTime
@@ -58,30 +58,25 @@ table Carnet
 		summarizeBy: none
 		sourceColumn: Type_Client
 
-	column Commercial
+	column Region
 		dataType: string
 		summarizeBy: none
-		sourceColumn: Commercial
+		sourceColumn: Region
 
 	column Magasin_Usine
 		dataType: string
 		summarizeBy: none
 		sourceColumn: Magasin_Usine
 
-	column Famille_Produit
-		dataType: string
-		summarizeBy: none
-		sourceColumn: Famille_Produit
-
-	column Categorie
-		dataType: string
-		summarizeBy: none
-		sourceColumn: Categorie
-
 	column Code_Statut
 		dataType: string
 		summarizeBy: none
 		sourceColumn: Code_Statut
+
+	column Code_Blocage
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Code_Blocage
 
 	column Code_Article
 		dataType: string
@@ -125,6 +120,58 @@ table Carnet
 		dataType: boolean
 		summarizeBy: none
 		sourceColumn: Est_Livrable_Court
+
+	column Est_M1
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: Est_M1
+
+	column Est_Carnet
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: Est_Carnet
+
+	column Ordre_Echeance
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Ordre_Echeance
+
+	column Tranche_Echeance
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Tranche_Echeance
+		sortByColumn: Ordre_Echeance
+
+	column DAS
+		dataType: string
+		summarizeBy: none
+		sourceColumn: DAS
+
+	column Univers
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Univers
+
+	column Categorie
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Categorie
+
+	column Famille_Produit
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Famille_Produit
+
+	column Sous_Famille
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Sous_Famille
+
+	column Marque
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Marque
 
 	column Jours_Retard
 		dataType: int64
@@ -204,25 +251,36 @@ table Carnet
 		mode: import
 		source =
 				let
-				    // 0. Paramètres lus directement dans le classeur (requête autonome : évite l'erreur Formula.Firewall)
+				    // 0. Paramètres (lus ici : requête autonome, évite l'erreur Formula.Firewall)
 				    Classeur = Excel.Workbook(File.Contents(CheminParametres), null, true),
+				    Txt = (v) => if v = null then null else Text.Trim(Text.From(v, "fr-FR")),
 				    TParam = Table.SelectRows(Classeur{[Item = "T_Parametres", Kind = "Table"]}[Data], each [Parametre] <> null),
 				    P = Record.FromList(TParam[Valeur], List.Transform(TParam[Parametre], Text.Trim)),
 				    Param_Colonnes = Table.Buffer(Table.SelectRows(Table.TransformColumnTypes(Classeur{[Item = "T_Colonnes", Kind = "Table"]}[Data],
 				        {{"Champ_Modele", type text}, {"Colonne_Source", type text}, {"Type", type text}, {"Obligatoire", type text}}), each [Champ_Modele] <> null)),
 				    Statuts = Table.Buffer(Table.TransformColumns(Table.SelectRows(Classeur{[Item = "T_Statuts", Kind = "Table"]}[Data], each [Code] <> null),
-				        {{"Code", each Text.Trim(Text.From(_, "fr-FR")), type text}})),
-				    CodeBloque = Text.Trim(Text.From(P[Code_Statut_Bloque], "fr-FR")),
+				        {{"Code", Txt, type text}})),
+				    Reseaux = Table.Buffer(Table.Distinct(Table.TransformColumns(Table.SelectRows(Classeur{[Item = "T_Reseaux", Kind = "Table"]}[Data], each [Reseau] <> null),
+				        {{"Reseau", each Text.Upper(Txt(_)), type text}, {"DAS", each Text.Upper(Txt(_)), type text}}), {"Reseau"})),
+				    CodeBloque = Txt(P[Code_Statut_Bloque]),
+				    BloqueSiCode = Text.Upper(Txt(P[Bloque_Si_Code_Blocage]) ?? "NON") = "OUI",
 				    JoursCourt = if P[Jours_Livrable_Court] = null then 3 else P[Jours_Livrable_Court],
-				    DateParDefaut = if P[Date_Reference] = null then Date.From(DateTime.LocalNow()) else Date.From(P[Date_Reference]),
+				    DateRef = if P[Date_Reference] = null then Date.From(DateTime.LocalNow()) else Date.From(P[Date_Reference]),
+				    FinM = Date.EndOfMonth(DateRef),
+				    FinM1 = Date.EndOfMonth(Date.AddMonths(DateRef, 1)),
 
-				    // 1. Lecture du fichier (Excel : feuille paramétrée ; CSV : séparateur paramétré)
+				    // 1. Lecture de l'export (Excel : onglet paramétré ou 1er onglet ; CSV : séparateur paramétré)
 				    Extension = Text.Lower(List.Last(Text.Split(CheminDonnees, "."))),
+				    Feuille = Txt(P[Feuille_Donnees]),
 				    Brut =
 				        if Extension = "csv" then
-				            Csv.Document(File.Contents(CheminDonnees), [Delimiter = P[Separateur_CSV], Encoding = 65001, QuoteStyle = QuoteStyle.Csv])
+				            Csv.Document(File.Contents(CheminDonnees), [Delimiter = Txt(P[Separateur_CSV]) ?? ";", Encoding = 65001, QuoteStyle = QuoteStyle.Csv])
 				        else
-				            Excel.Workbook(File.Contents(CheminDonnees), null, true){[Item = P[Feuille_Donnees], Kind = "Sheet"]}[Data],
+				            let
+				                Wb = Excel.Workbook(File.Contents(CheminDonnees), null, true),
+				                Onglets = Table.SelectRows(Wb, each [Kind] = "Sheet")
+				            in
+				                if Feuille = null or Feuille = "" then Onglets{0}[Data] else Wb{[Item = Feuille, Kind = "Sheet"]}[Data],
 				    Entetes = Table.TransformColumnNames(Table.PromoteHeaders(Brut, [PromoteAllScalars = true]), Text.Trim),
 
 				    // 2. Correspondance des colonnes (feuille Parametres_Colonnes)
@@ -235,7 +293,7 @@ table Carnet
 				        if not List.IsEmpty(NonRenseignes) then
 				            error Error.Record("Paramétrage incomplet", "Champs obligatoires sans Colonne_Source : " & Text.Combine(NonRenseignes, ", "))
 				        else if not List.IsEmpty(Introuvables) then
-				            error Error.Record("Colonnes introuvables", "Colonnes absentes du fichier de données : " & Text.Combine(Introuvables, ", "))
+				            error Error.Record("Colonnes introuvables", "Colonnes absentes de l'export (feuille Parametres_Colonnes à corriger) : " & Text.Combine(Introuvables, ", "))
 				        else
 				            Entetes,
 				    Garde = Table.SelectColumns(Controle, Sources),
@@ -246,21 +304,55 @@ table Carnet
 				    Types = [Texte = type text, Date = type date, Nombre = type number],
 				    Typage = Table.TransformColumnTypes(Ordonne, List.Transform(Table.ToRecords(Param_Colonnes), each {[Champ_Modele], Record.FieldOrDefault(Types, [Type], type text)}), "fr-FR"),
 				    Nettoye = Table.TransformColumns(Typage, {
-				        {"Date_Extraction", each if _ = null then DateParDefaut else _, type date},
+				        {"Date_Extraction", each if _ = null then DateRef else _, type date},
 				        {"Montant_HT", each if _ = null then 0 else _, type number},
-				        {"Code_Statut", each if _ = null then null else Text.Trim(_), type text}}),
-				    Base = Table.Buffer(Nettoye),
+				        {"Reseau", each if _ = null then "NON RENSEIGNÉ" else Text.Upper(Text.Trim(_)), type text},
+				        {"Code_Statut", Txt, type text},
+				        {"Code_Blocage", Txt, type text},
+				        {"Code_Article", Txt, type text}}),
 
-				    // 3. Indicateurs par ligne (référence = date d'extraction de la ligne, calcul sur la date d'origine)
-				    Ecart = Table.AddColumn(Base, "Jours_Ecart", each if [Date_Livraison_Origine] = null then null else Duration.Days([Date_Livraison_Origine] - [Date_Extraction]), Int64.Type),
-				    Echu = Table.AddColumn(Ecart, "Est_Echu", each [Jours_Ecart] <> null and [Jours_Ecart] < 0, type logical),
-				    LivM = Table.AddColumn(Echu, "Est_Livrable_M", each [Date_Livraison_Origine] <> null and [Date_Livraison_Origine] <= Date.EndOfMonth([Date_Extraction]), type logical),
-				    LivCourt = Table.AddColumn(LivM, "Est_Livrable_Court", each [Jours_Ecart] <> null and [Jours_Ecart] <= JoursCourt, type logical),
+				    // 3. DAS déduit du réseau (feuille Reseaux)
+				    AvecDAS = Table.NestedJoin(Nettoye, {"Reseau"}, Reseaux, {"Reseau"}, "R", JoinKind.LeftOuter),
+				    DAS = Table.TransformColumns(Table.ExpandTableColumn(AvecDAS, "R", {"DAS"}, {"DAS"}), {{"DAS", each if _ = null then "NON AFFECTÉ" else _, type text}}),
+
+				    // 4. Catégorisation produit depuis le référentiel « PMC CA 2026 » (clé : code article)
+				    ClasseurRef = Excel.Workbook(File.Contents(CheminReferentiel), null, true),
+				    FeuilleRef = Txt(P[Feuille_Referentiel]),
+				    RefBrut =
+				        try ClasseurRef{[Item = FeuilleRef, Kind = "Table"]}[Data]
+				        otherwise Table.PromoteHeaders(ClasseurRef{[Item = FeuilleRef, Kind = "Sheet"]}[Data], [PromoteAllScalars = true]),
+				    RefEntetes = Table.TransformColumnNames(RefBrut, Text.Trim),
+				    RefNoms = {"Ref_Code", "Univers", "Categorie", "Famille_Produit", "Sous_Famille", "Marque"},
+				    RefCols = List.Transform({"Ref_Code", "Ref_Univers", "Ref_Categorie", "Ref_Famille", "Ref_Sous_Famille", "Ref_Marque"}, each Txt(Record.Field(P, _))),
+				    RefManquantes = List.Difference(RefCols, Table.ColumnNames(RefEntetes)),
+				    RefControle =
+				        if List.IsEmpty(RefManquantes) then RefEntetes
+				        else error Error.Record("Référentiel articles", "Colonnes absentes de « " & FeuilleRef & " » (paramètres Ref_… à corriger) : " & Text.Combine(List.Transform(RefManquantes, each _ ?? "(vide)"), ", ")),
+				    RefSel = Table.RenameColumns(Table.SelectColumns(RefControle, RefCols), List.Zip({RefCols, RefNoms})),
+				    RefTexte = Table.TransformColumns(RefSel, List.Transform(RefNoms, each {_, Txt, type text})),
+				    RefUnique = Table.Buffer(Table.Distinct(Table.SelectRows(RefTexte, each [Ref_Code] <> null and [Ref_Code] <> ""), {"Ref_Code"})),
+				    AvecRef = Table.NestedJoin(DAS, {"Code_Article"}, RefUnique, {"Ref_Code"}, "A", JoinKind.LeftOuter),
+				    Articles = Table.ExpandTableColumn(AvecRef, "A", List.Skip(RefNoms), List.Skip(RefNoms)),
+				    Referencees = Table.TransformColumns(Articles, List.Transform(List.Skip(RefNoms), each {_, (v) => if v = null or v = "" then "Non référencé" else v, type text})),
+				    Base = Table.Buffer(Referencees),
+
+				    // 5. Indicateurs par ligne (référence = date du jour, calcul sur la date d'origine)
+				    Ecart = Table.AddColumn(Base, "Jours_Ecart", each if [Date_Livraison_Origine] = null then null else Duration.Days([Date_Livraison_Origine] - DateRef), Int64.Type),
+				    Echu = Table.AddColumn(Ecart, "Est_Echu", each [Date_Livraison_Origine] <> null and [Date_Livraison_Origine] < DateRef, type logical),
+				    LivM = Table.AddColumn(Echu, "Est_Livrable_M", each [Date_Livraison_Origine] <> null and [Date_Livraison_Origine] <= FinM, type logical),
+				    M1 = Table.AddColumn(LivM, "Est_M1", each [Date_Livraison_Origine] <> null and [Date_Livraison_Origine] > FinM and [Date_Livraison_Origine] <= FinM1, type logical),
+				    DansCarnet = Table.AddColumn(M1, "Est_Carnet", each [Date_Livraison_Origine] <> null and [Date_Livraison_Origine] <= FinM1, type logical),
+				    LivCourt = Table.AddColumn(DansCarnet, "Est_Livrable_Court", each [Jours_Ecart] <> null and [Jours_Ecart] <= JoursCourt, type logical),
 				    Retard = Table.AddColumn(LivCourt, "Jours_Retard", each if [Est_Echu] then -[Jours_Ecart] else 0, Int64.Type),
-				    Age = Table.AddColumn(Retard, "Age_Jours", each if [Date_Commande] = null then null else Duration.Days([Date_Extraction] - [Date_Commande]), Int64.Type),
-				    Bloque = Table.AddColumn(Age, "Est_Bloque", each [Code_Statut] <> null and [Code_Statut] = CodeBloque, type logical),
+				    Age = Table.AddColumn(Retard, "Age_Jours", each if [Date_Commande] = null then null else Duration.Days(DateRef - [Date_Commande]), Int64.Type),
+				    OrdreEch = Table.AddColumn(Age, "Ordre_Echeance", each
+				        if [Date_Livraison_Origine] = null then 4 else if [Est_Echu] then 0 else if [Est_Livrable_M] then 1 else if [Est_M1] then 2 else 3, Int64.Type),
+				    TrancheEch = Table.AddColumn(OrdreEch, "Tranche_Echeance", each {"Échus", "Mois M", "Mois M+1", "Au-delà de M+1 (hors carnet)", "Sans date d'origine (hors carnet)"}{[Ordre_Echeance]}, type text),
+				    Bloque = Table.AddColumn(TrancheEch, "Est_Bloque", each
+				        ([Code_Statut] <> null and [Code_Statut] = CodeBloque)
+				        or (BloqueSiCode and [Code_Blocage] <> null and [Code_Blocage] <> "" and [Code_Blocage] <> "0"), type logical),
 
-				    // 4. Statuts d'expédition (feuille Statuts) : libellé, regroupement « Autres », couleur
+				    // 6. Statuts d'expédition (feuille Statuts) : libellé, regroupement « Autres », couleur
 				    AvecStatut = Table.NestedJoin(Bloque, {"Code_Statut"}, Statuts, {"Code"}, "S", JoinKind.LeftOuter),
 				    Etendu = Table.ExpandTableColumn(AvecStatut, "S", {"Libelle", "Afficher", "Ordre", "Couleur"}, {"Libelle_Statut", "S_Afficher", "S_Ordre", "Couleur_Statut"}),
 				    StatutAff = Table.AddColumn(Etendu, "Statut_Affiche", each
@@ -269,9 +361,8 @@ table Carnet
 				    StatutCouleur = Table.TransformColumns(StatutOrdre, {{"Couleur_Statut", each if _ = null then "#94A3B8" else _, type text}}),
 				    SansTech = Table.RemoveColumns(StatutCouleur, {"S_Afficher", "S_Ordre"}),
 
-				    // 5. Regroupements « principaux + Autres » (classés sur la dernière extraction)
-				    Derniere = List.Max(Base[Date_Extraction]),
-				    Recents = Table.Buffer(Table.SelectRows(Base, each [Date_Extraction] = Derniere)),
+				    // 7. Regroupements « principaux + Autres » (classés sur le montant du carnet)
+				    Recents = Table.Buffer(Table.SelectRows(Base, each [Date_Livraison_Origine] <> null and [Date_Livraison_Origine] <= FinM1)),
 				    Principaux = (col as text, n as nullable number) as list =>
 				        let
 				            G = Table.Group(Table.SelectRows(Recents, each Record.Field(_, col) <> null), {col}, {{"M", each List.Sum([Montant_HT]), type number}}),

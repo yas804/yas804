@@ -6,7 +6,7 @@
     "y": 92.0,
     "z": 100,
     "height": 92.0,
-    "width": 210.0,
+    "width": 300.0,
     "tabOrder": 100
   },
   "visual": {
@@ -23,11 +23,11 @@
                       "Entity": "Mesures"
                     }
                   },
-                  "Property": "Nb extractions"
+                  "Property": "Nb lignes export"
                 }
               },
-              "queryRef": "Mesures.Nb extractions",
-              "nativeQueryRef": "Nb extractions"
+              "queryRef": "Mesures.Nb lignes export",
+              "nativeQueryRef": "Nb lignes export"
             }
           ]
         }
@@ -93,7 +93,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Extractions chargées'"
+                  "Value": "'Lignes dans l''export'"
                 }
               }
             },

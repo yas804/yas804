@@ -35,6 +35,7 @@ table Segments
 				    Source = Excel.Workbook(File.Contents(CheminParametres), null, true),
 				    T = Source{[Item = "T_Segments", Kind = "Table"]}[Data],
 				    Lignes = Table.SelectRows(T, each [Libelle] <> null),
-				    Typage = Table.TransformColumnTypes(Lignes, {{"Ordre", Int64.Type}, {"Libelle", type text}, {"Niveau", type text}, {"Valeur", type text}, {"Couleur", type text}})
+				    Typage = Table.TransformColumnTypes(Lignes, {{"Ordre", Int64.Type}, {"Libelle", type text}, {"Niveau", type text}, {"Valeur", type text}, {"Couleur", type text}}),
+				    Majuscules = Table.TransformColumns(Typage, {{"Valeur", each if _ = null then null else Text.Upper(Text.Trim(_)), type text}})
 				in
-				    Typage
+				    Majuscules

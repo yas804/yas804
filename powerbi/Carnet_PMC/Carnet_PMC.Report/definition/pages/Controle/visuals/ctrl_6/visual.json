@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
   "name": "ctrl_6",
   "position": {
-    "x": 1134.0,
-    "y": 92.0,
+    "x": 24.0,
+    "y": 196.0,
     "z": 600,
     "height": 92.0,
-    "width": 210.0,
+    "width": 300.0,
     "tabOrder": 600
   },
   "visual": {
@@ -23,11 +23,11 @@
                       "Entity": "Mesures"
                     }
                   },
-                  "Property": "Nb lignes statut inconnu"
+                  "Property": "Nb lignes réseau non affecté"
                 }
               },
-              "queryRef": "Mesures.Nb lignes statut inconnu",
-              "nativeQueryRef": "Nb lignes statut inconnu"
+              "queryRef": "Mesures.Nb lignes réseau non affecté",
+              "nativeQueryRef": "Nb lignes réseau non affecté"
             }
           ]
         }
@@ -42,7 +42,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#13233B'"
+                      "Value": "'#B91C1C'"
                     }
                   }
                 }
@@ -93,7 +93,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Lignes au statut inconnu'"
+                  "Value": "'Lignes : réseau absent de la feuille Reseaux'"
                 }
               }
             },

@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Les paramètres se modifient dans le classeur Carnet_Modele.xlsx (chemin : paramètre CheminParametres), puis Accueil › Actualiser. Les noms des colonnes de votre export se saisissent dans la feuille Parametres_Colonnes.",
+                    "value": "Les paramètres se modifient dans Carnet_Modele.xlsx puis Accueil › Actualiser. Chemins des fichiers : Accueil › Transformer les données › Modifier les paramètres (CheminParametres = Carnet_Modele.xlsx · CheminDonnees = export du carnet · CheminReferentiel = classeur PMC CA 2026).",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "10pt",

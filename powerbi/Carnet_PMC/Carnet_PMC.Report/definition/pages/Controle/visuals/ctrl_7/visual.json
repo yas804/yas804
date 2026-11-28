@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
   "name": "ctrl_7",
   "position": {
-    "x": 1356.0,
-    "y": 92.0,
+    "x": 336.0,
+    "y": 196.0,
     "z": 700,
     "height": 92.0,
-    "width": 210.0,
+    "width": 300.0,
     "tabOrder": 700
   },
   "visual": {
@@ -23,11 +23,11 @@
                       "Entity": "Mesures"
                     }
                   },
-                  "Property": "Nb lignes montant nul ou négatif"
+                  "Property": "Nb lignes article non référencé"
                 }
               },
-              "queryRef": "Mesures.Nb lignes montant nul ou négatif",
-              "nativeQueryRef": "Nb lignes montant nul ou négatif"
+              "queryRef": "Mesures.Nb lignes article non référencé",
+              "nativeQueryRef": "Nb lignes article non référencé"
             }
           ]
         }
@@ -42,7 +42,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#13233B'"
+                      "Value": "'#B91C1C'"
                     }
                   }
                 }
@@ -93,7 +93,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Lignes à montant ≤ 0'"
+                  "Value": "'Lignes : article absent de PMC CA 2026'"
                 }
               }
             },

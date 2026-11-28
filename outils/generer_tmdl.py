@@ -135,32 +135,54 @@ let
     Source = Excel.Workbook(File.Contents(CheminParametres), null, true),
     T = Source{[Item = "T_Segments", Kind = "Table"]}[Data],
     Lignes = Table.SelectRows(T, each [Libelle] <> null),
-    Typage = Table.TransformColumnTypes(Lignes, {{"Ordre", Int64.Type}, {"Libelle", type text}, {"Niveau", type text}, {"Valeur", type text}, {"Couleur", type text}})
+    Typage = Table.TransformColumnTypes(Lignes, {{"Ordre", Int64.Type}, {"Libelle", type text}, {"Niveau", type text}, {"Valeur", type text}, {"Couleur", type text}}),
+    Majuscules = Table.TransformColumns(Typage, {{"Valeur", each if _ = null then null else Text.Upper(Text.Trim(_)), type text}})
+in
+    Majuscules
+"""
+
+M_RESEAUX = """
+let
+    Source = Excel.Workbook(File.Contents(CheminParametres), null, true),
+    T = Source{[Item = "T_Reseaux", Kind = "Table"]}[Data],
+    Lignes = Table.SelectRows(T, each [Reseau] <> null),
+    Typage = Table.TransformColumns(Lignes, {{"Reseau", each Text.Upper(Text.Trim(Text.From(_))), type text}, {"DAS", each Text.Upper(Text.Trim(Text.From(_))), type text}})
 in
     Typage
 """
 
 M_CARNET = """
 let
-    // 0. Paramètres lus directement dans le classeur (requête autonome : évite l'erreur Formula.Firewall)
+    // 0. Paramètres (lus ici : requête autonome, évite l'erreur Formula.Firewall)
     Classeur = Excel.Workbook(File.Contents(CheminParametres), null, true),
+    Txt = (v) => if v = null then null else Text.Trim(Text.From(v, "fr-FR")),
     TParam = Table.SelectRows(Classeur{[Item = "T_Parametres", Kind = "Table"]}[Data], each [Parametre] <> null),
     P = Record.FromList(TParam[Valeur], List.Transform(TParam[Parametre], Text.Trim)),
     Param_Colonnes = Table.Buffer(Table.SelectRows(Table.TransformColumnTypes(Classeur{[Item = "T_Colonnes", Kind = "Table"]}[Data],
         {{"Champ_Modele", type text}, {"Colonne_Source", type text}, {"Type", type text}, {"Obligatoire", type text}}), each [Champ_Modele] <> null)),
     Statuts = Table.Buffer(Table.TransformColumns(Table.SelectRows(Classeur{[Item = "T_Statuts", Kind = "Table"]}[Data], each [Code] <> null),
-        {{"Code", each Text.Trim(Text.From(_, "fr-FR")), type text}})),
-    CodeBloque = Text.Trim(Text.From(P[Code_Statut_Bloque], "fr-FR")),
+        {{"Code", Txt, type text}})),
+    Reseaux = Table.Buffer(Table.Distinct(Table.TransformColumns(Table.SelectRows(Classeur{[Item = "T_Reseaux", Kind = "Table"]}[Data], each [Reseau] <> null),
+        {{"Reseau", each Text.Upper(Txt(_)), type text}, {"DAS", each Text.Upper(Txt(_)), type text}}), {"Reseau"})),
+    CodeBloque = Txt(P[Code_Statut_Bloque]),
+    BloqueSiCode = Text.Upper(Txt(P[Bloque_Si_Code_Blocage]) ?? "NON") = "OUI",
     JoursCourt = if P[Jours_Livrable_Court] = null then 3 else P[Jours_Livrable_Court],
-    DateParDefaut = if P[Date_Reference] = null then Date.From(DateTime.LocalNow()) else Date.From(P[Date_Reference]),
+    DateRef = if P[Date_Reference] = null then Date.From(DateTime.LocalNow()) else Date.From(P[Date_Reference]),
+    FinM = Date.EndOfMonth(DateRef),
+    FinM1 = Date.EndOfMonth(Date.AddMonths(DateRef, 1)),
 
-    // 1. Lecture du fichier (Excel : feuille paramétrée ; CSV : séparateur paramétré)
+    // 1. Lecture de l'export (Excel : onglet paramétré ou 1er onglet ; CSV : séparateur paramétré)
     Extension = Text.Lower(List.Last(Text.Split(CheminDonnees, "."))),
+    Feuille = Txt(P[Feuille_Donnees]),
     Brut =
         if Extension = "csv" then
-            Csv.Document(File.Contents(CheminDonnees), [Delimiter = P[Separateur_CSV], Encoding = 65001, QuoteStyle = QuoteStyle.Csv])
+            Csv.Document(File.Contents(CheminDonnees), [Delimiter = Txt(P[Separateur_CSV]) ?? ";", Encoding = 65001, QuoteStyle = QuoteStyle.Csv])
         else
-            Excel.Workbook(File.Contents(CheminDonnees), null, true){[Item = P[Feuille_Donnees], Kind = "Sheet"]}[Data],
+            let
+                Wb = Excel.Workbook(File.Contents(CheminDonnees), null, true),
+                Onglets = Table.SelectRows(Wb, each [Kind] = "Sheet")
+            in
+                if Feuille = null or Feuille = "" then Onglets{0}[Data] else Wb{[Item = Feuille, Kind = "Sheet"]}[Data],
     Entetes = Table.TransformColumnNames(Table.PromoteHeaders(Brut, [PromoteAllScalars = true]), Text.Trim),
 
     // 2. Correspondance des colonnes (feuille Parametres_Colonnes)
@@ -173,7 +195,7 @@ let
         if not List.IsEmpty(NonRenseignes) then
             error Error.Record("Paramétrage incomplet", "Champs obligatoires sans Colonne_Source : " & Text.Combine(NonRenseignes, ", "))
         else if not List.IsEmpty(Introuvables) then
-            error Error.Record("Colonnes introuvables", "Colonnes absentes du fichier de données : " & Text.Combine(Introuvables, ", "))
+            error Error.Record("Colonnes introuvables", "Colonnes absentes de l'export (feuille Parametres_Colonnes à corriger) : " & Text.Combine(Introuvables, ", "))
         else
             Entetes,
     Garde = Table.SelectColumns(Controle, Sources),
@@ -184,21 +206,55 @@ let
     Types = [Texte = type text, Date = type date, Nombre = type number],
     Typage = Table.TransformColumnTypes(Ordonne, List.Transform(Table.ToRecords(Param_Colonnes), each {[Champ_Modele], Record.FieldOrDefault(Types, [Type], type text)}), "fr-FR"),
     Nettoye = Table.TransformColumns(Typage, {
-        {"Date_Extraction", each if _ = null then DateParDefaut else _, type date},
+        {"Date_Extraction", each if _ = null then DateRef else _, type date},
         {"Montant_HT", each if _ = null then 0 else _, type number},
-        {"Code_Statut", each if _ = null then null else Text.Trim(_), type text}}),
-    Base = Table.Buffer(Nettoye),
+        {"Reseau", each if _ = null then "NON RENSEIGNÉ" else Text.Upper(Text.Trim(_)), type text},
+        {"Code_Statut", Txt, type text},
+        {"Code_Blocage", Txt, type text},
+        {"Code_Article", Txt, type text}}),
 
-    // 3. Indicateurs par ligne (référence = date d'extraction de la ligne, calcul sur la date d'origine)
-    Ecart = Table.AddColumn(Base, "Jours_Ecart", each if [Date_Livraison_Origine] = null then null else Duration.Days([Date_Livraison_Origine] - [Date_Extraction]), Int64.Type),
-    Echu = Table.AddColumn(Ecart, "Est_Echu", each [Jours_Ecart] <> null and [Jours_Ecart] < 0, type logical),
-    LivM = Table.AddColumn(Echu, "Est_Livrable_M", each [Date_Livraison_Origine] <> null and [Date_Livraison_Origine] <= Date.EndOfMonth([Date_Extraction]), type logical),
-    LivCourt = Table.AddColumn(LivM, "Est_Livrable_Court", each [Jours_Ecart] <> null and [Jours_Ecart] <= JoursCourt, type logical),
+    // 3. DAS déduit du réseau (feuille Reseaux)
+    AvecDAS = Table.NestedJoin(Nettoye, {"Reseau"}, Reseaux, {"Reseau"}, "R", JoinKind.LeftOuter),
+    DAS = Table.TransformColumns(Table.ExpandTableColumn(AvecDAS, "R", {"DAS"}, {"DAS"}), {{"DAS", each if _ = null then "NON AFFECTÉ" else _, type text}}),
+
+    // 4. Catégorisation produit depuis le référentiel « PMC CA 2026 » (clé : code article)
+    ClasseurRef = Excel.Workbook(File.Contents(CheminReferentiel), null, true),
+    FeuilleRef = Txt(P[Feuille_Referentiel]),
+    RefBrut =
+        try ClasseurRef{[Item = FeuilleRef, Kind = "Table"]}[Data]
+        otherwise Table.PromoteHeaders(ClasseurRef{[Item = FeuilleRef, Kind = "Sheet"]}[Data], [PromoteAllScalars = true]),
+    RefEntetes = Table.TransformColumnNames(RefBrut, Text.Trim),
+    RefNoms = {"Ref_Code", "Univers", "Categorie", "Famille_Produit", "Sous_Famille", "Marque"},
+    RefCols = List.Transform({"Ref_Code", "Ref_Univers", "Ref_Categorie", "Ref_Famille", "Ref_Sous_Famille", "Ref_Marque"}, each Txt(Record.Field(P, _))),
+    RefManquantes = List.Difference(RefCols, Table.ColumnNames(RefEntetes)),
+    RefControle =
+        if List.IsEmpty(RefManquantes) then RefEntetes
+        else error Error.Record("Référentiel articles", "Colonnes absentes de « " & FeuilleRef & " » (paramètres Ref_… à corriger) : " & Text.Combine(List.Transform(RefManquantes, each _ ?? "(vide)"), ", ")),
+    RefSel = Table.RenameColumns(Table.SelectColumns(RefControle, RefCols), List.Zip({RefCols, RefNoms})),
+    RefTexte = Table.TransformColumns(RefSel, List.Transform(RefNoms, each {_, Txt, type text})),
+    RefUnique = Table.Buffer(Table.Distinct(Table.SelectRows(RefTexte, each [Ref_Code] <> null and [Ref_Code] <> ""), {"Ref_Code"})),
+    AvecRef = Table.NestedJoin(DAS, {"Code_Article"}, RefUnique, {"Ref_Code"}, "A", JoinKind.LeftOuter),
+    Articles = Table.ExpandTableColumn(AvecRef, "A", List.Skip(RefNoms), List.Skip(RefNoms)),
+    Referencees = Table.TransformColumns(Articles, List.Transform(List.Skip(RefNoms), each {_, (v) => if v = null or v = "" then "Non référencé" else v, type text})),
+    Base = Table.Buffer(Referencees),
+
+    // 5. Indicateurs par ligne (référence = date du jour, calcul sur la date d'origine)
+    Ecart = Table.AddColumn(Base, "Jours_Ecart", each if [Date_Livraison_Origine] = null then null else Duration.Days([Date_Livraison_Origine] - DateRef), Int64.Type),
+    Echu = Table.AddColumn(Ecart, "Est_Echu", each [Date_Livraison_Origine] <> null and [Date_Livraison_Origine] < DateRef, type logical),
+    LivM = Table.AddColumn(Echu, "Est_Livrable_M", each [Date_Livraison_Origine] <> null and [Date_Livraison_Origine] <= FinM, type logical),
+    M1 = Table.AddColumn(LivM, "Est_M1", each [Date_Livraison_Origine] <> null and [Date_Livraison_Origine] > FinM and [Date_Livraison_Origine] <= FinM1, type logical),
+    DansCarnet = Table.AddColumn(M1, "Est_Carnet", each [Date_Livraison_Origine] <> null and [Date_Livraison_Origine] <= FinM1, type logical),
+    LivCourt = Table.AddColumn(DansCarnet, "Est_Livrable_Court", each [Jours_Ecart] <> null and [Jours_Ecart] <= JoursCourt, type logical),
     Retard = Table.AddColumn(LivCourt, "Jours_Retard", each if [Est_Echu] then -[Jours_Ecart] else 0, Int64.Type),
-    Age = Table.AddColumn(Retard, "Age_Jours", each if [Date_Commande] = null then null else Duration.Days([Date_Extraction] - [Date_Commande]), Int64.Type),
-    Bloque = Table.AddColumn(Age, "Est_Bloque", each [Code_Statut] <> null and [Code_Statut] = CodeBloque, type logical),
+    Age = Table.AddColumn(Retard, "Age_Jours", each if [Date_Commande] = null then null else Duration.Days(DateRef - [Date_Commande]), Int64.Type),
+    OrdreEch = Table.AddColumn(Age, "Ordre_Echeance", each
+        if [Date_Livraison_Origine] = null then 4 else if [Est_Echu] then 0 else if [Est_Livrable_M] then 1 else if [Est_M1] then 2 else 3, Int64.Type),
+    TrancheEch = Table.AddColumn(OrdreEch, "Tranche_Echeance", each {"Échus", "Mois M", "Mois M+1", "Au-delà de M+1 (hors carnet)", "Sans date d'origine (hors carnet)"}{[Ordre_Echeance]}, type text),
+    Bloque = Table.AddColumn(TrancheEch, "Est_Bloque", each
+        ([Code_Statut] <> null and [Code_Statut] = CodeBloque)
+        or (BloqueSiCode and [Code_Blocage] <> null and [Code_Blocage] <> "" and [Code_Blocage] <> "0"), type logical),
 
-    // 4. Statuts d'expédition (feuille Statuts) : libellé, regroupement « Autres », couleur
+    // 6. Statuts d'expédition (feuille Statuts) : libellé, regroupement « Autres », couleur
     AvecStatut = Table.NestedJoin(Bloque, {"Code_Statut"}, Statuts, {"Code"}, "S", JoinKind.LeftOuter),
     Etendu = Table.ExpandTableColumn(AvecStatut, "S", {"Libelle", "Afficher", "Ordre", "Couleur"}, {"Libelle_Statut", "S_Afficher", "S_Ordre", "Couleur_Statut"}),
     StatutAff = Table.AddColumn(Etendu, "Statut_Affiche", each
@@ -207,9 +263,8 @@ let
     StatutCouleur = Table.TransformColumns(StatutOrdre, {{"Couleur_Statut", each if _ = null then "#94A3B8" else _, type text}}),
     SansTech = Table.RemoveColumns(StatutCouleur, {"S_Afficher", "S_Ordre"}),
 
-    // 5. Regroupements « principaux + Autres » (classés sur la dernière extraction)
-    Derniere = List.Max(Base[Date_Extraction]),
-    Recents = Table.Buffer(Table.SelectRows(Base, each [Date_Extraction] = Derniere)),
+    // 7. Regroupements « principaux + Autres » (classés sur le montant du carnet)
+    Recents = Table.Buffer(Table.SelectRows(Base, each [Date_Livraison_Origine] <> null and [Date_Livraison_Origine] <= FinM1)),
     Principaux = (col as text, n as nullable number) as list =>
         let
             G = Table.Group(Table.SelectRows(Recents, each Record.Field(_, col) <> null), {col}, {{"M", each List.Sum([Montant_HT]), type number}}),
@@ -285,6 +340,13 @@ F_NB = "#,0"
 BASE = """
 VAR _d = [Date extraction retenue]
 RETURN
+    CALCULATE ( {agg}, KEEPFILTERS ( Carnet[Date_Extraction] = _d ), Carnet[Est_Carnet] = TRUE () )
+"""
+
+# Toutes les lignes de l'export (contrôles)
+BASE_TOUT = """
+VAR _d = [Date extraction retenue]
+RETURN
     CALCULATE ( {agg}, KEEPFILTERS ( Carnet[Date_Extraction] = _d ) )
 """
 
@@ -306,11 +368,6 @@ def pastille(mesure_val, seuil_v, seuil_o, vert, orange, rouge, strict=True, vid
 MESURES: list[tuple] = [
     # ---------------------------------------------------------------- 0. Contexte
     ("Date extraction retenue", "MAX ( Extraction[Date_Extraction] )", "dd/mm/yyyy", "0. Contexte"),
-    ("Date extraction M-1", """
-        VAR _d = [Date extraction retenue]
-        RETURN
-            CALCULATE ( MAX ( Extraction[Date_Extraction] ), REMOVEFILTERS ( Extraction ), Extraction[Date_Extraction] <= EOMONTH ( _d, -1 ) )
-     """, "dd/mm/yyyy", "0. Contexte"),
     ("Titre page", "MAX ( Parametres[Titre_Page] )", None, "0. Contexte"),
     ("Bandeau", '"Pôle " & MAX ( Parametres[Pole] ) & "  ·  " & MAX ( Parametres[Direction] ) & "  ·  " & MAX ( Parametres[Plateforme] )', None, "0. Contexte"),
     ("Libellé pôle", '"Pôle " & MAX ( Parametres[Pole] )', None, "0. Contexte"),
@@ -332,13 +389,13 @@ MESURES: list[tuple] = [
     ("Libellé seuil retard", '"vert ≤ " & [Seuil retard vert] & " j · orange ≤ " & [Seuil retard orange] & " j"', None, "0. Contexte"),
     ("Libellé seuil âge", '"vert ≤ " & [Seuil âge vert] & " j · orange ≤ " & [Seuil âge orange] & " j"', None, "0. Contexte"),
     ("Libellé commandes échues", '"dont échues : " & FORMAT ( [Nb commandes échues], "#,0" ) & " (" & FORMAT ( [% commandes échues], "0.0 %" ) & ")"', None, "0. Contexte"),
-    ("Libellé bloqué", '"Statut bloqué " & MAX ( Parametres[Code_Statut_Bloque] ) & " · suivi prioritaire"', None, "0. Contexte"),
-    ("Titre carte bloqué", '"Carnet bloqué (statut " & MAX ( Parametres[Code_Statut_Bloque] ) & ")"', None, "0. Contexte"),
+    ("Libellé bloqué", '"statut " & MAX ( Parametres[Code_Statut_Bloque] ) & IF ( UPPER ( MAX ( Parametres[Bloque_Si_Code_Blocage] ) ) = "OUI", " ou code blocage", "" ) & " · " & FORMAT ( [% bloqué], "0.0 %" ) & " du carnet"', None, "0. Contexte"),
+    ("Titre carte bloqué", '"Carnet bloqué"', None, "0. Contexte"),
     ("Pied de page", """
         "Mise en forme conditionnelle : pastille % échu verte < " & FORMAT ( [Seuil échu vert], "0.0 %" )
             & " · orange < " & FORMAT ( [Seuil échu orange], "0.0 %" )
-            & " · rouge au-delà (seuils modifiables dans la page Paramètres). Dates calculées sur la date d'origine. Extraction du "
-            & FORMAT ( [Date extraction retenue], "dd/mm/yyyy" ) & " – carnet en cours uniquement (aucune ligne facturée)."
+            & " · rouge au-delà. Dates calculées sur la date d'origine au " & FORMAT ( [Date extraction retenue], "dd/mm/yyyy" )
+            & " : échus = date dépassée · livrable = échus + mois en cours · carnet total = échus + M + M+1."
      """, None, "0. Contexte"),
     # ---------------------------------------------------------------- 1. Carnet
     ("Carnet total", BASE.format(agg="SUM ( Carnet[Montant_HT] )"), F_EUR, "1. Carnet"),
@@ -346,6 +403,8 @@ MESURES: list[tuple] = [
     ("Livrable 3 jours", "CALCULATE ( [Carnet total], Carnet[Est_Livrable_Court] = TRUE () )", F_EUR, "1. Carnet"),
     ("Carnet échus", "CALCULATE ( [Carnet total], Carnet[Est_Echu] = TRUE () )", F_EUR, "1. Carnet"),
     ("Reste du carnet", "[Carnet total] - [Carnet échus]", F_EUR, "1. Carnet"),
+    ("Carnet M+1", "CALCULATE ( [Carnet total], Carnet[Est_M1] = TRUE () )", F_EUR, "1. Carnet"),
+    ("Carnet mois M (hors échus)", "[Carnet livrable (échus + mois)] - [Carnet échus]", F_EUR, "1. Carnet"),
     ("Carnet bloqué", "CALCULATE ( [Carnet total], Carnet[Est_Bloque] = TRUE () )", F_EUR, "1. Carnet"),
     # ---------------------------------------------------------------- 2. Ratios
     ("% échu", "DIVIDE ( [Carnet échus], [Carnet total] )", F_PCT, "2. Ratios"),
@@ -381,6 +440,7 @@ MESURES: list[tuple] = [
             CALCULATE (
                 SUMX ( Carnet, Carnet[Montant_HT] * Carnet[Age_Jours] ),
                 KEEPFILTERS ( Carnet[Date_Extraction] = _d ),
+                Carnet[Est_Carnet] = TRUE (),
                 NOT ISBLANK ( Carnet[Age_Jours] )
             )
         VAR _base = CALCULATE ( [Carnet total], NOT ISBLANK ( Carnet[Age_Jours] ) )
@@ -389,34 +449,10 @@ MESURES: list[tuple] = [
      """, F_J, "3. Volumes et délais"),
 ]
 
-# ---------------------------------------------------------------- 4. Évolution vs M-1 (4 indicateurs des cartes)
-for base, hausse_bonne in [("Carnet total", True), ("Carnet livrable (échus + mois)", True), ("Livrable 3 jours", True), ("Carnet échus", False)]:
-    MESURES += [
-        (f"{base} M-1", f"""
-            VAR _p = [Date extraction M-1]
-            RETURN
-                IF ( NOT ISBLANK ( _p ), CALCULATE ( [{base}], REMOVEFILTERS ( Extraction ), Extraction[Date_Extraction] = _p ) )
-         """, F_EUR, "4. Évolution vs M-1"),
-        (f"Var. {base} vs M-1", f"DIVIDE ( [{base}] - [{base} M-1], [{base} M-1] )", "+0 %;-0 %;0 %", "4. Évolution vs M-1"),
-        (f"Tendance {base}", f"""
-            VAR _v = [Var. {base} vs M-1]
-            RETURN
-                IF (
-                    ISBLANK ( _v ),
-                    "pas d'historique M-1",
-                    IF ( _v > 0, "▲ ", IF ( _v < 0, "▼ ", "► " ) ) & FORMAT ( ABS ( _v ) * 100, "0" ) & " % vs M-1"
-                )
-         """, None, "4. Évolution vs M-1"),
-        (f"Couleur tendance {base}", f"""
-            VAR _v = [Var. {base} vs M-1]
-            RETURN
-                SWITCH ( TRUE (), ISBLANK ( _v ) || _v = 0, "{GRIS}", _v > 0, "{VERT if hausse_bonne else ROUGE}", "{ROUGE if hausse_bonne else VERT}" )
-         """, None, "4. Évolution vs M-1"),
-    ]
-
 # ---------------------------------------------------------------- 5. Mise en forme conditionnelle (définies plus bas)
 CARTES = ["Carnet total", "Carnet livrable (échus + mois)", "Livrable 3 jours", "Carnet échus", "% échu"]
-CARTES_TXT = [f"Tendance {b}" for b in CARTES[:4]] + [f"Couleur tendance {b}" for b in CARTES[:4]] + ["Couleur % échu", "Fond % échu"]
+INFOS = ["Info carnet total", "Info livrable", "Info livrable 3 jours", "Info échus"]
+CARTES_TXT = ["Couleur % échu", "Fond % échu"] + INFOS
 
 
 def par_colonne(m: str) -> str:
@@ -480,13 +516,18 @@ MESURES += [
         )
      """, None, "5. Mise en forme"),
     ("Couleur en-tête colonne", 'COALESCE ( SELECTEDVALUE ( Segments[Couleur] ), "#1E5AA8" )', None, "7. Cartes par colonne"),
-    # ---------------------------------------------------------------- 6. Contrôle
-    ("Nb extractions", "COUNTROWS ( Extraction )", F_NB, "6. Contrôle"),
-    ("Nb lignes sans date d'origine", "CALCULATE ( [Nb lignes], ISBLANK ( Carnet[Date_Livraison_Origine] ) ) + 0", F_NB, "6. Contrôle"),
-    ("Montant sans date d'origine", "CALCULATE ( [Carnet total], ISBLANK ( Carnet[Date_Livraison_Origine] ) ) + 0", F_EUR, "6. Contrôle"),
-    ("Nb lignes DAS vide", "CALCULATE ( [Nb lignes], ISBLANK ( Carnet[DAS] ) ) + 0", F_NB, "6. Contrôle"),
-    ("Nb lignes statut inconnu", "CALCULATE ( [Nb lignes], ISBLANK ( Carnet[Libelle_Statut] ) ) + 0", F_NB, "6. Contrôle"),
-    ("Nb lignes montant nul ou négatif", "CALCULATE ( [Nb lignes], Carnet[Montant_HT] <= 0 ) + 0", F_NB, "6. Contrôle"),
+    # ---------------------------------------------------------------- 6. Contrôle (toutes les lignes de l'export)
+    ("Nb lignes export", BASE_TOUT.format(agg="COUNTROWS ( Carnet )"), F_NB, "6. Contrôle"),
+    ("Montant export", BASE_TOUT.format(agg="SUM ( Carnet[Montant_HT] )"), F_EUR, "6. Contrôle"),
+    ("Montant export M", "DIVIDE ( [Montant export], 1000000 )", '#,0.00 " M"', "6. Contrôle"),
+    ("Nb lignes hors horizon", "CALCULATE ( [Nb lignes export], Carnet[Ordre_Echeance] = 3 ) + 0", F_NB, "6. Contrôle"),
+    ("Montant hors horizon M", "CALCULATE ( [Montant export M], Carnet[Ordre_Echeance] = 3 ) + 0", '#,0.00 " M"', "6. Contrôle"),
+    ("Nb lignes sans date d'origine", "CALCULATE ( [Nb lignes export], Carnet[Ordre_Echeance] = 4 ) + 0", F_NB, "6. Contrôle"),
+    ("Nb lignes réseau non affecté", 'CALCULATE ( [Nb lignes export], Carnet[DAS] = "NON AFFECTÉ" ) + 0', F_NB, "6. Contrôle"),
+    ("Nb lignes article non référencé", 'CALCULATE ( [Nb lignes export], Carnet[Univers] = "Non référencé" ) + 0', F_NB, "6. Contrôle"),
+    ("Nb articles non référencés", 'CALCULATE ( DISTINCTCOUNT ( Carnet[Code_Article] ), Carnet[Univers] = "Non référencé" ) + 0', F_NB, "6. Contrôle"),
+    ("Nb lignes statut inconnu", "CALCULATE ( [Nb lignes export], ISBLANK ( Carnet[Libelle_Statut] ) ) + 0", F_NB, "6. Contrôle"),
+    ("Nb lignes montant nul ou négatif", "CALCULATE ( [Nb lignes export], Carnet[Montant_HT] <= 0 ) + 0", F_NB, "6. Contrôle"),
 ]
 
 
@@ -494,6 +535,13 @@ MESURES += [
 F_M = '#,0.0 " M"'
 M_BASES = ["Carnet total", "Carnet livrable (échus + mois)", "Livrable 3 jours", "Carnet échus", "Carnet bloqué"]
 MESURES += [(f"{b} M", f"DIVIDE ( [{b}], 1000000 )", F_M, "1. Carnet") for b in M_BASES]
+
+MESURES += [
+    ("Info carnet total", '"dont M+1 : " & FORMAT ( DIVIDE ( [Carnet M+1], 1000000 ), "#,0.0" ) & " M"', None, "7. Cartes par colonne"),
+    ("Info livrable", 'FORMAT ( [% livrable (échus + mois)], "0 %" ) & " du carnet"', None, "7. Cartes par colonne"),
+    ("Info livrable 3 jours", 'FORMAT ( [Part livrable 3 jours], "0 %" ) & " du carnet"', None, "7. Cartes par colonne"),
+    ("Info échus", 'FORMAT ( [Nb commandes échues], "#,0" ) & " commandes échues"', None, "7. Cartes par colonne"),
+]
 
 # Libellés de la colonne / du périmètre filtré (table Segments, filtre de niveau visuel)
 MESURES += [
@@ -530,9 +578,10 @@ def mesure_tmdl(m) -> str:
 def objets_modele() -> list[tuple[str, str, str]]:
     """Liste (type, nom, texte TMDL indenté d'un niveau) : expression, table ou relationship."""
     parties = []
-    for p in ("CheminParametres", "CheminDonnees"):
+    for p, defaut in (("CheminParametres", "C:\\Carnet\\Carnet_Modele.xlsx"), ("CheminDonnees", "C:\\Carnet\\demo\\Export_Carnet.xlsx"),
+                      ("CheminReferentiel", "C:\\Carnet\\demo\\PMC_CA_2026.xlsx")):
         parties.append(("expression", p,
-            f'{T}expression {p} = "C:\\Carnet\\Carnet_Modele.xlsx" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]\n'
+            f'{T}expression {p} = "{defaut}" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]\n'
             f"{T*2}annotation PBI_ResultType = Text"
         ))
 
@@ -551,6 +600,8 @@ def objets_modele() -> list[tuple[str, str, str]]:
     parties.append(("table", "Segments", table("Segments", [colonne("Ordre", "int64", cache=True), colonne("Libelle", "string", tri="Ordre"),
                                       colonne("Niveau", "string"), colonne("Valeur", "string"), colonne("Couleur", "string", cache=True)], M_SEGMENTS)))
 
+    parties.append(("table", "Reseaux", table("Reseaux", [colonne("Reseau", "string"), colonne("DAS", "string")], M_RESEAUX)))
+
     parties.append(("table", "Statuts", table("Statuts", [colonne("Code", "string"), colonne("Libelle", "string", tri="Ordre"), colonne("Afficher", "string"),
                                      colonne("Ordre", "int64", cache=True), colonne("Couleur", "string")], M_STATUTS)))
 
@@ -564,6 +615,16 @@ def objets_modele() -> list[tuple[str, str, str]]:
         colonne("Est_Echu", "boolean"),
         colonne("Est_Livrable_M", "boolean"),
         colonne("Est_Livrable_Court", "boolean"),
+        colonne("Est_M1", "boolean"),
+        colonne("Est_Carnet", "boolean"),
+        colonne("Ordre_Echeance", "int64", cache=True),
+        colonne("Tranche_Echeance", "string", tri="Ordre_Echeance"),
+        colonne("DAS", "string"),
+        colonne("Univers", "string"),
+        colonne("Categorie", "string"),
+        colonne("Famille_Produit", "string"),
+        colonne("Sous_Famille", "string"),
+        colonne("Marque", "string"),
         colonne("Jours_Retard", "int64"),
         colonne("Age_Jours", "int64"),
         colonne("Est_Bloque", "boolean"),

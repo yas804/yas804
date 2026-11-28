@@ -1,0 +1,22 @@
+table Reseaux
+
+	column Reseau
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Reseau
+
+	column DAS
+		dataType: string
+		summarizeBy: none
+		sourceColumn: DAS
+
+	partition Reseaux = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(CheminParametres), null, true),
+				    T = Source{[Item = "T_Reseaux", Kind = "Table"]}[Data],
+				    Lignes = Table.SelectRows(T, each [Reseau] <> null),
+				    Typage = Table.TransformColumns(Lignes, {{"Reseau", each Text.Upper(Text.Trim(Text.From(_))), type text}, {"DAS", each Text.Upper(Text.Trim(Text.From(_))), type text}})
+				in
+				    Typage

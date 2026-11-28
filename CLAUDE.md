@@ -1,24 +1,27 @@
 # Projet : rapport Power BI « Carnet de commandes – Pilotage » (pôle PMC)
 
 ## Contexte
-- Référence visuelle : `docs/reference_dashboard.html` / `.png`, fournie par l'utilisateur (v2 du projet, remplace la première maquette).
-- KPI du **carnet en cours** (aucune ligne facturée). Page unique de 1600 × 2240 px pour l'export PDF, complétée par les pages Paramètres et Contrôle.
-- Périmètres : Pôle PMC = DAS « Distribution revente » + « BU Retail » ; Distribution revente = Réseaux Classique + Moderne + BtoB.
-- Calculs : la référence est la date d'extraction de chaque ligne, l'échéance est la date de livraison d'origine. « vs M-1 » compare à la dernière extraction du mois précédent.
-- Fiche de besoin : `besoin.md`. Construction : `docs/guide_construction.md`. Recette : `docs/valeurs_attendues.md`.
+- Référence visuelle : `docs/reference_dashboard.html` / `.png` (maquette de l'utilisateur).
+- KPI du carnet en cours. L'utilisateur ouvre le PBIP, renseigne 3 chemins, puis enregistre en .pbix.
+- Données réelles : un export ERP (colonnes réelles déjà saisies dans `Parametres_Colonnes`) et un classeur référentiel, feuille « PMC CA 2026 », lié par `Article` ↔ `CodeArticle`.
+- DAS = déduit du Réseau (feuille `Reseaux` : REVENTE / RETAIL). Colonnes de cartes : Pôle, REVENTE, RETAIL, CLASSIQUE, MODERNE, ARTISANS ET INDUSTRIELS.
+- Dates (référence = date du jour) : échus = date d'origine < aujourd'hui ; livrable = échus + mois M ; carnet total = échus + M + M+1. Les lignes au-delà de M+1 ou sans date restent dans la table, mais `Est_Carnet` = faux.
+- **Pas de comparaison vs M-1 ni de courbes de tendance** : c'est la demande de l'utilisateur.
+- Mode d'emploi : `docs/guide_construction.md`. Besoin : `besoin.md`.
 
 ## Conventions
-- Langue : français, partout.
-- Les noms de champs du modèle sont fixes. Les noms réels de l'export se saisissent dans `Parametres_Colonnes`, jamais dans le M.
-- `powerbi/modele_carnet.tmdl` et `powerbi/mesures.dax` sont **générés** par `outils/generer_tmdl.py`. On ne les modifie pas à la main.
-- `powerbi/Carnet_PMC/` (projet PBIP : modèle TMDL + rapport PBIR) est **généré** par `outils/generer_pbip.py`. On le valide contre les schémas officiels avec `--schemas <clone de microsoft/json-schemas>/fabric`. Versions de schéma : visualContainer 2.0.0, page 1.4.0, report 1.3.0.
-- Visuels : filtre masqué `Segments[Ordre]` par visuel, et mesures « (col) » qui appliquent le périmètre (TREATAS sur DAS / Reseau).
-- Colonnes, paramètres, statuts et segments sont définis dans `outils/generer_classeur.py` (`COLONNES`, `PARAMETRES`, `STATUTS`, `SEGMENTS`).
-- Les données de `modele/Carnet_Modele.xlsx` sont fictives (graine 804, calibrées sur 48,2 M€).
+- Langue : français. L'utilisateur veut des réponses **courtes et directes**, sans jargon.
+- Tout est généré :
+  - `outils/generer_classeur.py` : classeur de paramètres et données de démonstration ;
+  - `outils/generer_tmdl.py` : modèle ;
+  - `outils/generer_pbip.py` : projet PBIP, validé avec `--schemas`.
+- On ne modifie jamais les fichiers générés à la main.
+- La requête M `Carnet` est autonome : elle lit les paramètres, l'export et le référentiel, ce qui évite l'erreur Formula.Firewall. Les tables de correspondance et les listes de classement sont bufferisées (performance).
+- Les tables `Extraction` et `Colonnes_Matrice` sont des tables calculées DAX.
+- Polices PBIR : pile CSS (`'Segoe UI', wf_segoe-ui_normal, …`), sinon Power BI affiche une police à empattements.
+- Visuels : filtre masqué `Segments[Ordre]` sur chaque visuel, et mesures « (col) » qui appliquent le périmètre via TREATAS sur DAS / Reseau.
 
 ## État d'avancement
-- [x] v2 refaite sur la maquette HTML de l'utilisateur : classeur, modèle TMDL (93 mesures), thème, guide, valeurs attendues
-- [ ] Réponses aux points à clarifier de `besoin.md`
-- [x] Projet PBIP généré (111 mesures, 172 visuels sur la page Carnet PMC), JSON validé contre les schémas
-- [ ] Ouverture du PBIP dans Power BI Desktop (non testable dans cet environnement Linux)
-- [ ] Construction de la page, puis branchement des données réelles
+- [x] v2 sur la maquette, PBIP ouvert et actualisé par l'utilisateur (données de démo)
+- [x] v3 : colonnes réelles, référentiel PMC CA 2026, Réseau → DAS, nouvelles règles de dates, page Contrôle enrichie
+- [ ] Test avec l'export réel et le vrai référentiel
