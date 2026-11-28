@@ -72,4 +72,6 @@ Les DAS sont déduits du **Réseau** (feuille `Reseaux`). Les catégories, famil
 | Onglet de l'export | `Feuille_Donnees` (vide = premier onglet) |
 | Calculer à une autre date qu'aujourd'hui | `Date_Reference` |
 
+**Choisir quels réseaux apparaissent dans chaque matrice de la page « Carnet par produit »** : dans la feuille **Reseaux**, les colonnes `Categorie`, `Famille`, `Sous_Famille`, `Marque` et `Univers` prennent la valeur **Oui** (réseau affiché) ou **Non** (réseau masqué dans cette matrice ; les totaux DAS et Pôle n'incluent alors que les réseaux affichés). Exemple : la sous-famille seulement pour CLASSIQUE et MODERNE → `Sous_Famille` = Non pour tous les autres réseaux.
+
 Le périmètre de chaque colonne de cartes (Pôle, Distribution revente, BU Retail, Classique, Moderne, BtoB) se règle dans la feuille **Colonnes_Cartes**.

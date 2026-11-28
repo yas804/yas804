@@ -101,7 +101,9 @@ COLONNES = [
     ("Montant_HT", "Prix Total", "Nombre", "Oui", "Montant de la ligne"),
 ]
 
-RESEAUX = [  # Réseau (valeur exacte de l'export), DAS
+# Réseau (valeur exacte de l'export), DAS, puis affichage dans chaque matrice de la page « Carnet par produit » (Oui / Non)
+AFFICHAGE = ["Categorie", "Famille", "Sous_Famille", "Marque", "Univers"]
+RESEAUX = [(r, d, *(["Oui"] * len(AFFICHAGE))) for r, d in [
     ("ARTISANS ET INDUSTRIELS", "REVENTE"),
     ("CLASSIQUE", "REVENTE"),
     ("MODERNE", "REVENTE"),
@@ -110,7 +112,7 @@ RESEAUX = [  # Réseau (valeur exacte de l'export), DAS
     ("SHOWROOM", "RETAIL"),
     ("SITE HESTIA", "RETAIL"),
     ("SITE INTERNET", "RETAIL"),
-]
+]]
 
 STATUTS = [  # Code, Libelle, Afficher, Ordre, Couleur
     ("30", "Confirmé", "Oui", 1, "#1E5AA8"),
@@ -224,7 +226,7 @@ def main() -> None:
         ("", False),
         ("Feuilles à adapter (cellules jaunes) :", True),
         ("1. Parametres_Colonnes : nom EXACT de chaque colonne dans votre export (déjà rempli avec vos noms). Vide = colonne facultative absente.", False),
-        ("2. Reseaux : chaque réseau de l'export et son DAS (REVENTE / RETAIL). Ajoutez ici tout nouveau réseau.", False),
+        ("2. Reseaux : chaque réseau de l'export, son DAS (REVENTE / RETAIL) et, pour chaque matrice produit (Categorie, Famille, Sous_Famille, Marque, Univers), Oui = affiché / Non = masqué.", False),
         ("3. Statuts : codes du « Statut Expéd », libellé, affiché (Oui) ou regroupé dans « Autres statuts » (Non), couleur.", False),
         ("4. Colonnes_Cartes : les 6 colonnes de cartes (Pôle, DAS, réseaux).", False),
         ("5. Parametres_Generaux : bandeau, logos, seuils, colonnes du référentiel articles.", False),
@@ -248,10 +250,16 @@ def main() -> None:
     dv.add(f"C2:C{len(COLONNES) + 1}")
 
     ws = wb.create_sheet("Reseaux")
-    ecrire_table(ws, "T_Reseaux", ["Reseau", "DAS"], RESEAUX, [32, 14], saisie_cols=(1, 2))
+    ecrire_table(ws, "T_Reseaux", ["Reseau", "DAS"] + AFFICHAGE, RESEAUX, [32, 14] + [14] * len(AFFICHAGE),
+                 saisie_cols=tuple(range(1, 3 + len(AFFICHAGE))))
     dv3 = DataValidation(type="list", formula1='"REVENTE,RETAIL"')
     ws.add_data_validation(dv3)
     dv3.add("B2:B200")
+    dv4 = DataValidation(type="list", formula1='"Oui,Non"')
+    ws.add_data_validation(dv4)
+    dv4.add(f"C2:{get_column_letter(2 + len(AFFICHAGE))}200")
+    ws.cell(len(RESEAUX) + 3, 1).value = ("Colonnes Categorie … Univers : Oui = le réseau apparaît dans la matrice correspondante "
+                                         "de la page « Carnet par produit », Non = il en est retiré.")
 
     ws = wb.create_sheet("Statuts")
     ecrire_table(ws, "T_Statuts", ["Code", "Libelle", "Afficher", "Ordre", "Couleur"], STATUTS, [10, 22, 10, 8, 12], saisie_cols=(1, 2, 3, 5))

@@ -11,7 +11,7 @@ from __future__ import annotations
 import textwrap
 from pathlib import Path
 
-from generer_classeur import COLONNES, PARAMETRES
+from generer_classeur import AFFICHAGE, COLONNES, PARAMETRES
 
 RACINE = Path(__file__).resolve().parents[1]
 SORTIE = RACINE / "powerbi" / "modele_carnet.tmdl"
@@ -146,10 +146,12 @@ M_RESEAUX = """
 let
     Source = Excel.Workbook(File.Contents(CheminParametres), null, true),
     T = Source{[Item = "T_Reseaux", Kind = "Table"]}[Data],
-    Lignes = Table.SelectRows(T, each [Reseau] <> null),
-    Typage = Table.TransformColumns(Lignes, {{"Reseau", each Text.Upper(Text.Trim(Text.From(_))), type text}, {"DAS", each Text.Upper(Text.Trim(Text.From(_))), type text}})
+    Lignes0 = Table.SelectRows(T, each [Reseau] <> null),
+    Lignes = List.Accumulate({"Categorie", "Famille", "Sous_Famille", "Marque", "Univers"}, Lignes0, (t, c) => if Table.HasColumns(t, c) then t else Table.AddColumn(t, c, each "Oui")),
+    Typage = Table.TransformColumns(Lignes, {{"Reseau", each Text.Upper(Text.Trim(Text.From(_))), type text}, {"DAS", each Text.Upper(Text.Trim(Text.From(_))), type text}}),
+    Affichage = Table.TransformColumns(Typage, List.Transform({"Categorie", "Famille", "Sous_Famille", "Marque", "Univers"}, (c) => {c, each if _ = null then "Oui" else Text.Trim(Text.From(_)), type text}))
 in
-    Typage
+    Affichage
 """
 
 M_CARNET = """
@@ -163,8 +165,11 @@ let
         {{"Champ_Modele", type text}, {"Colonne_Source", type text}, {"Type", type text}, {"Obligatoire", type text}}), each [Champ_Modele] <> null)),
     Statuts = Table.Buffer(Table.TransformColumns(Table.SelectRows(Classeur{[Item = "T_Statuts", Kind = "Table"]}[Data], each [Code] <> null),
         {{"Code", Txt, type text}})),
-    Reseaux = Table.Buffer(Table.Distinct(Table.TransformColumns(Table.SelectRows(Classeur{[Item = "T_Reseaux", Kind = "Table"]}[Data], each [Reseau] <> null),
-        {{"Reseau", each Text.Upper(Txt(_)), type text}, {"DAS", each Text.Upper(Txt(_)), type text}}), {"Reseau"})),
+    ReseauxBrut = Table.SelectRows(Classeur{[Item = "T_Reseaux", Kind = "Table"]}[Data], each [Reseau] <> null),
+    // colonnes d'affichage absentes (ancien classeur) : considérées « Oui »
+    ReseauxComplet = List.Accumulate({"Categorie", "Famille", "Sous_Famille", "Marque", "Univers"}, ReseauxBrut, (t, c) => if Table.HasColumns(t, c) then t else Table.AddColumn(t, c, each "Oui")),
+    Reseaux = Table.Buffer(Table.Distinct(Table.TransformColumns(ReseauxComplet,
+        {{"Reseau", each Text.Upper(Txt(_)), type text}, {"DAS", each Text.Upper(Txt(_)), type text}, {"Categorie", each Text.Upper(Txt(_) ?? "OUI") <> "NON", type logical}, {"Famille", each Text.Upper(Txt(_) ?? "OUI") <> "NON", type logical}, {"Sous_Famille", each Text.Upper(Txt(_) ?? "OUI") <> "NON", type logical}, {"Marque", each Text.Upper(Txt(_) ?? "OUI") <> "NON", type logical}, {"Univers", each Text.Upper(Txt(_) ?? "OUI") <> "NON", type logical}}), {"Reseau"})),
     CodeBloque = Txt(P[Code_Statut_Bloque]),
     BloqueSiCode = Text.Upper(Txt(P[Bloque_Si_Code_Blocage]) ?? "NON") = "OUI",
     JoursCourt = if P[Jours_Livrable_Court] = null then 3 else P[Jours_Livrable_Court],
@@ -216,7 +221,8 @@ let
 
     // 3. DAS déduit du réseau (feuille Reseaux)
     AvecDAS = Table.NestedJoin(Nettoye, {"Reseau"}, Reseaux, {"Reseau"}, "R", JoinKind.LeftOuter),
-    DAS = Table.TransformColumns(Table.ExpandTableColumn(AvecDAS, "R", {"DAS"}, {"DAS"}), {{"DAS", each if _ = null then "NON AFFECTÉ" else _, type text}}),
+    DAS = Table.TransformColumns(Table.ExpandTableColumn(AvecDAS, "R", {"DAS", "Categorie", "Famille", "Sous_Famille", "Marque", "Univers"}, {"DAS", "Aff_Categorie", "Aff_Famille", "Aff_Sous_Famille", "Aff_Marque", "Aff_Univers"}),
+        {{"DAS", each if _ = null then "NON AFFECTÉ" else _, type text}, {"Aff_Categorie", each _ <> false, type logical}, {"Aff_Famille", each _ <> false, type logical}, {"Aff_Sous_Famille", each _ <> false, type logical}, {"Aff_Marque", each _ <> false, type logical}, {"Aff_Univers", each _ <> false, type logical}}),
 
     // 4. Catégorisation produit depuis le référentiel « PMC CA 2026 » (clé : code article)
     ClasseurRef = Excel.Workbook(File.Contents(CheminReferentiel), null, true),
@@ -410,6 +416,8 @@ MESURES: list[tuple] = [
     ("Carnet échus", "CALCULATE ( [Carnet total], Carnet[Est_Echu] = TRUE () )", F_EUR, "1. Carnet"),
     ("Reste du carnet", "[Carnet total] - [Carnet échus]", F_EUR, "1. Carnet"),
     ("Volume", BASE.format(agg="SUM ( Carnet[Quantite] )"), "#,0", "1. Carnet"),
+    *[(f"CA M ({a})", f"CALCULATE ( [Carnet total M], Carnet[Aff_{a}] = TRUE () )", '#,0.0', "8. Carnet par produit") for a in AFFICHAGE],
+    *[(f"Volume ({a})", f"CALCULATE ( [Volume], Carnet[Aff_{a}] = TRUE () )", "#,0", "8. Carnet par produit") for a in AFFICHAGE],
     ("Carnet M+1", "CALCULATE ( [Carnet total], Carnet[Est_M1] = TRUE () )", F_EUR, "1. Carnet"),
     ("Carnet mois M (hors échus)", "[Carnet livrable (échus + mois)] - [Carnet échus]", F_EUR, "1. Carnet"),
     ("Carnet bloqué", "CALCULATE ( [Carnet total], Carnet[Est_Bloque] = TRUE () )", F_EUR, "1. Carnet"),
@@ -607,7 +615,8 @@ def objets_modele() -> list[tuple[str, str, str]]:
     parties.append(("table", "Segments", table("Segments", [colonne("Ordre", "int64", cache=True), colonne("Libelle", "string", tri="Ordre"),
                                       colonne("Niveau", "string"), colonne("Valeur", "string"), colonne("Couleur", "string", cache=True)], M_SEGMENTS)))
 
-    parties.append(("table", "Reseaux", table("Reseaux", [colonne("Reseau", "string"), colonne("DAS", "string")], M_RESEAUX)))
+    parties.append(("table", "Reseaux", table("Reseaux", [colonne("Reseau", "string"), colonne("DAS", "string")]
+                                              + [colonne(a, "string") for a in AFFICHAGE], M_RESEAUX)))
 
     parties.append(("table", "Statuts", table("Statuts", [colonne("Code", "string"), colonne("Libelle", "string", tri="Ordre"), colonne("Afficher", "string"),
                                      colonne("Ordre", "int64", cache=True), colonne("Couleur", "string")], M_STATUTS)))
@@ -649,6 +658,7 @@ def objets_modele() -> list[tuple[str, str, str]]:
         colonne("Ordre_Sous_Famille", "int64", cache=True),
         colonne("Marque_Groupe", "string", tri="Ordre_Marque"),
         colonne("Ordre_Marque", "int64", cache=True),
+        *[colonne(f"Aff_{a}", "boolean", cache=True) for a in AFFICHAGE],
     ]
     parties.append(("table", "Carnet", table("Carnet", cols, M_CARNET)))
 

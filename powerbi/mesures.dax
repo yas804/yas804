@@ -70,6 +70,26 @@ DEFINE
 		VAR _d = [Date extraction retenue]
 		RETURN
 		    CALCULATE ( SUM ( Carnet[Quantite] ), KEEPFILTERS ( Carnet[Date_Extraction] = _d ), Carnet[Est_Carnet] = TRUE () )
+    MEASURE Mesures[CA M (Categorie)] =
+		CALCULATE ( [Carnet total M], Carnet[Aff_Categorie] = TRUE () )
+    MEASURE Mesures[CA M (Famille)] =
+		CALCULATE ( [Carnet total M], Carnet[Aff_Famille] = TRUE () )
+    MEASURE Mesures[CA M (Sous_Famille)] =
+		CALCULATE ( [Carnet total M], Carnet[Aff_Sous_Famille] = TRUE () )
+    MEASURE Mesures[CA M (Marque)] =
+		CALCULATE ( [Carnet total M], Carnet[Aff_Marque] = TRUE () )
+    MEASURE Mesures[CA M (Univers)] =
+		CALCULATE ( [Carnet total M], Carnet[Aff_Univers] = TRUE () )
+    MEASURE Mesures[Volume (Categorie)] =
+		CALCULATE ( [Volume], Carnet[Aff_Categorie] = TRUE () )
+    MEASURE Mesures[Volume (Famille)] =
+		CALCULATE ( [Volume], Carnet[Aff_Famille] = TRUE () )
+    MEASURE Mesures[Volume (Sous_Famille)] =
+		CALCULATE ( [Volume], Carnet[Aff_Sous_Famille] = TRUE () )
+    MEASURE Mesures[Volume (Marque)] =
+		CALCULATE ( [Volume], Carnet[Aff_Marque] = TRUE () )
+    MEASURE Mesures[Volume (Univers)] =
+		CALCULATE ( [Volume], Carnet[Aff_Univers] = TRUE () )
     MEASURE Mesures[Carnet M+1] =
 		CALCULATE ( [Carnet total], Carnet[Est_M1] = TRUE () )
     MEASURE Mesures[Carnet mois M (hors échus)] =

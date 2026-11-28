@@ -146,6 +146,56 @@ table Mesures
 		formatString: #,0
 		displayFolder: 1. Carnet
 
+	measure 'CA M (Categorie)' =
+			CALCULATE ( [Carnet total M], Carnet[Aff_Categorie] = TRUE () )
+		formatString: #,0.0
+		displayFolder: 8. Carnet par produit
+
+	measure 'CA M (Famille)' =
+			CALCULATE ( [Carnet total M], Carnet[Aff_Famille] = TRUE () )
+		formatString: #,0.0
+		displayFolder: 8. Carnet par produit
+
+	measure 'CA M (Sous_Famille)' =
+			CALCULATE ( [Carnet total M], Carnet[Aff_Sous_Famille] = TRUE () )
+		formatString: #,0.0
+		displayFolder: 8. Carnet par produit
+
+	measure 'CA M (Marque)' =
+			CALCULATE ( [Carnet total M], Carnet[Aff_Marque] = TRUE () )
+		formatString: #,0.0
+		displayFolder: 8. Carnet par produit
+
+	measure 'CA M (Univers)' =
+			CALCULATE ( [Carnet total M], Carnet[Aff_Univers] = TRUE () )
+		formatString: #,0.0
+		displayFolder: 8. Carnet par produit
+
+	measure 'Volume (Categorie)' =
+			CALCULATE ( [Volume], Carnet[Aff_Categorie] = TRUE () )
+		formatString: #,0
+		displayFolder: 8. Carnet par produit
+
+	measure 'Volume (Famille)' =
+			CALCULATE ( [Volume], Carnet[Aff_Famille] = TRUE () )
+		formatString: #,0
+		displayFolder: 8. Carnet par produit
+
+	measure 'Volume (Sous_Famille)' =
+			CALCULATE ( [Volume], Carnet[Aff_Sous_Famille] = TRUE () )
+		formatString: #,0
+		displayFolder: 8. Carnet par produit
+
+	measure 'Volume (Marque)' =
+			CALCULATE ( [Volume], Carnet[Aff_Marque] = TRUE () )
+		formatString: #,0
+		displayFolder: 8. Carnet par produit
+
+	measure 'Volume (Univers)' =
+			CALCULATE ( [Volume], Carnet[Aff_Univers] = TRUE () )
+		formatString: #,0
+		displayFolder: 8. Carnet par produit
+
 	measure 'Carnet M+1' =
 			CALCULATE ( [Carnet total], Carnet[Est_M1] = TRUE () )
 		formatString: #,0 €

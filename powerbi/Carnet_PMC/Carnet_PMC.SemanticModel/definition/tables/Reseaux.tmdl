@@ -10,13 +10,40 @@ table Reseaux
 		summarizeBy: none
 		sourceColumn: DAS
 
+	column Categorie
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Categorie
+
+	column Famille
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Famille
+
+	column Sous_Famille
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Sous_Famille
+
+	column Marque
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Marque
+
+	column Univers
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Univers
+
 	partition Reseaux = m
 		mode: import
 		source =
 				let
 				    Source = Excel.Workbook(File.Contents(CheminParametres), null, true),
 				    T = Source{[Item = "T_Reseaux", Kind = "Table"]}[Data],
-				    Lignes = Table.SelectRows(T, each [Reseau] <> null),
-				    Typage = Table.TransformColumns(Lignes, {{"Reseau", each Text.Upper(Text.Trim(Text.From(_))), type text}, {"DAS", each Text.Upper(Text.Trim(Text.From(_))), type text}})
+				    Lignes0 = Table.SelectRows(T, each [Reseau] <> null),
+				    Lignes = List.Accumulate({"Categorie", "Famille", "Sous_Famille", "Marque", "Univers"}, Lignes0, (t, c) => if Table.HasColumns(t, c) then t else Table.AddColumn(t, c, each "Oui")),
+				    Typage = Table.TransformColumns(Lignes, {{"Reseau", each Text.Upper(Text.Trim(Text.From(_))), type text}, {"DAS", each Text.Upper(Text.Trim(Text.From(_))), type text}}),
+				    Affichage = Table.TransformColumns(Typage, List.Transform({"Categorie", "Famille", "Sous_Famille", "Marque", "Univers"}, (c) => {c, each if _ = null then "Oui" else Text.Trim(Text.From(_)), type text}))
 				in
-				    Typage
+				    Affichage

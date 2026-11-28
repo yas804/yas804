@@ -302,11 +302,11 @@ class Page:
         }
         return self.ajouter(nom, x, y, l, h, visual, filtre)
 
-    def matrice_produit(self, nom, x, y, l, h, colonne_dim, libelle):
+    def matrice_produit(self, nom, x, y, l, h, colonne_dim, libelle, cle_aff):
         """Matrice : lignes DAS › Réseau › Zone, colonnes = dimension produit, valeurs = carnet (M€) et volume."""
         lignes = [col("Carnet", "DAS"), col("Carnet", "Reseau"), col("Carnet", "Zone")]
         dim = col("Carnet", colonne_dim)
-        valeurs = [projection(mesure("Carnet total M"), "CA carnet (M€)"), projection(mesure("Volume"), "Volume (qté)")]
+        valeurs = [projection(mesure(f"CA M ({cle_aff})"), "CA carnet (M€)"), projection(mesure(f"Volume ({cle_aff})"), "Volume (qté)")]
         visual = {
             "visualType": "pivotTable",
             "query": {
@@ -437,11 +437,11 @@ def page_carnet() -> Page:
 
 # ====================================================================== page « Carnet par produit »
 DIMENSIONS_PRODUIT = [
-    ("categorie", "1. Carnet de commandes par catégorie de produits", "Categorie_Groupe", "Catégorie"),
-    ("famille", "2. Carnet de commandes par famille de produits", "Famille_Groupe", "Famille"),
-    ("sous_famille", "3. Carnet de commandes par sous-famille de produits", "Sous_Famille_Groupe", "Sous-famille"),
-    ("marque", "4. Carnet de commandes par marque", "Marque_Groupe", "Marque"),
-    ("univers", "5. Carnet de commandes par univers", "Univers", "Univers"),
+    ("categorie", "1. Carnet de commandes par catégorie de produits", "Categorie_Groupe", "Catégorie", "Categorie"),
+    ("famille", "2. Carnet de commandes par famille de produits", "Famille_Groupe", "Famille", "Famille"),
+    ("sous_famille", "3. Carnet de commandes par sous-famille de produits", "Sous_Famille_Groupe", "Sous-famille", "Sous_Famille"),
+    ("marque", "4. Carnet de commandes par marque", "Marque_Groupe", "Marque", "Marque"),
+    ("univers", "5. Carnet de commandes par univers", "Univers", "Univers", "Univers"),
 ]
 
 
@@ -450,14 +450,14 @@ def page_produits() -> Page:
     p.zone("bandeau_fond", 0, 0, 1600, 70, fond=MARINE, bordure=False, rayon=0)
     p.carte("titre_page", 24, 6, 900, 40, "Titre page", 18, "#FFFFFF", "Segoe UI Bold")
     p.zone("sous_titre", 24, 42, 900, 24, fond=None, bordure=False,
-           texte_zone="Carnet par produit · lignes : Pôle PMC › DAS › Réseau › Zone (cliquez sur + pour détailler) · montants en M€, volume en quantité",
+           texte_zone="Lignes : Pôle PMC › DAS › Réseau › Zone (+ pour détailler) · réseaux affichés par matrice : feuille Reseaux du classeur (Oui / Non)",
            style={"fontFamily": "Segoe UI", "fontSize": "9pt", "color": GRIS_CLAIR})
     p.carte("mise_a_jour", 1300, 20, 276, 30, "Libellé mise à jour", 10, "#FFFFFF", "Segoe UI Semibold")
     y = 86
-    for cle, titre, colonne_dim, libelle in DIMENSIONS_PRODUIT:
+    for cle, titre, colonne_dim, libelle, cle_aff in DIMENSIONS_PRODUIT:
         p.zone(f"titre_{cle}", 24, y, 1552, 40, fond=BLEU, bordure=False, rayon=8, texte_zone=titre,
                style={"fontFamily": "Segoe UI Bold", "fontSize": "13pt", "color": "#FFFFFF"})
-        p.matrice_produit(f"matrice_{cle}", 24, y + 48, 1552, 440, colonne_dim, libelle)
+        p.matrice_produit(f"matrice_{cle}", 24, y + 48, 1552, 440, colonne_dim, libelle, cle_aff)
         y += 48 + 440 + 22
     p.carte("pied_de_page", 24, y, 1552, 30, "Pied de page", 8, GRIS, "Segoe UI")
     p.hauteur = y + 44
@@ -479,7 +479,9 @@ def page_parametres() -> Page:
               [(col("Param_Liste", "Parametre"), "Paramètre"), (col("Param_Liste", "Valeur"), "Valeur"), (col("Param_Liste", "Description"), "Description")],
               (col("Param_Liste", "Parametre"), "Ascending"), "Paramètres généraux (feuille Parametres_Generaux)")
     p.tableau("param_reseaux", 1040, 344, 536, 170,
-              [(col("Reseaux", "Reseau"), "Réseau (export)"), (col("Reseaux", "DAS"), "DAS")],
+              [(col("Reseaux", "Reseau"), "Réseau"), (col("Reseaux", "DAS"), "DAS"), (col("Reseaux", "Categorie"), "Cat."),
+               (col("Reseaux", "Famille"), "Fam."), (col("Reseaux", "Sous_Famille"), "S-fam."), (col("Reseaux", "Marque"), "Marq."),
+               (col("Reseaux", "Univers"), "Univ.")],
               (col("Reseaux", "DAS"), "Ascending"), "Réseaux → DAS (feuille Reseaux)")
     p.tableau("param_segments", 1040, 140, 536, 190,
               [(col("Segments", "Libelle"), "Colonne"), (col("Segments", "Niveau"), "Niveau"), (col("Segments", "Valeur"), "Valeur dans les données")],

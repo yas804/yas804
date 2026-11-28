@@ -95,11 +95,11 @@
                       "Entity": "Mesures"
                     }
                   },
-                  "Property": "Carnet total M"
+                  "Property": "CA M (Categorie)"
                 }
               },
-              "queryRef": "Mesures.Carnet total M",
-              "nativeQueryRef": "Carnet total M",
+              "queryRef": "Mesures.CA M (Categorie)",
+              "nativeQueryRef": "CA M (Categorie)",
               "displayName": "CA carnet (M€)"
             },
             {
@@ -110,11 +110,11 @@
                       "Entity": "Mesures"
                     }
                   },
-                  "Property": "Volume"
+                  "Property": "Volume (Categorie)"
                 }
               },
-              "queryRef": "Mesures.Volume",
-              "nativeQueryRef": "Volume",
+              "queryRef": "Mesures.Volume (Categorie)",
+              "nativeQueryRef": "Volume (Categorie)",
               "displayName": "Volume (qté)"
             }
           ]

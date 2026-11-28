@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Carnet par produit · lignes : Pôle PMC › DAS › Réseau › Zone (cliquez sur + pour détailler) · montants en M€, volume en quantité",
+                    "value": "Lignes : Pôle PMC › DAS › Réseau › Zone (+ pour détailler) · réseaux affichés par matrice : feuille Reseaux du classeur (Oui / Non)",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9pt",

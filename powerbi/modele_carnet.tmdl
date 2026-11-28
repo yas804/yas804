@@ -364,16 +364,43 @@ createOrReplace
 			summarizeBy: none
 			sourceColumn: DAS
 
+		column Categorie
+			dataType: string
+			summarizeBy: none
+			sourceColumn: Categorie
+
+		column Famille
+			dataType: string
+			summarizeBy: none
+			sourceColumn: Famille
+
+		column Sous_Famille
+			dataType: string
+			summarizeBy: none
+			sourceColumn: Sous_Famille
+
+		column Marque
+			dataType: string
+			summarizeBy: none
+			sourceColumn: Marque
+
+		column Univers
+			dataType: string
+			summarizeBy: none
+			sourceColumn: Univers
+
 		partition Reseaux = m
 			mode: import
 			source =
 					let
 					    Source = Excel.Workbook(File.Contents(CheminParametres), null, true),
 					    T = Source{[Item = "T_Reseaux", Kind = "Table"]}[Data],
-					    Lignes = Table.SelectRows(T, each [Reseau] <> null),
-					    Typage = Table.TransformColumns(Lignes, {{"Reseau", each Text.Upper(Text.Trim(Text.From(_))), type text}, {"DAS", each Text.Upper(Text.Trim(Text.From(_))), type text}})
+					    Lignes0 = Table.SelectRows(T, each [Reseau] <> null),
+					    Lignes = List.Accumulate({"Categorie", "Famille", "Sous_Famille", "Marque", "Univers"}, Lignes0, (t, c) => if Table.HasColumns(t, c) then t else Table.AddColumn(t, c, each "Oui")),
+					    Typage = Table.TransformColumns(Lignes, {{"Reseau", each Text.Upper(Text.Trim(Text.From(_))), type text}, {"DAS", each Text.Upper(Text.Trim(Text.From(_))), type text}}),
+					    Affichage = Table.TransformColumns(Typage, List.Transform({"Categorie", "Famille", "Sous_Famille", "Marque", "Univers"}, (c) => {c, each if _ = null then "Oui" else Text.Trim(Text.From(_)), type text}))
 					in
-					    Typage
+					    Affichage
 
 	table Statuts
 
@@ -694,6 +721,36 @@ createOrReplace
 			summarizeBy: none
 			sourceColumn: Ordre_Marque
 
+		column Aff_Categorie
+			dataType: boolean
+			isHidden
+			summarizeBy: none
+			sourceColumn: Aff_Categorie
+
+		column Aff_Famille
+			dataType: boolean
+			isHidden
+			summarizeBy: none
+			sourceColumn: Aff_Famille
+
+		column Aff_Sous_Famille
+			dataType: boolean
+			isHidden
+			summarizeBy: none
+			sourceColumn: Aff_Sous_Famille
+
+		column Aff_Marque
+			dataType: boolean
+			isHidden
+			summarizeBy: none
+			sourceColumn: Aff_Marque
+
+		column Aff_Univers
+			dataType: boolean
+			isHidden
+			summarizeBy: none
+			sourceColumn: Aff_Univers
+
 		partition Carnet = m
 			mode: import
 			source =
@@ -707,8 +764,11 @@ createOrReplace
 					        {{"Champ_Modele", type text}, {"Colonne_Source", type text}, {"Type", type text}, {"Obligatoire", type text}}), each [Champ_Modele] <> null)),
 					    Statuts = Table.Buffer(Table.TransformColumns(Table.SelectRows(Classeur{[Item = "T_Statuts", Kind = "Table"]}[Data], each [Code] <> null),
 					        {{"Code", Txt, type text}})),
-					    Reseaux = Table.Buffer(Table.Distinct(Table.TransformColumns(Table.SelectRows(Classeur{[Item = "T_Reseaux", Kind = "Table"]}[Data], each [Reseau] <> null),
-					        {{"Reseau", each Text.Upper(Txt(_)), type text}, {"DAS", each Text.Upper(Txt(_)), type text}}), {"Reseau"})),
+					    ReseauxBrut = Table.SelectRows(Classeur{[Item = "T_Reseaux", Kind = "Table"]}[Data], each [Reseau] <> null),
+					    // colonnes d'affichage absentes (ancien classeur) : considérées « Oui »
+					    ReseauxComplet = List.Accumulate({"Categorie", "Famille", "Sous_Famille", "Marque", "Univers"}, ReseauxBrut, (t, c) => if Table.HasColumns(t, c) then t else Table.AddColumn(t, c, each "Oui")),
+					    Reseaux = Table.Buffer(Table.Distinct(Table.TransformColumns(ReseauxComplet,
+					        {{"Reseau", each Text.Upper(Txt(_)), type text}, {"DAS", each Text.Upper(Txt(_)), type text}, {"Categorie", each Text.Upper(Txt(_) ?? "OUI") <> "NON", type logical}, {"Famille", each Text.Upper(Txt(_) ?? "OUI") <> "NON", type logical}, {"Sous_Famille", each Text.Upper(Txt(_) ?? "OUI") <> "NON", type logical}, {"Marque", each Text.Upper(Txt(_) ?? "OUI") <> "NON", type logical}, {"Univers", each Text.Upper(Txt(_) ?? "OUI") <> "NON", type logical}}), {"Reseau"})),
 					    CodeBloque = Txt(P[Code_Statut_Bloque]),
 					    BloqueSiCode = Text.Upper(Txt(P[Bloque_Si_Code_Blocage]) ?? "NON") = "OUI",
 					    JoursCourt = if P[Jours_Livrable_Court] = null then 3 else P[Jours_Livrable_Court],
@@ -760,7 +820,8 @@ createOrReplace
 
 					    // 3. DAS déduit du réseau (feuille Reseaux)
 					    AvecDAS = Table.NestedJoin(Nettoye, {"Reseau"}, Reseaux, {"Reseau"}, "R", JoinKind.LeftOuter),
-					    DAS = Table.TransformColumns(Table.ExpandTableColumn(AvecDAS, "R", {"DAS"}, {"DAS"}), {{"DAS", each if _ = null then "NON AFFECTÉ" else _, type text}}),
+					    DAS = Table.TransformColumns(Table.ExpandTableColumn(AvecDAS, "R", {"DAS", "Categorie", "Famille", "Sous_Famille", "Marque", "Univers"}, {"DAS", "Aff_Categorie", "Aff_Famille", "Aff_Sous_Famille", "Aff_Marque", "Aff_Univers"}),
+					        {{"DAS", each if _ = null then "NON AFFECTÉ" else _, type text}, {"Aff_Categorie", each _ <> false, type logical}, {"Aff_Famille", each _ <> false, type logical}, {"Aff_Sous_Famille", each _ <> false, type logical}, {"Aff_Marque", each _ <> false, type logical}, {"Aff_Univers", each _ <> false, type logical}}),
 
 					    // 4. Catégorisation produit depuis le référentiel « PMC CA 2026 » (clé : code article)
 					    ClasseurRef = Excel.Workbook(File.Contents(CheminReferentiel), null, true),
@@ -1046,6 +1107,56 @@ createOrReplace
 				    CALCULATE ( SUM ( Carnet[Quantite] ), KEEPFILTERS ( Carnet[Date_Extraction] = _d ), Carnet[Est_Carnet] = TRUE () )
 			formatString: #,0
 			displayFolder: 1. Carnet
+
+		measure 'CA M (Categorie)' =
+				CALCULATE ( [Carnet total M], Carnet[Aff_Categorie] = TRUE () )
+			formatString: #,0.0
+			displayFolder: 8. Carnet par produit
+
+		measure 'CA M (Famille)' =
+				CALCULATE ( [Carnet total M], Carnet[Aff_Famille] = TRUE () )
+			formatString: #,0.0
+			displayFolder: 8. Carnet par produit
+
+		measure 'CA M (Sous_Famille)' =
+				CALCULATE ( [Carnet total M], Carnet[Aff_Sous_Famille] = TRUE () )
+			formatString: #,0.0
+			displayFolder: 8. Carnet par produit
+
+		measure 'CA M (Marque)' =
+				CALCULATE ( [Carnet total M], Carnet[Aff_Marque] = TRUE () )
+			formatString: #,0.0
+			displayFolder: 8. Carnet par produit
+
+		measure 'CA M (Univers)' =
+				CALCULATE ( [Carnet total M], Carnet[Aff_Univers] = TRUE () )
+			formatString: #,0.0
+			displayFolder: 8. Carnet par produit
+
+		measure 'Volume (Categorie)' =
+				CALCULATE ( [Volume], Carnet[Aff_Categorie] = TRUE () )
+			formatString: #,0
+			displayFolder: 8. Carnet par produit
+
+		measure 'Volume (Famille)' =
+				CALCULATE ( [Volume], Carnet[Aff_Famille] = TRUE () )
+			formatString: #,0
+			displayFolder: 8. Carnet par produit
+
+		measure 'Volume (Sous_Famille)' =
+				CALCULATE ( [Volume], Carnet[Aff_Sous_Famille] = TRUE () )
+			formatString: #,0
+			displayFolder: 8. Carnet par produit
+
+		measure 'Volume (Marque)' =
+				CALCULATE ( [Volume], Carnet[Aff_Marque] = TRUE () )
+			formatString: #,0
+			displayFolder: 8. Carnet par produit
+
+		measure 'Volume (Univers)' =
+				CALCULATE ( [Volume], Carnet[Aff_Univers] = TRUE () )
+			formatString: #,0
+			displayFolder: 8. Carnet par produit
 
 		measure 'Carnet M+1' =
 				CALCULATE ( [Carnet total], Carnet[Est_M1] = TRUE () )
