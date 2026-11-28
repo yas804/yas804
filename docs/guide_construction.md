@@ -1,143 +1,160 @@
-# Guide de construction – rapport « Carnet de commandes »
+# Guide de construction – « Carnet de commandes – Pilotage »
 
-Durée estimée : 45 à 60 minutes la première fois. La maquette cible est dans `docs/maquette_page.png`.
+La page à reproduire est la maquette de référence `docs/reference_dashboard.png`, dont la source est `docs/reference_dashboard.html`. Les chiffres attendus avec les données fictives sont dans `docs/valeurs_attendues.md`. Comptez environ 1 h 30 la première fois.
 
 ---
 
-## Étape 1 – Préparer les fichiers
-
+## Étape 1 – Fichiers
 1. Créez le dossier `C:\Carnet\` et copiez-y `modele/Carnet_Modele.xlsx`.
-2. Ouvrez le classeur et parcourez les feuilles :
-   - **Parametres_Generaux** : titre, pôle, direction, plateforme, sociétés, logos, seuils.
-   - **Parametres_Colonnes** : correspondance entre les champs du modèle et les colonnes de votre export.
-   - **Perimetres** : DAS1, DAS2, RESEAU1, RESEAU2, RESEAU3, avec leur libellé, leur ordre et leur couleur.
-   - **Carnet** : données fictives de démonstration, sur 4 extractions hebdomadaires.
+2. Le classeur contient les feuilles suivantes :
+   - **Parametres_Generaux** : bandeau, sociétés SM et RB, logos, seuils, horizon « livrable », nombre de magasins, familles et catégories détaillés.
+   - **Parametres_Colonnes** : nom de vos colonnes d'export.
+   - **Statuts** : codes, libellés, affichage ou regroupement en « Autres », couleurs.
+   - **Colonnes_Cartes** : les 6 colonnes de cartes (Pôle, DAS, Réseaux).
+   - **Carnet** : données fictives sur 9 extractions hebdomadaires.
 
-## Étape 2 – Créer le modèle en une fois (vue TMDL)
-
+## Étape 2 – Modèle (vue TMDL, en une fois)
 1. Ouvrez Power BI Desktop (version récente) et créez un **rapport vide**.
-2. Allez dans **Fichier › Options › Fichier actif › Confidentialité**, puis cochez **« Ignorer les niveaux de confidentialité »**. Sans ce réglage, Power BI bloque la requête Carnet, qui lit à la fois le fichier de paramètres et le fichier de données (erreur *Formula.Firewall*).
-3. Dans la barre de gauche, ouvrez la **vue TMDL** (icône `</>`).
-4. Copiez tout le contenu de `powerbi/modele_carnet.tmdl`, collez-le, puis cliquez sur **Appliquer**.
-5. Revenez à la vue Rapport, puis cliquez sur **Accueil › Actualiser**. Si le fichier n'est pas dans `C:\Carnet\`, ouvrez d'abord **Accueil › Transformer les données › Modifier les paramètres** et changez `CheminParametres` et `CheminDonnees`.
-
-Le modèle contient alors :
+2. Allez dans **Fichier › Options et paramètres › Options › Fichier actif › Confidentialité** et cochez **« Ignorer les niveaux de confidentialité »**. Sinon, l'erreur *Formula.Firewall* apparaît, parce que la requête Carnet lit le classeur de paramètres et le fichier de données.
+3. Ouvrez la **vue TMDL** (icône `</>` à gauche), collez tout le contenu de `powerbi/modele_carnet.tmdl`, puis cliquez sur **Appliquer**.
+4. Si vos fichiers ne sont pas dans `C:\Carnet\`, passez par **Accueil › Transformer les données › Modifier les paramètres** et changez `CheminParametres` et `CheminDonnees`.
+5. Cliquez sur **Accueil › Actualiser**.
+6. Recette : une carte `Carnet total` doit afficher **48,2 M** et `% échu` **13,2 %** (voir `docs/valeurs_attendues.md`).
 
 | Table | Rôle |
 |---|---|
-| `Carnet` | Lignes de carnet renommées et typées, avec les colonnes calculées : échu, livrable M, livrable court terme, tranches d'échéance et de retard, bloqué, revente |
-| `Perimetres` | Dimension des périmètres (libellé, ordre, couleur) |
-| `Extraction` | Dates d'extraction disponibles, pour l'historique et la courbe d'évolution |
-| `Parametres` | Une ligne avec tous les paramètres généraux, lue par les mesures |
-| `Param_Colonnes`, `Param_Liste` | Affichage des paramètres sur la page « Paramètres » |
-| `Mesures` | 54 mesures réparties en dossiers : 0. Contexte · 1. Carnet · 2. Ratios · 3. Volumes et délais · 4. Évolution · 5. Mise en forme · 6. Contrôle |
+| `Carnet` | Lignes renommées et typées. Colonnes calculées : échu, livrable (échus + mois), livrable 3 j, retard, âge, bloqué, statut affiché, groupes magasin / famille / catégorie |
+| `Extraction` | Dates d'extraction (axe des tendances, comparaison vs M-1), reliée à `Carnet` |
+| `Segments` | Les 6 colonnes de cartes (table indépendante, sans relation) |
+| `Colonnes_Matrice` | Colonnes de la matrice magasin × famille : familles, Total, Échu, % échu |
+| `Parametres`, `Param_Liste`, `Param_Colonnes`, `Statuts` | Paramètres, et affichage de la page Paramètres |
+| `Mesures` | 93 mesures réparties en dossiers 0 à 7 |
 
-> **Plan B, si la vue TMDL refuse le script** : pour chaque table, créez une *Requête vide* dans Power Query, puis collez dans l'*Éditeur avancé* le bloc M situé sous `source =` dans le fichier `.tmdl`. Créez les deux paramètres texte `CheminParametres` et `CheminDonnees`. Ajoutez ensuite les mesures depuis la vue Requête DAX (`DEFINE MEASURE Mesures[...] = ...`, puis « Mettre à jour le modèle »).
+> **Plan B, si la vue TMDL refuse le script** :
+> 1. Créez une *Requête vide* par table et collez dans l'*Éditeur avancé* le bloc M situé sous `source =`.
+> 2. Créez les paramètres texte `CheminParametres` et `CheminDonnees`.
+> 3. Créez une table `Mesures` avec **Entrer des données**.
+> 4. Collez `powerbi/mesures.dax` dans la **vue Requête DAX**, exécutez-le, puis cliquez sur **Mettre à jour le modèle**.
+> 5. Ajoutez la relation `Carnet[Date_Extraction]` → `Extraction[Date_Extraction]`.
 
-Après l'actualisation, vérifiez dans la vue Modèle les **relations** suivantes, et ajoutez-les si besoin :
-- `Carnet[Perimetre]` → `Perimetres[Code]` (plusieurs à un)
-- `Carnet[Date_Extraction]` → `Extraction[Date_Extraction]` (plusieurs à un)
-
-## Étape 3 – Mise en page
-
+## Étape 3 – Page
 1. **Affichage › Thèmes › Parcourir les thèmes** : choisissez `powerbi/theme_carnet.json`.
-2. Ouvrez **Format de la page › Paramètres de la toile**, choisissez le type **Personnalisé** et saisissez **1600 × 1720**.
-3. Renommez la page **« Carnet »**. Créez ensuite deux autres pages, **« Paramètres »** et **« Contrôle »**.
-4. Conseil : activez **Affichage › Grille et Aligner sur la grille**. Les positions ci-dessous sont en pixels (x, y, largeur, hauteur).
+2. **Format de la page › Paramètres de la toile** : choisissez *Personnalisé*, **1600 × 2240**.
+3. Renommez la page **« Carnet PMC »**. Ajoutez deux pages, **« Paramètres »** et **« Contrôle »**.
+4. Les positions ci-dessous sont en pixels (x, y, largeur, hauteur) et reprennent la maquette. Activez **Aligner sur la grille**.
 
-## Étape 4 – Page « Carnet », visuel par visuel
+Règle d'affichage des montants : utilisez les **unités d'affichage « Millions »** avec 1 décimale, ce qui donne « 48,2 M ».
 
-### 4.1 En-tête (y = 18, hauteur 118)
-| Visuel | Position | Contenu |
+## Étape 4 – Bandeau (0, 0, 1600, 88)
+| Élément | Position | Contenu / réglages |
 |---|---|---|
-| Forme rectangle (fond `#1F3A5F`, coins arrondis 12) | 22, 18, 1556, 118 | – |
-| Image ou carte (nouvelle) : logo 1 | 60, 30, 220, 90 | Mesure `Logo société 1` (catégorie *URL d'image*), avec l'étiquette `Nom société 1` |
-| Carte (nouvelle) : titre | 420, 26, 760, 50 | `Titre page`, police 32, blanc, sans libellé de catégorie |
-| Carte : bandeau | 420, 74, 760, 26 | `Bandeau en-tête`, police 15, blanc |
-| Carte : badge | 620, 102, 360, 26 | `Libellé extraction`, fond blanc, texte `#1F3A5F` |
-| Image ou carte : logo 2 | 1320, 30, 220, 90 | `Logo société 2` et `Nom société 2` |
+| Rectangle | 0, 0, 1600, 88 | Fond `#13233B`, sans bordure |
+| Logo 1 | 24, 18, 130, 52 | Carte (nouvelle), mesure `Logo société 1` (catégorie *URL d'image*) en image |
+| Société 1 | 165, 22, 160, 44 | Carte : `Libellé société 1` en gras blanc, avec `Nom société 1` en dessous |
+| Titre | 500, 10, 600, 40 | Carte : `Titre page`, police 22 gras blanche, centrée |
+| Sous-titre | 500, 50, 600, 24 | Carte : `Bandeau`, police 11 grise claire `#CBD5E1` |
+| Mise à jour | 1180, 22, 110, 44 | Carte : `Libellé mise à jour`, police 10 |
+| Société 2 | 1295, 22, 140, 44 | `Libellé société 2` / `Nom société 2` |
+| Logo 2 | 1446, 18, 130, 52 | `Logo société 2` |
 
-> Une mesure de catégorie *URL d'image* s'affiche comme une image dans un **tableau** ou dans la **carte (nouvelle)**, sous *Image*. Elle accepte un lien `https://` ou une donnée `data:image/...`.
+## Étape 5 – 6 colonnes de cartes (24, 106, 1552, 321)
+La table `Segments` fournit les 6 colonnes. Chaque **ligne de cartes** est donc **un seul visuel**, qui répète automatiquement la carte pour chaque colonne.
 
-### 4.2 Vue pôle : 6 cartes (y = 160, hauteur 132)
-Utilisez un seul visuel **Carte (nouvelle)** avec 6 valeurs, ou 6 cartes séparées de 248 px de large.
+**5.1 En-têtes de colonnes** (24, 106, 1552, 30)
+- Visuel **Carte (nouvelle)**, avec la catégorie `Segments[Libelle]` et sans valeur affichée. Une autre possibilité est un **tableau** à une ligne.
+- Fond de chaque tuile en *Valeur du champ* `Couleur en-tête colonne` (vert pour le pôle, bleu ailleurs). Texte blanc gras, taille 11.
+- Disposition : **6 tuiles sur une ligne**, espacement 13 px.
 
-| Carte | Valeur | Libellé de référence (sous la valeur) | Mise en forme |
+**5.2 Quatre lignes d'indicateurs**
+Pour chaque ligne, créez une **Carte (nouvelle)** avec `Segments[Libelle]` en catégorie, réglée sur 6 tuiles par ligne, sans libellé de catégorie.
+
+| Ligne (y, hauteur) | Valeur | Libellé de référence | Couleur du libellé de référence | Fond de tuile |
+|---|---|---|---|---|
+| Carnet total (136, 70) | `Carnet total (col)` | `Tendance Carnet total (col)` | `Couleur tendance Carnet total (col)` | blanc |
+| Livrable échus + mois (206, 82) | `Carnet livrable (échus + mois) (col)` | `Tendance Carnet livrable (échus + mois) (col)` | `Couleur tendance … (col)` | blanc |
+| Livrable 3 jours (288, 70) | `Livrable 3 jours (col)` | `Tendance Livrable 3 jours (col)` | `Couleur tendance … (col)` | blanc |
+| Carnet échus (358, 69) | `Carnet échus (col)` | 1) `% échu (col)` en pastille ; 2) `Tendance Carnet échus (col)` | 1) police `Couleur % échu (col)`, fond `Fond % échu (col)` ; 2) `Couleur tendance Carnet échus (col)` | **`#FEF3C7`** |
+
+**Courbes de tendance** : pour chaque ligne, superposez à droite des tuiles un **graphique en courbes** sans axes, avec :
+- **Petits multiples** `Segments[Libelle]` sur 1 ligne × 6 colonnes ;
+- axe X `Extraction[Date_Extraction]` (type catégoriel) ;
+- valeur : la mesure `(col)` de la ligne.
+
+Couleurs des courbes : `#1E5AA8` pour le total, `#0F766E` pour les livrables, `#B45309` pour les échus. Réglez la taille et la position pour que chaque petit multiple tombe dans le coin droit de sa tuile, soit environ 70 × 26 px. Masquez les titres des petits multiples.
+
+> **Variante plus simple** : construisez la colonne « Pôle PMC » avec des cartes classiques, regroupez-les, puis copiez-collez le groupe 5 fois. Changez ensuite le filtre de niveau visuel de chaque copie : `Carnet[DAS]` = …, ou `Carnet[Reseau]` = …. Les mesures sans « (col) » suffisent dans ce cas.
+
+## Étape 6 – Bandeau d'indicateurs (y = 442, hauteur 93, 6 cartes de 210 px, x = 24, 247, 471, 694, 918, 1141)
+| Carte | Valeur | Couleur de la valeur | Libellé de référence | Fond de la carte | Courbe (petit graphique en courbes) |
+|---|---|---|---|---|---|
+| Taux d'échu | `% échu` | `Couleur % échu` | `Libellé seuil échu` | `Fond % échu` | `% échu` par `Extraction[Date_Extraction]` |
+| Retard moyen des échus | `Retard moyen des échus (j)` (suffixe « j », 0 décimale) | `Couleur retard` | `Libellé seuil retard` | `Fond retard` | idem |
+| Âge moyen du carnet | `Âge moyen du carnet (j)` | `Couleur âge` | `Libellé seuil âge` | `Fond âge` | idem |
+| Commandes en carnet | `Nb commandes` | `#1E5AA8` | `Libellé commandes échues` | blanc | `Nb commandes` |
+| Carnet bloqué | `Carnet bloqué` (M) ; titre : `Titre carte bloqué` | `#B91C1C` | `Libellé bloqué` | `Fond bloqué` | `Carnet bloqué` |
+| Part livrable | `Part livrable 3 jours` | `#15803D` | « Part livrable / carnet total » | `#DCFCE7` | `Part livrable 3 jours` |
+
+## Étape 7 – Visuels de détail
+**Modèle commun « barres + pastille + tendance »**, utilisé pour le type de client et les catégories. Choisissez un **tableau** avec les colonnes suivantes :
+1. Dimension (par exemple `Carnet[Type_Client]` ou `Carnet[Categorie_Groupe]`).
+2. `Carnet total` : unités *Millions*, 1 décimale, **barres de données** bleues `#1E5AA8` sur fond `#E2E8F0`.
+3. `% échu` : **couleur d'arrière-plan** en *Valeur du champ* `Fond % échu`, **couleur de police** en `Couleur % échu`.
+4. **Graphique sparkline** sur `Carnet total`. Pour l'ajouter, faites un clic droit sur la valeur, choisissez *Ajouter un graphique sparkline* et prenez l'axe X `Extraction[Date_Extraction]`, en couleur `#1E5AA8`.
+
+Réglez ensuite :
+- le tri par `Carnet total` décroissant, ou par `Ordre_Categorie` pour les catégories ;
+- le sous-titre : « M€ · carnet et % échu » ;
+- une légende en zone de texte : « ■ Échu ■ Reste du carnet · Pastille : % échu ».
+
+> Pour obtenir exactement la barre bicolore « échu / reste » de la maquette, placez à gauche du tableau un **graphique à barres empilées** sans axes : valeurs `Carnet échus` (`#B45309`) et `Reste du carnet` (`#1E5AA8`), même dimension, même tri.
+
+| Visuel | Position | Dimension | Filtre de niveau visuel |
 |---|---|---|---|
-| Carnet total pôle | `Carnet total` (unités : millions, 2 décimales) | `Tendance carnet` | Couleur du libellé : **Valeur du champ** `Couleur tendance carnet` |
-| Carnet livrable M | `Carnet livrable M` | `% livrable M` | – |
-| Livrable à 3 jours | `Carnet livrable court terme` | `% livrable court terme`, avec le titre `Libellé livrable court` | – |
-| Carnet échu | `Carnet échu` | `Tendance échu` | Couleur : `Couleur tendance échu` |
-| % échu | `% échu` | texte fixe « Seuils : vert ≤ 5 % · orange ≤ 15 % » | Couleur de la valeur : `Couleur % échu` |
-| Retard moyen pondéré | `Retard moyen pondéré (j)` | `Nb commandes` | – |
+| Carnet par type de client · Classique | 24, 548, 508, 307 | `Type_Client` | `Reseau` = Classique |
+| Carnet par statut d'expédition · Revente | 24, 870, 508, 310 | `Statut_Affiche` | `DAS` = Distribution revente |
+| Matrice magasin / famille · Distribution revente | 24, 1194, 1031, 316 | voir ci-dessous | `DAS` = Distribution revente |
+| Carnet par catégorie · Revente | 1068, 1194, 508, 316 | `Categorie_Groupe` | `DAS` = Distribution revente |
+| Matrice magasin / famille · Classique | 24, 1525, 1031, 316 | voir ci-dessous | `Reseau` = Classique |
+| Carnet par catégorie · Moderne | 1068, 1525, 508, 316 | `Categorie_Groupe` | `Reseau` = Moderne |
+| Carnet par catégorie · BtoB | 24, 1855, 508, 316 | `Categorie_Groupe` | `Reseau` = BtoB (Artisans & ind.) |
 
-Accent : choisissez une bordure supérieure de 4 px de la couleur indiquée sur la maquette.
+**Statut d'expédition.** Le tableau est le même que le modèle commun, à quelques différences près :
+- la pastille utilise `% du carnet (statut)`, avec un fond gris `#E2E8F0` ;
+- les barres de données prennent la couleur `Couleur statut` (en rouge pour Bloqué), ou bien on utilise un graphique à barres coloré par *Valeur du champ* `Couleur statut` ;
+- la ligne « Autres statuts (regroupés) » arrive en dernier grâce à son ordre (99).
 
-### 4.3 Par périmètre : 5 tuiles (y = 335, hauteur 212)
-- Visuel **Carte (nouvelle)**. Placez `Perimetres[Libelle]` en **Catégories** : une tuile est créée par périmètre, triée selon `Ordre`.
-- Valeurs : `Carnet total` (valeur principale), `Carnet livrable M`, `Carnet livrable court terme`, `Carnet échu`, `% échu`.
-- Pour `Carnet échu` et `% échu`, réglez la couleur de la police en **Valeur du champ** `Couleur % échu`, et le fond de `% échu` sur `Fond % échu`.
-- Accent de tuile : couleur `Couleur périmètre`.
-- *Variante* : 5 cartes multi-valeurs, chacune avec un filtre de niveau visuel `Perimetre = DAS1`, `DAS2`, etc.
+**Matrices magasin usine × famille.** Créez une **matrice** avec :
+- Lignes : `Carnet[Magasin_Groupe]` (M011, M021, M031, puis « Autres ») ;
+- Colonnes : `Colonnes_Matrice[Colonne]` (Famille 1 à 4, Autres familles, Total, Échu, % échu) ;
+- Valeurs : `Valeur matrice`, déjà en M€, au format dynamique (le % pour la colonne « % échu »).
 
-### 4.4 Tendances (y = 590, hauteur 270)
-| Visuel | Type | Champs | Réglages |
-|---|---|---|---|
-| Échéancier du carnet | Histogramme empilé | Axe : `Carnet[Tranche_Echeance]`. Légende : `Perimetres[Libelle]`. Valeur : `Carnet total` | Étiquettes de total activées, en milliers |
-| Évolution du carnet | Graphique en courbes | Axe : `Extraction[Date_Extraction]` (type catégoriel). Valeur : `Carnet total`. Axe secondaire : `Carnet échu` | Marqueurs et étiquettes activés. **Interactions** : ne pas filtrer par la date d'extraction |
-| Vieillissement de l'échu | Barres groupées | Axe : `Carnet[Tranche_Retard]`. Valeur : `Carnet échu` | Filtre visuel : `Tranche_Retard` différent de « Non échu ». Couleurs en dégradé rouge. Sous-titre : `Retard moyen pondéré (j)` |
+Désactivez les sous-totaux de colonnes et gardez le **total des lignes**, renommé « Total ».
 
-### 4.5 Ventilations (blocs DAS 1, DAS 2 et revente, Réseaux)
-Le modèle est le même pour chaque **barre** : un graphique à **barres empilées**.
-- Axe : la colonne de ventilation.
-- Valeurs : `Carnet échu` (rouge `#DC2626`), puis `Carnet non échu` (bleu clair `#93B4D8`).
-- Info-bulles : `Carnet total`, `% échu`, `Nb commandes`.
-- Étiquettes de total activées ; tri par `Carnet total` décroissant ; Top 6 via un filtre *N premiers* si la liste est longue.
-- **Filtre de niveau visuel** sur `Carnet[Perimetre]` (ou `Est_Revente`), comme indiqué ci-dessous.
+Mise en forme conditionnelle sur `Valeur matrice` :
+- **couleur d'arrière-plan** : *Valeur du champ* `Fond matrice`, pour obtenir le dégradé bleu, la pastille % échu et la ligne Total grisée ;
+- **couleur de police** : *Valeur du champ* `Couleur police matrice` (orange pour Échu, couleur de pastille pour % échu).
 
-| Bloc | Visuel | Axe / lignes | Filtre visuel |
-|---|---|---|---|
-| DAS 1 | **Matrice** magasin / famille | Lignes : `Magasin_Usine`, puis `Famille_Produit` (repliable). Valeurs : `Carnet total`, `Carnet échu`, `% échu` | Perimetre = DAS1 |
-| DAS 1 | Barres | `Categorie` | Perimetre = DAS1 |
-| DAS 1 | Barres | `Zone` | Perimetre = DAS1 |
-| DAS 1 | Barres | `Statut_Expedition` | Perimetre = DAS1 |
-| DAS 2 | Barres | `Reseau` | Perimetre = DAS2 |
-| Revente | Barres | `Societe` | Est_Revente = Vrai |
-| Réseaux | **Matrice** magasin / famille | comme pour DAS 1 | Perimetre = RESEAU1 |
-| Réseaux | Barres | `Type_Client` | Perimetre = RESEAU1 |
-| Réseaux | Barres | `Categorie` | Perimetre = RESEAU2 |
-| Réseaux | Barres | `Categorie` | Perimetre = RESEAU3 |
+Ajoutez enfin la note en zone de texte : « Dégradé de bleu : poids du carnet (M€) par famille. Pastille : % échu par magasin. »
 
-**Mise en forme conditionnelle des matrices** :
-- `Carnet total` : **barres de données**, bleu `#BFD3EA`.
-- `% échu` : **couleur d'arrière-plan** en *Valeur du champ* `Fond % échu`, et **couleur de police** en *Valeur du champ* `Couleur % échu`.
-- `Carnet échu` : couleur de police `Couleur % échu`.
+**Zone libre** (545, 548, 1031, 632). Elle est vide sur la maquette. Si vous le souhaitez, vous pouvez y placer l'évolution du carnet et des échus : une courbe `Carnet total` et `Carnet échus` par `Extraction[Date_Extraction]`.
 
-Sur chaque visuel de ventilation, ajoutez une petite **pastille** de périmètre dans le titre, par exemple le sous-titre « DAS1 », pour que la capture reste compréhensible.
+## Étape 8 – Pied de page (24, 2185, 1552, 30)
+Placez une carte avec la mesure `Pied de page`, police 9, gris `#64748B`.
 
-### 4.6 Pied de page (y = 1690)
-Ajoutez une carte avec la mesure `Pied de page`, police 11, gris `#64748B`, centrée.
+## Étape 9 – Pages « Paramètres » et « Contrôle »
+- **Paramètres** :
+  - les tableaux `Param_Liste` (Parametre, Valeur, Description), `Param_Colonnes`, `Statuts` et `Segments` ;
+  - une zone de texte : « Les paramètres se modifient dans Carnet_Modele.xlsx puis Accueil › Actualiser. »
+- **Contrôle** :
+  - les cartes `Nb extractions`, `Nb lignes`, `Nb lignes sans date d'origine`, `Montant sans date d'origine`, `Nb lignes DAS vide`, `Nb lignes statut inconnu` et `Nb lignes montant nul ou négatif` ;
+  - un tableau `Carnet[DAS]` × `Carnet[Reseau]` × `Carnet total`.
 
-## Étape 5 – Page « Paramètres »
-- Un **tableau** `Param_Liste` (Parametre, Valeur, Description), trié par Ordre.
-- Un **tableau** `Param_Colonnes` (Champ_Modele, Colonne_Source, Type, Obligatoire). Mise en forme conditionnelle : fond jaune si Colonne_Source est vide.
-- Un **tableau** `Perimetres` (Code, Libelle, Ordre, Couleur).
-- Une zone de texte qui rappelle que les paramètres se modifient dans `Carnet_Modele.xlsx`, puis s'appliquent avec **Actualiser**.
+## Étape 10 – Brancher les données réelles
+1. Déposez votre export (Excel ou CSV) dans `C:\Carnet\`.
+2. Dans `Parametres_Colonnes`, saisissez le nom **exact** de chaque colonne. Laissez vides les colonnes facultatives absentes.
+3. Dans `Parametres_Generaux`, renseignez `Feuille_Donnees` (ou `Separateur_CSV`). Dans `Colonnes_Cartes`, indiquez les valeurs réelles de vos DAS et réseaux. Dans `Statuts`, saisissez vos codes.
+4. Faites pointer le paramètre `CheminDonnees` vers votre export, puis cliquez sur **Actualiser**.
+5. **Historique** : empilez chaque nouvel export sous le précédent, avec la colonne de date d'extraction. Cet historique alimente « vs M-1 » et les courbes.
 
-## Étape 6 – Page « Contrôle »
-Créez des cartes pour `Nb extractions`, `Nb lignes`, `Nb lignes sans date de livraison`, `Montant lignes sans date`, `Nb lignes périmètre inconnu` et `Nb lignes montant nul ou négatif`. Ajoutez un tableau `Carnet[Perimetre]` × `Nb lignes` pour repérer les codes absents de la feuille Perimetres.
-
-## Étape 7 – Filtres du rapport
-Placez dans le volet Filtres, au niveau du rapport : `Extraction[Libelle_Extraction]` (sélection unique facultative), `Carnet[Societe]` et `Carnet[Commercial]`. La page ne comporte pas de segment visible, pour que l'export reste propre.
-
-## Étape 8 – Brancher vos vraies données
-1. Déposez votre export (Excel ou CSV) dans `C:\Carnet\`, par exemple `C:\Carnet\export_carnet.xlsx`.
-2. Dans `Parametres_Colonnes`, saisissez pour chaque champ le **nom exact** de la colonne de votre fichier. Laissez vides les champs facultatifs absents.
-3. Dans `Parametres_Generaux`, renseignez `Feuille_Donnees` (nom de l'onglet), ou `Separateur_CSV` pour un fichier CSV.
-4. Dans Power BI, modifiez le paramètre `CheminDonnees` pour qu'il pointe vers votre export, puis cliquez sur **Actualiser**.
-5. Si une colonne est introuvable, l'actualisation s'arrête avec le message « Colonnes absentes du fichier de données : … ».
-
-**Historique et courbe d'évolution** : ajoutez une colonne de date d'extraction à votre export, puis **empilez** chaque nouvel export sous les précédents dans le même fichier. Sans cette colonne, toutes les lignes reçoivent la date du jour, ou `Date_Reference`, et la courbe ne montre qu'un seul point.
-
-## Étape 9 – Export PDF / capture
-Utilisez **Fichier › Exporter › Exporter au format PDF**, ou bien, dans le service Power BI, **Exporter › PDF**. Avant d'exporter, masquez les pages « Paramètres » et « Contrôle » si elles ne doivent pas figurer dans le PDF.
+## Étape 11 – Export
+Utilisez **Fichier › Exporter › PDF**. Masquez les pages Paramètres et Contrôle si elles ne doivent pas figurer dans le PDF.

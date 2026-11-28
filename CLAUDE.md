@@ -1,23 +1,21 @@
-# Projet : rapport Power BI « Carnet de commandes »
+# Projet : rapport Power BI « Carnet de commandes – Pilotage » (pôle PMC)
 
 ## Contexte
-- Rapport de KPI sur le **carnet en cours** (aucune ligne facturée). Il s'adresse à la direction, à l'ADV et aux commerciaux, ainsi qu'à la logistique.
-- Page unique de 1600 × 1720 px, prévue pour l'export PDF. Elle est complétée par les pages Paramètres et Contrôle.
-- Périmètres : DAS1, DAS2, RESEAU1, RESEAU2, RESEAU3. La référence des calculs est la date d'extraction de chaque ligne.
-- Fiche de besoin : `besoin.md`. Construction : `docs/guide_construction.md`.
+- Référence visuelle : `docs/reference_dashboard.html` / `.png`, fournie par l'utilisateur (v2 du projet, remplace la première maquette).
+- KPI du **carnet en cours** (aucune ligne facturée). Page unique de 1600 × 2240 px pour l'export PDF, complétée par les pages Paramètres et Contrôle.
+- Périmètres : Pôle PMC = DAS « Distribution revente » + « BU Retail » ; Distribution revente = Réseaux Classique + Moderne + BtoB.
+- Calculs : la référence est la date d'extraction de chaque ligne, l'échéance est la date de livraison d'origine. « vs M-1 » compare à la dernière extraction du mois précédent.
+- Fiche de besoin : `besoin.md`. Construction : `docs/guide_construction.md`. Recette : `docs/valeurs_attendues.md`.
 
 ## Conventions
-- Langue : français, partout (mesures, colonnes, documentation).
-- Les noms de champs du modèle sont fixes (`Carnet[Montant_HT]`, etc.). Les noms réels de l'export se saisissent dans `Parametres_Colonnes` du classeur, jamais dans le M.
-- `powerbi/modele_carnet.tmdl` est **généré** par `outils/generer_tmdl.py`. On modifie le script, puis on régénère.
-- La liste des colonnes est définie à un seul endroit : `COLONNES` dans `outils/generer_classeur.py`.
-- Les données de `modele/Carnet_Modele.xlsx` sont fictives (graine 804).
+- Langue : français, partout.
+- Les noms de champs du modèle sont fixes. Les noms réels de l'export se saisissent dans `Parametres_Colonnes`, jamais dans le M.
+- `powerbi/modele_carnet.tmdl` et `powerbi/mesures.dax` sont **générés** par `outils/generer_tmdl.py`. On ne les modifie pas à la main.
+- Colonnes, paramètres, statuts et segments sont définis dans `outils/generer_classeur.py` (`COLONNES`, `PARAMETRES`, `STATUTS`, `SEGMENTS`).
+- Les données de `modele/Carnet_Modele.xlsx` sont fictives (graine 804, calibrées sur 48,2 M€).
 
 ## État d'avancement
-- [x] Fiche de besoin v1 (à valider : voir « Points à clarifier »)
-- [x] Classeur de paramètres et données fictives
-- [x] Modèle TMDL : requêtes paramétrées, relations, 54 mesures
-- [x] Thème, maquette et guide de construction
-- [ ] Validation de la fiche par l'utilisateur
+- [x] v2 refaite sur la maquette HTML de l'utilisateur : classeur, modèle TMDL (93 mesures), thème, guide, valeurs attendues
+- [ ] Réponses aux points à clarifier de `besoin.md`
 - [ ] Test du script TMDL dans Power BI Desktop (non testable dans cet environnement Linux)
-- [ ] Construction de la page dans Power BI Desktop, puis branchement des données réelles
+- [ ] Construction de la page, puis branchement des données réelles

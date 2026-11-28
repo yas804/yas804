@@ -1,0 +1,441 @@
+// Plan B : coller dans la vue Requête DAX, exécuter, puis « Mettre à jour le modèle avec les modifications ».
+// Prérequis : une table « Mesures » existe déjà (Accueil › Entrer des données, une colonne vide).
+DEFINE
+    MEASURE Mesures[Date extraction retenue] =
+		MAX ( Extraction[Date_Extraction] )
+    MEASURE Mesures[Date extraction M-1] =
+		VAR _d = [Date extraction retenue]
+		RETURN
+		    CALCULATE ( MAX ( Extraction[Date_Extraction] ), REMOVEFILTERS ( Extraction ), Extraction[Date_Extraction] <= EOMONTH ( _d, -1 ) )
+    MEASURE Mesures[Titre page] =
+		MAX ( Parametres[Titre_Page] )
+    MEASURE Mesures[Bandeau] =
+		"Pôle " & MAX ( Parametres[Pole] ) & "  ·  " & MAX ( Parametres[Direction] ) & "  ·  " & MAX ( Parametres[Plateforme] )
+    MEASURE Mesures[Libellé pôle] =
+		"Pôle " & MAX ( Parametres[Pole] )
+    MEASURE Mesures[Libellé mise à jour] =
+		"Mise à jour " & FORMAT ( [Date extraction retenue], "dd/mm/yyyy" )
+    MEASURE Mesures[Libellé société 1] =
+		"Société " & MAX ( Parametres[Societe_1_Code] )
+    MEASURE Mesures[Libellé société 2] =
+		"Société " & MAX ( Parametres[Societe_2_Code] )
+    MEASURE Mesures[Nom société 1] =
+		MAX ( Parametres[Societe_1_Nom] )
+    MEASURE Mesures[Nom société 2] =
+		MAX ( Parametres[Societe_2_Nom] )
+    MEASURE Mesures[Logo société 1] =
+		MAX ( Parametres[Societe_1_Logo] )
+    MEASURE Mesures[Logo société 2] =
+		MAX ( Parametres[Societe_2_Logo] )
+    MEASURE Mesures[Libellé livrable court] =
+		"Livrable " & MAX ( Parametres[Jours_Livrable_Court] ) & " jours"
+    MEASURE Mesures[Seuil échu vert] =
+		MAX ( Parametres[Seuil_Echu_Vert] )
+    MEASURE Mesures[Seuil échu orange] =
+		MAX ( Parametres[Seuil_Echu_Orange] )
+    MEASURE Mesures[Seuil retard vert] =
+		MAX ( Parametres[Seuil_Retard_Vert] )
+    MEASURE Mesures[Seuil retard orange] =
+		MAX ( Parametres[Seuil_Retard_Orange] )
+    MEASURE Mesures[Seuil âge vert] =
+		MAX ( Parametres[Seuil_Age_Vert] )
+    MEASURE Mesures[Seuil âge orange] =
+		MAX ( Parametres[Seuil_Age_Orange] )
+    MEASURE Mesures[Libellé seuil échu] =
+		"seuil vert < " & FORMAT ( [Seuil échu vert], "0.0 %" )
+    MEASURE Mesures[Libellé seuil retard] =
+		"vert ≤ " & [Seuil retard vert] & " j · orange ≤ " & [Seuil retard orange] & " j"
+    MEASURE Mesures[Libellé seuil âge] =
+		"vert ≤ " & [Seuil âge vert] & " j · orange ≤ " & [Seuil âge orange] & " j"
+    MEASURE Mesures[Libellé commandes échues] =
+		"dont échues : " & FORMAT ( [Nb commandes échues], "#,0" ) & " (" & FORMAT ( [% commandes échues], "0.0 %" ) & ")"
+    MEASURE Mesures[Libellé bloqué] =
+		"Statut bloqué " & MAX ( Parametres[Code_Statut_Bloque] ) & " · suivi prioritaire"
+    MEASURE Mesures[Titre carte bloqué] =
+		"Carnet bloqué (statut " & MAX ( Parametres[Code_Statut_Bloque] ) & ")"
+    MEASURE Mesures[Pied de page] =
+		"Mise en forme conditionnelle : pastille % échu verte < " & FORMAT ( [Seuil échu vert], "0.0 %" )
+		    & " · orange < " & FORMAT ( [Seuil échu orange], "0.0 %" )
+		    & " · rouge au-delà (seuils modifiables dans la page Paramètres). Dates calculées sur la date d'origine. Extraction du "
+		    & FORMAT ( [Date extraction retenue], "dd/mm/yyyy" ) & " – carnet en cours uniquement (aucune ligne facturée)."
+    MEASURE Mesures[Carnet total] =
+		VAR _d = [Date extraction retenue]
+		RETURN
+		    CALCULATE ( SUM ( Carnet[Montant_HT] ), KEEPFILTERS ( Carnet[Date_Extraction] = _d ) )
+    MEASURE Mesures[Carnet livrable (échus + mois)] =
+		CALCULATE ( [Carnet total], Carnet[Est_Livrable_M] = TRUE () )
+    MEASURE Mesures[Livrable 3 jours] =
+		CALCULATE ( [Carnet total], Carnet[Est_Livrable_Court] = TRUE () )
+    MEASURE Mesures[Carnet échus] =
+		CALCULATE ( [Carnet total], Carnet[Est_Echu] = TRUE () )
+    MEASURE Mesures[Reste du carnet] =
+		[Carnet total] - [Carnet échus]
+    MEASURE Mesures[Carnet bloqué] =
+		CALCULATE ( [Carnet total], Carnet[Est_Bloque] = TRUE () )
+    MEASURE Mesures[% échu] =
+		DIVIDE ( [Carnet échus], [Carnet total] )
+    MEASURE Mesures[Part livrable 3 jours] =
+		DIVIDE ( [Livrable 3 jours], [Carnet total] )
+    MEASURE Mesures[% livrable (échus + mois)] =
+		DIVIDE ( [Carnet livrable (échus + mois)], [Carnet total] )
+    MEASURE Mesures[% bloqué] =
+		DIVIDE ( [Carnet bloqué], [Carnet total] )
+    MEASURE Mesures[% du carnet (statut)] =
+		DIVIDE (
+		    [Carnet total],
+		    CALCULATE ( [Carnet total], REMOVEFILTERS ( Carnet[Statut_Affiche], Carnet[Ordre_Statut], Carnet[Code_Statut], Carnet[Libelle_Statut] ) )
+		)
+    MEASURE Mesures[% commandes échues] =
+		DIVIDE ( [Nb commandes échues], [Nb commandes] )
+    MEASURE Mesures[Nb commandes] =
+		VAR _d = [Date extraction retenue]
+		RETURN
+		    CALCULATE ( DISTINCTCOUNT ( Carnet[N_Commande] ), KEEPFILTERS ( Carnet[Date_Extraction] = _d ) )
+    MEASURE Mesures[Nb commandes échues] =
+		CALCULATE ( [Nb commandes], Carnet[Est_Echu] = TRUE () )
+    MEASURE Mesures[Nb lignes] =
+		VAR _d = [Date extraction retenue]
+		RETURN
+		    CALCULATE ( COUNTROWS ( Carnet ), KEEPFILTERS ( Carnet[Date_Extraction] = _d ) )
+    MEASURE Mesures[Nb clients] =
+		VAR _d = [Date extraction retenue]
+		RETURN
+		    CALCULATE ( DISTINCTCOUNT ( Carnet[Code_Client] ), KEEPFILTERS ( Carnet[Date_Extraction] = _d ) )
+    MEASURE Mesures[Retard moyen des échus (j)] =
+		VAR _d = [Date extraction retenue]
+		VAR _pondere =
+		    CALCULATE (
+		        SUMX ( Carnet, Carnet[Montant_HT] * Carnet[Jours_Retard] ),
+		        KEEPFILTERS ( Carnet[Date_Extraction] = _d ),
+		        Carnet[Est_Echu] = TRUE ()
+		    )
+		RETURN
+		    DIVIDE ( _pondere, [Carnet échus] )
+    MEASURE Mesures[Âge moyen du carnet (j)] =
+		VAR _d = [Date extraction retenue]
+		VAR _pondere =
+		    CALCULATE (
+		        SUMX ( Carnet, Carnet[Montant_HT] * Carnet[Age_Jours] ),
+		        KEEPFILTERS ( Carnet[Date_Extraction] = _d ),
+		        NOT ISBLANK ( Carnet[Age_Jours] )
+		    )
+		VAR _base = CALCULATE ( [Carnet total], NOT ISBLANK ( Carnet[Age_Jours] ) )
+		RETURN
+		    DIVIDE ( _pondere, _base )
+    MEASURE Mesures[Carnet total M-1] =
+		VAR _p = [Date extraction M-1]
+		RETURN
+		    IF ( NOT ISBLANK ( _p ), CALCULATE ( [Carnet total], REMOVEFILTERS ( Extraction ), Extraction[Date_Extraction] = _p ) )
+    MEASURE Mesures[Var. Carnet total vs M-1] =
+		DIVIDE ( [Carnet total] - [Carnet total M-1], [Carnet total M-1] )
+    MEASURE Mesures[Tendance Carnet total] =
+		VAR _v = [Var. Carnet total vs M-1]
+		RETURN
+		    IF (
+		        ISBLANK ( _v ),
+		        "pas d'historique M-1",
+		        IF ( _v > 0, "▲ ", IF ( _v < 0, "▼ ", "► " ) ) & FORMAT ( ABS ( _v ) * 100, "0" ) & " % vs M-1"
+		    )
+    MEASURE Mesures[Couleur tendance Carnet total] =
+		VAR _v = [Var. Carnet total vs M-1]
+		RETURN
+		    SWITCH ( TRUE (), ISBLANK ( _v ) || _v = 0, "#64748B", _v > 0, "#15803D", "#B91C1C" )
+    MEASURE Mesures[Carnet livrable (échus + mois) M-1] =
+		VAR _p = [Date extraction M-1]
+		RETURN
+		    IF ( NOT ISBLANK ( _p ), CALCULATE ( [Carnet livrable (échus + mois)], REMOVEFILTERS ( Extraction ), Extraction[Date_Extraction] = _p ) )
+    MEASURE Mesures[Var. Carnet livrable (échus + mois) vs M-1] =
+		DIVIDE ( [Carnet livrable (échus + mois)] - [Carnet livrable (échus + mois) M-1], [Carnet livrable (échus + mois) M-1] )
+    MEASURE Mesures[Tendance Carnet livrable (échus + mois)] =
+		VAR _v = [Var. Carnet livrable (échus + mois) vs M-1]
+		RETURN
+		    IF (
+		        ISBLANK ( _v ),
+		        "pas d'historique M-1",
+		        IF ( _v > 0, "▲ ", IF ( _v < 0, "▼ ", "► " ) ) & FORMAT ( ABS ( _v ) * 100, "0" ) & " % vs M-1"
+		    )
+    MEASURE Mesures[Couleur tendance Carnet livrable (échus + mois)] =
+		VAR _v = [Var. Carnet livrable (échus + mois) vs M-1]
+		RETURN
+		    SWITCH ( TRUE (), ISBLANK ( _v ) || _v = 0, "#64748B", _v > 0, "#15803D", "#B91C1C" )
+    MEASURE Mesures[Livrable 3 jours M-1] =
+		VAR _p = [Date extraction M-1]
+		RETURN
+		    IF ( NOT ISBLANK ( _p ), CALCULATE ( [Livrable 3 jours], REMOVEFILTERS ( Extraction ), Extraction[Date_Extraction] = _p ) )
+    MEASURE Mesures[Var. Livrable 3 jours vs M-1] =
+		DIVIDE ( [Livrable 3 jours] - [Livrable 3 jours M-1], [Livrable 3 jours M-1] )
+    MEASURE Mesures[Tendance Livrable 3 jours] =
+		VAR _v = [Var. Livrable 3 jours vs M-1]
+		RETURN
+		    IF (
+		        ISBLANK ( _v ),
+		        "pas d'historique M-1",
+		        IF ( _v > 0, "▲ ", IF ( _v < 0, "▼ ", "► " ) ) & FORMAT ( ABS ( _v ) * 100, "0" ) & " % vs M-1"
+		    )
+    MEASURE Mesures[Couleur tendance Livrable 3 jours] =
+		VAR _v = [Var. Livrable 3 jours vs M-1]
+		RETURN
+		    SWITCH ( TRUE (), ISBLANK ( _v ) || _v = 0, "#64748B", _v > 0, "#15803D", "#B91C1C" )
+    MEASURE Mesures[Carnet échus M-1] =
+		VAR _p = [Date extraction M-1]
+		RETURN
+		    IF ( NOT ISBLANK ( _p ), CALCULATE ( [Carnet échus], REMOVEFILTERS ( Extraction ), Extraction[Date_Extraction] = _p ) )
+    MEASURE Mesures[Var. Carnet échus vs M-1] =
+		DIVIDE ( [Carnet échus] - [Carnet échus M-1], [Carnet échus M-1] )
+    MEASURE Mesures[Tendance Carnet échus] =
+		VAR _v = [Var. Carnet échus vs M-1]
+		RETURN
+		    IF (
+		        ISBLANK ( _v ),
+		        "pas d'historique M-1",
+		        IF ( _v > 0, "▲ ", IF ( _v < 0, "▼ ", "► " ) ) & FORMAT ( ABS ( _v ) * 100, "0" ) & " % vs M-1"
+		    )
+    MEASURE Mesures[Couleur tendance Carnet échus] =
+		VAR _v = [Var. Carnet échus vs M-1]
+		RETURN
+		    SWITCH ( TRUE (), ISBLANK ( _v ) || _v = 0, "#64748B", _v > 0, "#B91C1C", "#15803D" )
+    MEASURE Mesures[Couleur % échu] =
+		VAR _v = [% échu]
+		RETURN
+		    SWITCH ( TRUE (),
+		        ISBLANK ( _v ), "#64748B",
+		        _v < [Seuil échu vert], "#15803D",
+		        _v < [Seuil échu orange], "#B45309",
+		        "#B91C1C"
+		    )
+    MEASURE Mesures[Fond % échu] =
+		VAR _v = [% échu]
+		RETURN
+		    SWITCH ( TRUE (),
+		        ISBLANK ( _v ), "#FFFFFF",
+		        _v < [Seuil échu vert], "#DCFCE7",
+		        _v < [Seuil échu orange], "#FEF3C7",
+		        "#FEE2E2"
+		    )
+    MEASURE Mesures[Couleur retard] =
+		VAR _v = [Retard moyen des échus (j)]
+		RETURN
+		    SWITCH ( TRUE (),
+		        ISBLANK ( _v ), "#64748B",
+		        _v <= [Seuil retard vert], "#15803D",
+		        _v <= [Seuil retard orange], "#B45309",
+		        "#B91C1C"
+		    )
+    MEASURE Mesures[Fond retard] =
+		VAR _v = [Retard moyen des échus (j)]
+		RETURN
+		    SWITCH ( TRUE (),
+		        ISBLANK ( _v ), "#FFFFFF",
+		        _v <= [Seuil retard vert], "#DCFCE7",
+		        _v <= [Seuil retard orange], "#FEF3C7",
+		        "#FEE2E2"
+		    )
+    MEASURE Mesures[Couleur âge] =
+		VAR _v = [Âge moyen du carnet (j)]
+		RETURN
+		    SWITCH ( TRUE (),
+		        ISBLANK ( _v ), "#64748B",
+		        _v <= [Seuil âge vert], "#15803D",
+		        _v <= [Seuil âge orange], "#B45309",
+		        "#B91C1C"
+		    )
+    MEASURE Mesures[Fond âge] =
+		VAR _v = [Âge moyen du carnet (j)]
+		RETURN
+		    SWITCH ( TRUE (),
+		        ISBLANK ( _v ), "#FFFFFF",
+		        _v <= [Seuil âge vert], "#DCFCE7",
+		        _v <= [Seuil âge orange], "#FEF3C7",
+		        "#FEE2E2"
+		    )
+    MEASURE Mesures[Fond bloqué] =
+		IF ( [Carnet bloqué] > 0, "#FEE2E2", "#FFFFFF" )
+    MEASURE Mesures[Couleur statut] =
+		COALESCE ( MAX ( Carnet[Couleur_Statut] ), "#94A3B8" )
+    MEASURE Mesures[Valeur matrice] =
+		VAR _type = SELECTEDVALUE ( Colonnes_Matrice[Type] )
+		VAR _col = SELECTEDVALUE ( Colonnes_Matrice[Colonne] )
+		RETURN
+		    SWITCH ( _type,
+		        "Famille", CALCULATE ( [Carnet total], KEEPFILTERS ( TREATAS ( { _col }, Carnet[Famille_Groupe] ) ) ) / 1000000,
+		        "Total", [Carnet total] / 1000000,
+		        "Échu", [Carnet échus] / 1000000,
+		        "% échu", [% échu]
+		    )
+    MEASURE Mesures[Fond matrice] =
+		VAR _type = SELECTEDVALUE ( Colonnes_Matrice[Type] )
+		VAR _v = [Valeur matrice]
+		VAR _max =
+		    MAXX (
+		        CROSSJOIN ( ALLSELECTED ( Carnet[Magasin_Groupe] ), FILTER ( ALLSELECTED ( Colonnes_Matrice ), Colonnes_Matrice[Type] = "Famille" ) ),
+		        [Valeur matrice]
+		    )
+		VAR _r = DIVIDE ( _v, _max )
+		RETURN
+		    SWITCH ( TRUE (),
+		        _type = "% échu", [Fond % échu],
+		        NOT ISINSCOPE ( Carnet[Magasin_Groupe] ), "#EEF2F7",
+		        _type <> "Famille" || ISBLANK ( _v ), "#FFFFFF",
+		        _r >= 0.8, "#8FB0DC",
+		        _r >= 0.6, "#A9C2E5",
+		        _r >= 0.4, "#C3D5EE",
+		        _r >= 0.2, "#DCE6F5",
+		        "#EEF3FA"
+		    )
+    MEASURE Mesures[Couleur police matrice] =
+		SWITCH ( SELECTEDVALUE ( Colonnes_Matrice[Type] ),
+		    "Échu", "#B45309",
+		    "% échu", [Couleur % échu],
+		    "#1E293B"
+		)
+    MEASURE Mesures[Couleur en-tête colonne] =
+		COALESCE ( SELECTEDVALUE ( Segments[Couleur] ), "#1E5AA8" )
+    MEASURE Mesures[Nb extractions] =
+		COUNTROWS ( Extraction )
+    MEASURE Mesures[Nb lignes sans date d'origine] =
+		CALCULATE ( [Nb lignes], ISBLANK ( Carnet[Date_Livraison_Origine] ) ) + 0
+    MEASURE Mesures[Montant sans date d'origine] =
+		CALCULATE ( [Carnet total], ISBLANK ( Carnet[Date_Livraison_Origine] ) ) + 0
+    MEASURE Mesures[Nb lignes DAS vide] =
+		CALCULATE ( [Nb lignes], ISBLANK ( Carnet[DAS] ) ) + 0
+    MEASURE Mesures[Nb lignes statut inconnu] =
+		CALCULATE ( [Nb lignes], ISBLANK ( Carnet[Libelle_Statut] ) ) + 0
+    MEASURE Mesures[Nb lignes montant nul ou négatif] =
+		CALCULATE ( [Nb lignes], Carnet[Montant_HT] <= 0 ) + 0
+    MEASURE Mesures[Carnet total (col)] =
+		VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+		VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+		RETURN
+		    SWITCH ( _niv,
+		        "DAS", CALCULATE ( [Carnet total], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+		        "Réseau", CALCULATE ( [Carnet total], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+		        [Carnet total]
+		    )
+    MEASURE Mesures[Carnet livrable (échus + mois) (col)] =
+		VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+		VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+		RETURN
+		    SWITCH ( _niv,
+		        "DAS", CALCULATE ( [Carnet livrable (échus + mois)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+		        "Réseau", CALCULATE ( [Carnet livrable (échus + mois)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+		        [Carnet livrable (échus + mois)]
+		    )
+    MEASURE Mesures[Livrable 3 jours (col)] =
+		VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+		VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+		RETURN
+		    SWITCH ( _niv,
+		        "DAS", CALCULATE ( [Livrable 3 jours], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+		        "Réseau", CALCULATE ( [Livrable 3 jours], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+		        [Livrable 3 jours]
+		    )
+    MEASURE Mesures[Carnet échus (col)] =
+		VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+		VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+		RETURN
+		    SWITCH ( _niv,
+		        "DAS", CALCULATE ( [Carnet échus], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+		        "Réseau", CALCULATE ( [Carnet échus], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+		        [Carnet échus]
+		    )
+    MEASURE Mesures[% échu (col)] =
+		VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+		VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+		RETURN
+		    SWITCH ( _niv,
+		        "DAS", CALCULATE ( [% échu], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+		        "Réseau", CALCULATE ( [% échu], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+		        [% échu]
+		    )
+    MEASURE Mesures[Tendance Carnet total (col)] =
+		VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+		VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+		RETURN
+		    SWITCH ( _niv,
+		        "DAS", CALCULATE ( [Tendance Carnet total], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+		        "Réseau", CALCULATE ( [Tendance Carnet total], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+		        [Tendance Carnet total]
+		    )
+    MEASURE Mesures[Tendance Carnet livrable (échus + mois) (col)] =
+		VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+		VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+		RETURN
+		    SWITCH ( _niv,
+		        "DAS", CALCULATE ( [Tendance Carnet livrable (échus + mois)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+		        "Réseau", CALCULATE ( [Tendance Carnet livrable (échus + mois)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+		        [Tendance Carnet livrable (échus + mois)]
+		    )
+    MEASURE Mesures[Tendance Livrable 3 jours (col)] =
+		VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+		VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+		RETURN
+		    SWITCH ( _niv,
+		        "DAS", CALCULATE ( [Tendance Livrable 3 jours], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+		        "Réseau", CALCULATE ( [Tendance Livrable 3 jours], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+		        [Tendance Livrable 3 jours]
+		    )
+    MEASURE Mesures[Tendance Carnet échus (col)] =
+		VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+		VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+		RETURN
+		    SWITCH ( _niv,
+		        "DAS", CALCULATE ( [Tendance Carnet échus], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+		        "Réseau", CALCULATE ( [Tendance Carnet échus], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+		        [Tendance Carnet échus]
+		    )
+    MEASURE Mesures[Couleur tendance Carnet total (col)] =
+		VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+		VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+		RETURN
+		    SWITCH ( _niv,
+		        "DAS", CALCULATE ( [Couleur tendance Carnet total], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+		        "Réseau", CALCULATE ( [Couleur tendance Carnet total], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+		        [Couleur tendance Carnet total]
+		    )
+    MEASURE Mesures[Couleur tendance Carnet livrable (échus + mois) (col)] =
+		VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+		VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+		RETURN
+		    SWITCH ( _niv,
+		        "DAS", CALCULATE ( [Couleur tendance Carnet livrable (échus + mois)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+		        "Réseau", CALCULATE ( [Couleur tendance Carnet livrable (échus + mois)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+		        [Couleur tendance Carnet livrable (échus + mois)]
+		    )
+    MEASURE Mesures[Couleur tendance Livrable 3 jours (col)] =
+		VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+		VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+		RETURN
+		    SWITCH ( _niv,
+		        "DAS", CALCULATE ( [Couleur tendance Livrable 3 jours], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+		        "Réseau", CALCULATE ( [Couleur tendance Livrable 3 jours], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+		        [Couleur tendance Livrable 3 jours]
+		    )
+    MEASURE Mesures[Couleur tendance Carnet échus (col)] =
+		VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+		VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+		RETURN
+		    SWITCH ( _niv,
+		        "DAS", CALCULATE ( [Couleur tendance Carnet échus], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+		        "Réseau", CALCULATE ( [Couleur tendance Carnet échus], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+		        [Couleur tendance Carnet échus]
+		    )
+    MEASURE Mesures[Couleur % échu (col)] =
+		VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+		VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+		RETURN
+		    SWITCH ( _niv,
+		        "DAS", CALCULATE ( [Couleur % échu], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+		        "Réseau", CALCULATE ( [Couleur % échu], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+		        [Couleur % échu]
+		    )
+    MEASURE Mesures[Fond % échu (col)] =
+		VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+		VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+		RETURN
+		    SWITCH ( _niv,
+		        "DAS", CALCULATE ( [Fond % échu], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+		        "Réseau", CALCULATE ( [Fond % échu], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+		        [Fond % échu]
+		    )
+EVALUATE
+    { 1 }

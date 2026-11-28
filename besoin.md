@@ -1,116 +1,89 @@
-# Fiche de besoin – Rapport Power BI « Carnet de commandes »
+# Fiche de besoin – « Carnet de commandes – Pilotage » (Power BI)
 
-> Statut : **v1 – à valider**. Rédigée à partir de l'entretien du 28/11/2026.
-> Les points marqués ⚠️ sont des hypothèses à confirmer (voir la section « Points à clarifier » à la fin).
+> **v2 du 28/11/2026.** Elle est refaite à partir de la maquette fournie par l'utilisateur (`docs/reference_dashboard.html`, capture `docs/reference_dashboard.png`), qui fait référence.
+> Les points marqués ⚠️ sont à confirmer (voir la section 8).
 
 ## 1. Public et objectif
+- **Direction / pôle PMC** : niveau et tendance du carnet, poids de l'échu.
+- **ADV / commerciaux** : commandes échues et bloquées à relancer.
+- **Logistique / magasins usine** : ce qui est livrable dans 3 jours et dans le mois, par magasin et par famille.
 
-| Lecteur | Décision aidée |
-|---|---|
-| Direction / pôle | Mesurer le niveau du carnet et son évolution, voir où le retard (échu) se concentre |
-| Commerciaux / ADV | Repérer les commandes échues ou bloquées et les relancer |
-| Production / logistique | Planifier la charge : ce qui est livrable dans 3 jours et dans le mois |
+Le rapport tient sur **une page** prévue pour l'**export PDF**, complétée par les pages « Paramètres » et « Contrôle ». Seules les données du **carnet en cours** sont prises en compte : aucune ligne facturée.
 
-**Livrable** : une page Power BI unique, dense mais lisible, conçue pour être **exportée en PDF ou capturée en image**. Elle s'accompagne d'une page « Paramètres » et d'une page « Contrôle des données ».
+## 2. Structure des périmètres
 
-**Périmètre des données** : uniquement le **carnet en cours**, c'est-à-dire les lignes de commande non facturées. Aucune ligne facturée n'est chargée, donc aucun indicateur ne repose sur le chiffre d'affaires facturé.
+```
+Pôle PMC  =  Distribution revente  +  BU Retail          (colonne DAS)
+Distribution revente = Classique + Moderne + BtoB (Artisans & ind.)   (colonne Reseau)
+```
 
-## 2. Indicateurs
+Contrôle sur la maquette : 37,7 + 10,5 = 48,2 M, et 17,5 + 11,8 + 8,4 = 37,7 M.
 
-Date de référence : la **date d'extraction** du fichier (colonne `Date_Extraction`). Si cette colonne n'existe pas, on prend le paramètre `Date_Reference`, et à défaut la date du jour.
+## 3. Indicateurs
 
-### 2.1 Indicateurs demandés (conservés)
+Référence : **date d'extraction** de chaque ligne. Les échéances sont calculées sur la **date de livraison d'origine**.
 
-| Indicateur | Formule en mots | Colonnes source |
+### 3.1 Cartes : 6 colonnes × 4 indicateurs
+Les colonnes sont : Pôle PMC · Distribution revente · BU Retail · Classique · Moderne · BtoB (Artisans & ind.).
+
+| Indicateur | Formule en mots | Affichage |
 |---|---|---|
-| Carnet total | Somme du montant HT de toutes les lignes ouvertes | `Montant_HT` |
-| Carnet livrable (M) | Montant des lignes **échues** + des lignes dont la date de livraison prévue tombe **au plus tard le dernier jour du mois en cours** | `Montant_HT`, `Date_Livraison_Prevue` |
-| Carnet livrable à 3 jours | Montant des lignes échues + des lignes à livrer dans les **3 prochains jours** (le nombre de jours est un paramètre) ⚠️ | idem |
-| Carnet échu | Montant des lignes dont la date de livraison prévue est **antérieure** à la date de référence | idem |
+| Carnet total | Somme du montant HT restant des lignes ouvertes | Valeur en M, variation vs M-1 (▲/▼ colorée), courbe de tendance |
+| Carnet livrable (échus + mois) | Lignes échues + lignes dont la date d'origine tombe au plus tard en fin de mois | idem |
+| Livrable 3 jours | Lignes échues + lignes dont la date d'origine tombe dans les 3 prochains jours (paramètre) | idem |
+| Carnet échus | Lignes dont la date d'origine est dépassée | Fond jaune, pastille % échu, variation (une baisse est colorée en vert) |
 
-Ces 4 cartes sont affichées pour le **pôle** (total), puis dupliquées pour **DAS1, DAS2, RESEAU1, RESEAU2, RESEAU3**.
+**vs M-1** : comparaison avec la **dernière extraction du mois précédent**. La courbe de tendance suit toutes les extractions chargées.
 
-### 2.2 Indicateurs ajoutés (carnet uniquement, sans facturation)
-
-| Indicateur | Formule en mots | Colonnes source |
+### 3.2 Bandeau d'indicateurs (6 cartes)
+| Carte | Formule | Couleur |
 |---|---|---|
-| % échu | Carnet échu ÷ carnet total | – |
-| % livrable M | Carnet livrable M ÷ carnet total | – |
-| Carnet au-delà de M | Carnet total − carnet livrable M | – |
-| Carnet échu > 30 jours | Montant des lignes en retard de plus de 30 jours | `Date_Livraison_Prevue` |
-| Retard moyen pondéré (jours) | Moyenne des jours de retard des lignes échues, pondérée par le montant | idem |
-| Ancienneté moyenne du carnet (jours) | Moyenne de (date de référence − date de commande), pondérée par le montant | `Date_Commande` |
-| Carnet bloqué / % bloqué | Montant des lignes dont le statut d'expédition vaut « Bloqué » (libellé paramétrable) | `Statut_Expedition` |
-| Nb commandes / Nb lignes / Nb clients | Comptages distincts | `N_Commande`, `Code_Client` |
-| Nb commandes échues | Commandes ayant au moins une ligne échue | – |
-| Valeur moyenne d'une commande | Carnet total ÷ nb commandes | – |
-| Concentration top 10 clients | Part du carnet portée par les 10 premiers clients | `Code_Client` |
-| Variation vs extraction précédente | Carnet (et échu) comparé à la date d'extraction précédente, en valeur et en % | `Date_Extraction` (historique) |
+| Taux d'échu | Carnet échus ÷ carnet total | vert < 12,5 % · orange < 13,5 % · rouge au-delà |
+| Retard moyen des échus | Moyenne des jours de retard des lignes échues, pondérée par le montant | vert ≤ 3 j · orange ≤ 7 j · rouge |
+| Âge moyen du carnet | Moyenne de (date d'extraction − date de commande), pondérée par le montant ⚠️ | vert ≤ 7 j · orange ≤ 14 j · rouge |
+| Commandes en carnet | Nombre de commandes distinctes, et part de commandes échues | neutre |
+| Carnet bloqué (statut 20) | Montant des lignes au statut d'expédition 20 | fond rouge s'il y a du bloqué |
+| Part livrable | Livrable 3 jours ÷ carnet total ⚠️ | fond vert |
 
-### 2.3 Tendances (sans facturation)
+Tous les seuils sont modifiables dans la feuille `Parametres_Generaux` du classeur.
 
-1. **Échéancier du carnet** : répartition du montant par tranche d'échéance (Échu, M, M+1, M+2, M+3, au-delà, sans date), empilée par périmètre. Ce visuel fonctionne **dès le premier fichier**.
-2. **Évolution du carnet et de l'échu** : courbe par date d'extraction. Elle ne s'affiche que si le fichier contient **plusieurs extractions empilées**. Voir le README pour la méthode d'empilement.
-3. **Vieillissement de l'échu** : montant échu réparti en tranches de retard (1-7 j, 8-30 j, 31-90 j, plus de 90 j).
-
-## 3. Ventilations (visuels de détail)
-
-| # | Ventilation | Filtre de périmètre | Colonnes |
+### 3.3 Visuels de détail
+| # | Visuel | Périmètre | Contenu |
 |---|---|---|---|
-| 1 | Par type de client | RESEAU1 | `Type_Client` |
-| 2 | Par magasin usine / famille de produit | DAS1 | `Magasin_Usine`, `Famille_Produit` |
-| 3 | Par magasin usine / famille de produit **(nouveau)** | RESEAU1 | idem |
-| 4 | Par catégorie | DAS1 | `Categorie` |
-| 5 | Par catégorie **(nouveau)** | RESEAU2 | `Categorie` |
-| 6 | Par catégorie **(nouveau)** | RESEAU3 | `Categorie` |
-| 7 | Par société | lignes « Revente » ⚠️ | `Societe`, `Type_Flux` |
-| 8 | Par zone | DAS1 | `Zone` |
-| 9 | Par réseau | DAS2 | `Reseau` |
-| 10 | Par statut d'expédition | DAS1 | `Statut_Expedition` |
+| 1 | Carnet par type de client | Classique | Barres échu / reste, montant en M€, pastille % échu, tendance |
+| 2 | Carnet par statut d'expédition | Distribution revente | 4 statuts affichés (Confirmé 30, Approuvé 25, Prod dispo 24, Bloqué 20) et « Autres statuts (regroupés) ». La pastille donne la **part du carnet** ; les statuts bloquants sont en rouge |
+| 3 | Magasin usine × famille de produit | Distribution revente | Matrice : 3 magasins principaux + « Autres », 4 familles + « Autres familles », Total, Échu, % échu. Dégradé de bleu selon le poids, pastille % échu |
+| 4 | Carnet par catégorie | Distribution revente | 6 catégories + « Autres catégories » |
+| 5 | Magasin usine × famille de produit | Classique | Même matrice que le visuel 3 |
+| 6 | Carnet par catégorie | Moderne | idem 4 |
+| 7 | Carnet par catégorie | BtoB | idem 4 |
 
-Chaque ventilation montre le **carnet échu** et le **non échu** empilés, avec le total en étiquette. Les tableaux matriciels (magasin/famille) ajoutent le % échu en **mise en forme conditionnelle** (vert / orange / rouge selon des seuils paramétrables) et des barres de données.
+Le nombre de magasins, de familles et de catégories détaillés est un paramètre. Les éléments « principaux » sont classés par montant sur la dernière extraction.
 
-## 4. Disposition de la page principale (de haut en bas)
-
-Format : **1600 × 1720 px** (taille de page personnalisée), prévu pour l'export PDF et la capture d'écran.
-
-1. **En-tête** : logo et nom de la société 1 à gauche ; au centre, le titre de la page et la ligne « Pôle · Direction · Plateforme » ; logo et nom de la société 2 à droite ; badge « Carnet au JJ/MM/AAAA ».
-2. **Vue pôle** : 6 cartes (carnet total, livrable M, livrable 3 j, échu, % échu, retard moyen pondéré), avec la variation par rapport à l'extraction précédente et une flèche colorée.
-3. **Par périmètre** : 5 tuiles (DAS1, DAS2, RESEAU1, RESEAU2, RESEAU3), chacune avec ses 4 montants et son % échu coloré.
-4. **Tendances** : échéancier, évolution et vieillissement de l'échu.
-5. **Bloc DAS1** : magasin/famille (matrice), catégorie, zone, statut d'expédition.
-6. **Bloc DAS2 et Revente** : réseau (DAS2), société (revente).
-7. **Bloc Réseaux** : type de client (R1), magasin/famille (R1), catégorie (R2), catégorie (R3).
-8. **Pied de page** : source, date d'extraction et rappel « carnet hors lignes facturées ».
-
-La maquette se trouve dans `docs/maquette_page.png`.
+## 4. Disposition (page 1600 × 2240 px)
+1. **Bandeau** marine `#13233B` : logo et nom de la société SM (gauche) · titre et « Pôle PMC · Direction · Plateforme » (centre) · date de mise à jour, société RB et logo (droite).
+2. **6 colonnes de cartes**. L'en-tête est vert pour le pôle et bleu pour les autres colonnes ; la ligne des échus est sur fond jaune.
+3. **Bandeau d'indicateurs** : 6 cartes avec un fond conditionnel.
+4. **Visuels de détail**, dans l'ordre et à la place de la maquette.
+5. **Pied de page** : rappel des seuils et de la règle de calcul.
 
 ## 5. Filtres
-
-- La page est conçue pour l'**export statique**, donc elle ne contient **pas de segment visible** qui encombrerait l'impression.
-- Les filtres disponibles dans le volet Filtres sont la date d'extraction (par défaut la dernière), la société et le commercial.
-- Chaque visuel de détail porte un **filtre de périmètre fixe** au niveau du visuel.
+La page ne contient pas de segment visible, pour garder un export propre. Le volet Filtres propose la date d'extraction (par défaut, la dernière), la société et le commercial. Chaque visuel a un filtre de périmètre fixe.
 
 ## 6. Règles de gestion
+- Une ligne = une ligne de commande non facturée. Les montants sont HT, en €, et affichés en millions.
+- **Échu** : date de livraison d'origine < date d'extraction. Une ligne sans date d'origine compte uniquement dans le carnet total.
+- **Bloqué** : code statut = `Code_Statut_Bloque` (20).
+- Les libellés, l'ordre, la couleur et l'affichage (ou le regroupement en « Autres ») des statuts se règlent dans la feuille `Statuts`.
+- Les noms de colonnes de l'export se saisissent dans `Parametres_Colonnes`. Le modèle renomme les colonnes et bloque l'actualisation en nommant toute colonne obligatoire manquante.
 
-- Une ligne = une ligne de commande non facturée. Les montants sont HT, en euros.
-- Est **échue** une ligne dont `Date_Livraison_Prevue < Date_Extraction`.
-- Les lignes **sans date de livraison prévue** vont dans la tranche « Sans date ». Elles comptent dans le carnet total, mais pas dans le livrable ni dans l'échu.
-- Le paramètre `Jours_Livrable_Court` (3 par défaut) fixe l'horizon du « livrable court terme ».
-- Seuils de couleur du % échu : vert si ≤ `Seuil_Echu_Vert` (5 %), orange si ≤ `Seuil_Echu_Orange` (15 %), rouge au-delà.
-- Si le fichier contient plusieurs extractions, tous les indicateurs portent sur la **dernière** extraction (ou sur celle choisie dans le filtre), sauf la courbe d'évolution.
-- Les **noms de colonnes** du fichier source sont saisis dans la feuille `Parametres_Colonnes` du classeur de paramètres. Le modèle renomme automatiquement les colonnes et signale celles qui manquent.
-
-## 7. Fréquence de mise à jour
-
-⚠️ Hypothèse : **quotidienne ou hebdomadaire**, à partir d'un export Excel ou CSV de l'ERP déposé à un emplacement fixe, puis un clic sur « Actualiser ».
+## 7. Mise à jour
+Hypothèse : extraction **hebdomadaire**. Chaque export est **empilé** sous les précédents, avec une colonne de date d'extraction, pour alimenter la comparaison vs M-1 et les courbes de tendance.
 
 ## 8. Points à clarifier
-
-1. **Livrable 3 jours** : faut-il inclure l'échu (hypothèse retenue, cohérente avec « livrable M = échu + M ») ? Faut-il compter en jours calendaires (retenu) ou en jours ouvrés ?
-2. **« Par société (revente) »** : l'hypothèse retenue est un filtre sur les lignes dont `Type_Flux` vaut « Revente », tous périmètres confondus. Faut-il plutôt limiter ce visuel à un périmètre ?
-3. **Réseau (DAS2)** : `Reseau` est-elle bien une colonne distincte des périmètres RESEAU1/2/3 (par exemple un sous-canal de vente) ?
-4. **Statuts d'expédition** : quel libellé exact correspond à « bloqué » ?
-5. **Historique** : pouvez-vous conserver les extractions successives (un fichier par jour ou par semaine) pour alimenter la courbe d'évolution ?
-6. **Logos** : sous quelle forme seront-ils fournis (lien web ou image à convertir) ?
-7. **Montant** : HT, devise unique en euros ?
+1. **Âge moyen du carnet** : faut-il le calculer depuis la date de commande (choix retenu), pondéré par le montant ou en simple moyenne ?
+2. **Part livrable** : la maquette donne 21,6 % = 10,4 / 48,2, soit le livrable 3 jours. Est-ce bien la règle voulue ?
+3. **« Revente »** dans les titres : correspond-il bien au DAS « Distribution revente » ?
+4. **Livrable 3 jours** : jours calendaires (retenu) ou jours ouvrés ?
+5. **Retard moyen des échus** : pondéré par le montant (retenu) ou moyenne simple par ligne ?
+6. **Zone libre** à droite des visuels 1 et 2 sur la maquette : faut-il la laisser vide ou y placer un visuel, par exemple l'évolution du carnet et des échus ?
