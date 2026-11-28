@@ -1,0 +1,52 @@
+{
+  "name": "Carnet de commandes",
+  "dataColors": ["#1F3A5F", "#2563EB", "#0F766E", "#7C3AED", "#B45309", "#64748B", "#0EA5E9", "#DB2777"],
+  "good": "#15803D",
+  "neutral": "#D97706",
+  "bad": "#B91C1C",
+  "maximum": "#1F3A5F",
+  "center": "#93C5FD",
+  "minimum": "#EFF6FF",
+  "background": "#FFFFFF",
+  "foreground": "#1E293B",
+  "tableAccent": "#1F3A5F",
+  "textClasses": {
+    "title": { "fontFace": "Segoe UI Semibold", "fontSize": 11, "color": "#1F3A5F" },
+    "header": { "fontFace": "Segoe UI Semibold", "fontSize": 10, "color": "#1E293B" },
+    "label": { "fontFace": "Segoe UI", "fontSize": 9, "color": "#334155" },
+    "callout": { "fontFace": "Segoe UI Semibold", "fontSize": 22, "color": "#1F3A5F" }
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "title": [{ "show": true, "fontColor": { "solid": { "color": "#1F3A5F" } }, "fontSize": 11, "bold": true }],
+        "background": [{ "show": true, "color": { "solid": { "color": "#FFFFFF" } }, "transparency": 0 }],
+        "border": [{ "show": true, "color": { "solid": { "color": "#E2E8F0" } }, "radius": 8 }],
+        "dropShadow": [{ "show": false }],
+        "padding": [{ "top": 8, "bottom": 8, "left": 10, "right": 10 }]
+      }
+    },
+    "page": {
+      "*": {
+        "background": [{ "color": { "solid": { "color": "#F1F5F9" } }, "transparency": 0 }],
+        "outspace": [{ "color": { "solid": { "color": "#F1F5F9" } } }]
+      }
+    },
+    "barChart": {
+      "*": {
+        "labels": [{ "show": true, "fontSize": 8, "labelDisplayUnits": 1000 }],
+        "valueAxis": [{ "show": false }],
+        "categoryAxis": [{ "fontSize": 9, "showAxisTitle": false }],
+        "legend": [{ "show": true, "position": "Top", "fontSize": 8 }]
+      }
+    },
+    "pivotTable": {
+      "*": {
+        "grid": [{ "rowPadding": 2, "gridHorizontal": true, "gridHorizontalColor": { "solid": { "color": "#E2E8F0" } } }],
+        "columnHeaders": [{ "fontColor": { "solid": { "color": "#FFFFFF" } }, "backColor": { "solid": { "color": "#1F3A5F" } }, "fontSize": 9 }],
+        "values": [{ "fontSize": 9 }],
+        "total": [{ "fontColor": { "solid": { "color": "#1F3A5F" } }, "backColor": { "solid": { "color": "#E0E7FF" } } }]
+      }
+    }
+  }
+}
