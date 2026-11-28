@@ -453,7 +453,7 @@ def page_carnet() -> Page:
                (pct, "Couleur % échu (col)", "Fond % échu (col)")],
               {"Carnet.Statut_Affiche": 240}, spark)
     p.zone("renvoi_produit", 24, yd + 344, 1552, 34, fond="#EEF3FA", bordure=False, rayon=8,
-           texte_zone="Détail par produit (catégorie, famille, sous-famille, marque, univers) : page « Carnet par produit »",
+           texte_zone="Détail produit : pages « Produit · PMC · Revente · Retail », « Produit · Classique », « Produit · Moderne », « Produit · BtoB »",
            style={"fontFamily": "Segoe UI Semibold", "fontSize": "10pt", "color": MARINE})
     p.carte("pied_de_page", 24, yd + 390, 1552, 30, "Pied de page", 8, GRIS, "Segoe UI")
     p.hauteur = int(yd + 430)
@@ -474,17 +474,25 @@ def filtre_entier(table: str, colonne: str, valeur: int) -> dict:
     }]}
 
 
-def page_produits() -> Page:
-    """Un tableau par périmètre (feuille Lignes_Produit) : produit (catégorie › famille › sous-famille), CA, part, qté, qté échue."""
+PAGES_PRODUIT = [  # (nom technique, nom affiché, périmètres = Ordre dans Colonnes_Cartes, matrice par zone)
+    ("ProduitPMC", "Produit · PMC · Revente · Retail", [1, 2, 3], False),
+    ("ProduitClassique", "Produit · Classique", [4], True),
+    ("ProduitModerne", "Produit · Moderne", [5], False),
+    ("ProduitBtoB", "Produit · BtoB", [6], False),
+]
+
+
+def page_perimetres(nom: str, affichage: str, ordres: list[int], zones: bool) -> Page:
+    """Pour chaque périmètre : bandeau titre + 5 chiffres clés + tableau des lignes produit (feuille Lignes_Produit)."""
     from generer_classeur import LIGNES_PRODUIT
-    p = Page("CarnetProduit", "Carnet par produit", 1600, 100)
+    n_lignes = {i + 1: len(l) for i, (_, l) in enumerate(LIGNES_PRODUIT)}
+    p = Page(nom, affichage, 1600, 100)
     p.zone("bandeau_fond", 0, 0, 1600, 70, fond=MARINE, bordure=False, rayon=0)
     p.carte("titre_page", 24, 4, 760, 40, "Titre page", 18, "#FFFFFF", "Segoe UI Bold")
     p.zone("sous_titre", 24, 42, 1100, 24, fond=None, bordure=False,
-           texte_zone="Carnet par produit et par périmètre · CA carnet (échus + M + M+1) en M€ · quantités en unités · lignes produit : feuille Lignes_Produit",
+           texte_zone=f"{affichage} · CA carnet (échus + M + M+1) en M€ · quantités · lignes produit : feuille Lignes_Produit",
            style={"fontFamily": "Segoe UI", "fontSize": "9pt", "color": GRIS_CLAIR})
     p.carte("mise_a_jour", 1300, 20, 276, 30, "Libellé mise à jour", 10, "#FFFFFF", "Segoe UI Semibold")
-    n_lignes = [len(l) for _, l in LIGNES_PRODUIT] + [0] * 6
     lib = "Mesures."
     colonnes = [(col("Lignes_Produit", "Libelle_Affiche"), "Produit"),
                 (mesure("CA carnet M (ligne)"), "CA carnet (M€)"), (mesure("Part du CA (ligne)"), "Part du CA"),
@@ -494,30 +502,36 @@ def page_produits() -> Page:
     mef += [(lib + m, None, "Fond ligne produit") for m in ("CA carnet M (ligne)", "Part du CA (ligne)", "Qté carnet (ligne)")]
     mef += [(lib + "Qté échue (ligne)", ORANGE, "Fond ligne produit"),
             (lib + "% qté échue (ligne)", "Couleur % qté échue (ligne)", "Fond % qté échue (ligne)")]
-    largeurs = {"Lignes_Produit.Libelle_Affiche": 270, lib + "CA carnet M (ligne)": 105, lib + "Part du CA (ligne)": 85,
-                lib + "Qté carnet (ligne)": 95, lib + "Qté échue (ligne)": 90, lib + "% qté échue (ligne)": 95}
+    largeurs = {"Lignes_Produit.Libelle_Affiche": 520, lib + "CA carnet M (ligne)": 190, lib + "Part du CA (ligne)": 170,
+                lib + "Qté carnet (ligne)": 190, lib + "Qté échue (ligne)": 190, lib + "% qté échue (ligne)": 190}
+    kpis = [("CA carnet", "Carnet total M (col)", MARINE, None), ("Qté carnet", "Volume (col)", MARINE, None),
+            ("Qté échue", "Qté échue (col)", ORANGE, None), ("% CA échu", "% échu (col)", "Couleur % échu (col)", "Fond % échu (col)"),
+            ("Commandes", "Nb commandes (col)", BLEU, None)]
     y = 86
-    for rang in range(3):
-        h = 70 + 26 * max(n_lignes[2 * rang], n_lignes[2 * rang + 1], 4)
-        for c in range(2):
-            k = 2 * rang + c + 1
-            x = 24 + c * 782
-            f = filtre_entier("Lignes_Produit", "Ordre_Perimetre", k)
-            p.carte(f"perimetre_{k}_titre", x, y, 770, 38, "Titre périmètre produit", 13, "#FFFFFF", "Segoe UI Bold",
-                    filtre=f, fond=BLEU if k > 1 else TEAL, rayon=8)
-            p.tableau(f"perimetre_{k}_tableau", x, y + 44, 770, h, colonnes,
-                      (col("Lignes_Produit", "Libelle_Affiche"), "Ascending"), None, None, f, mef, largeurs)
-        y += 44 + h + 22
-    # matrice dédiée : produits de CLASSIQUE ventilés par zone (seules les zones du réseau Classique ont des valeurs)
-    n_cla = n_lignes[3]
-    p.zone("classique_zones_titre", 24, y, 1552, 38, fond=BLEU, bordure=False, rayon=8,
-           texte_zone="Classique · carnet par produit et par zone (CA M€ · qté · qté échue)",
-           style={"fontFamily": "Segoe UI Bold", "fontSize": "13pt", "color": "#FFFFFF"})
-    hz = 110 + 26 * max(n_cla, 4)
-    p.matrice_zones("classique_zones", 24, y + 44, 1552, hz, filtre_entier("Lignes_Produit", "Ordre_Perimetre", 4))
-    y += 44 + hz + 22
+    for k in ordres:
+        fseg = filtre_segment(k)
+        fprod = filtre_entier("Lignes_Produit", "Ordre_Perimetre", k)
+        p.carte(f"p{k}_titre", 24, y, 1552, 40, "Libellé colonne", 14, "#FFFFFF", "Segoe UI Bold", filtre=fseg,
+                fond="Couleur en-tête colonne", rayon=8)
+        y += 48
+        for i, (titre, m, coul, fond) in enumerate(kpis):
+            p.carte(f"p{k}_kpi{i + 1}", 24 + i * 313, y, 300, 78, m, 20, coul, "Segoe UI Bold", filtre=fseg,
+                    titre=titre, fond=fond or "#FFFFFF", bordure=True)
+        y += 90
+        h = 64 + 27 * max(n_lignes.get(k, 6), 4)
+        p.tableau(f"p{k}_tableau", 24, y, 1552, h, colonnes, (col("Lignes_Produit", "Libelle_Affiche"), "Ascending"),
+                  None, None, fprod, mef, largeurs)
+        y += h + 14
+        if zones:
+            p.zone(f"p{k}_zones_titre", 24, y, 1552, 34, fond="#EEF3FA", bordure=False, rayon=8,
+                   texte_zone="Détail par zone (CA M€ · qté · qté échue)",
+                   style={"fontFamily": "Segoe UI Bold", "fontSize": "11pt", "color": MARINE})
+            hz = 110 + 26 * max(n_lignes.get(k, 6), 4)
+            p.matrice_zones(f"p{k}_zones", 24, y + 40, 1552, hz, fprod)
+            y += 40 + hz + 14
+        y += 10
     p.zone("legende", 24, y, 1552, 26, fond=None, bordure=False,
-           texte_zone="Lignes en gras sur fond bleu clair = catégorie · › = famille · · = sous-famille · pastille % qté échue : vert < 12,5 % · orange < 13,5 % · rouge au-delà",
+           texte_zone="Fond bleu clair = catégorie · › famille · · sous-famille · pastille % : vert < 12,5 % · orange < 13,5 % · rouge au-delà",
            style={"fontFamily": "Segoe UI", "fontSize": "8pt", "color": GRIS})
     p.carte("pied_de_page", 24, y + 28, 1552, 30, "Pied de page", 8, GRIS, "Segoe UI")
     p.hauteur = y + 70
@@ -764,7 +778,8 @@ def main() -> None:
                                           "settings": {"enableAutoRecovery": True}})
     (PROJET / ".gitignore").write_text("**/.pbi/localSettings.json\n**/.pbi/cache.abf\n", encoding="utf-8")
     ecrire_modele(PROJET / f"{NOM}.SemanticModel")
-    pages = [page_carnet(), page_produits(), page_analyse(), page_parametres(), page_controle()]
+    pages = ([page_carnet()] + [page_perimetres(*pp) for pp in PAGES_PRODUIT]
+             + [page_analyse(), page_parametres(), page_controle()])
     fichiers = ecrire_rapport(PROJET / f"{NOM}.Report", pages)
     print(f"{PROJET.relative_to(RACINE)} : {sum(len(p.visuels) for p in pages)} visuels sur {len(pages)} pages")
 

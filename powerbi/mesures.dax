@@ -601,5 +601,32 @@ DEFINE
 		        "Réseau", CALCULATE ( [Couleur part ventilation], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
 		        [Couleur part ventilation]
 		    )
+    MEASURE Mesures[Volume (col)] =
+		VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+		VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+		RETURN
+		    SWITCH ( _niv,
+		        "DAS", CALCULATE ( [Volume], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+		        "Réseau", CALCULATE ( [Volume], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+		        [Volume]
+		    )
+    MEASURE Mesures[Qté échue (col)] =
+		VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+		VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+		RETURN
+		    SWITCH ( _niv,
+		        "DAS", CALCULATE ( [Qté échue], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+		        "Réseau", CALCULATE ( [Qté échue], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+		        [Qté échue]
+		    )
+    MEASURE Mesures[Nb commandes (col)] =
+		VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+		VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+		RETURN
+		    SWITCH ( _niv,
+		        "DAS", CALCULATE ( [Nb commandes], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+		        "Réseau", CALCULATE ( [Nb commandes], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+		        [Nb commandes]
+		    )
 EVALUATE
     { 1 }

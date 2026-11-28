@@ -702,7 +702,8 @@ FORMATS = {m[0]: m[2] for m in MESURES}
 FORMATS_DYN = {m[0]: m[5] for m in MESURES if len(m) > 5}
 A_ENVELOPPER = (CARTES + CARTES_TXT + [f"{b} M" for b in M_BASES[:4]]
                 + ["% du carnet (statut)", "Valeur matrice", "Fond matrice", "Couleur police matrice",
-                   "Part CA ventilation", "Fond part ventilation", "Couleur part ventilation"])
+                   "Part CA ventilation", "Fond part ventilation", "Couleur part ventilation",
+                   "Volume", "Qté échue", "Nb commandes"])
 MESURES += [(f"{m} (col)", par_colonne(m), FORMATS.get(m), "7. Cartes par colonne", None, FORMATS_DYN.get(m)) for m in A_ENVELOPPER]
 
 

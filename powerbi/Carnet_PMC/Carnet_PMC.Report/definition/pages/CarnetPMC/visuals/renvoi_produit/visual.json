@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Détail par produit (catégorie, famille, sous-famille, marque, univers) : page « Carnet par produit »",
+                    "value": "Détail produit : pages « Produit · PMC · Revente · Retail », « Produit · Classique », « Produit · Moderne », « Produit · BtoB »",
                     "textStyle": {
                       "fontFamily": "Segoe UI Semibold",
                       "fontSize": "10pt",

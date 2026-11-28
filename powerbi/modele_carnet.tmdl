@@ -1975,6 +1975,42 @@ createOrReplace
 				    )
 			displayFolder: 7. Cartes par colonne
 
+		measure 'Volume (col)' =
+				VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+				VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+				RETURN
+				    SWITCH ( _niv,
+				        "DAS", CALCULATE ( [Volume], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+				        "Réseau", CALCULATE ( [Volume], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+				        [Volume]
+				    )
+			formatString: #,0
+			displayFolder: 7. Cartes par colonne
+
+		measure 'Qté échue (col)' =
+				VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+				VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+				RETURN
+				    SWITCH ( _niv,
+				        "DAS", CALCULATE ( [Qté échue], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+				        "Réseau", CALCULATE ( [Qté échue], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+				        [Qté échue]
+				    )
+			formatString: #,0
+			displayFolder: 7. Cartes par colonne
+
+		measure 'Nb commandes (col)' =
+				VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+				VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+				RETURN
+				    SWITCH ( _niv,
+				        "DAS", CALCULATE ( [Nb commandes], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+				        "Réseau", CALCULATE ( [Nb commandes], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+				        [Nb commandes]
+				    )
+			formatString: #,0
+			displayFolder: 7. Cartes par colonne
+
 		column Colonne
 			dataType: string
 			isHidden

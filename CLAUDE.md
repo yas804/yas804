@@ -24,5 +24,5 @@
 ## État d'avancement
 - [x] v2 sur la maquette, PBIP ouvert et actualisé par l'utilisateur (données de démo)
 - [x] v3 : colonnes réelles, référentiel PMC CA 2026, Réseau → DAS, nouvelles règles de dates, page Contrôle enrichie
-- [x] Page « Carnet par produit » : un tableau par périmètre, piloté par la feuille `Lignes_Produit` (périmètre, libellé, colonne du référentiel, valeur). Colonnes : CA (M€), part, qté, qté échue, % qté échue. Hiérarchie catégorie › famille › sous-famille par retrait. Table `Lignes_Produit` sans relation ; mesures « (périmètre) » puis « (ligne) » via TREATAS. Libellés rendus uniques (tri) par des caractères invisibles U+200B.
+- [x] Pages produit (4) : PMC·Revente·Retail, Classique (+ matrice zones), Moderne, BtoB — chiffres clés + tableau Lignes_Produit. Page « Analyse des ventilations ». Ancienne page « Carnet par produit » remplacée. Détail : un tableau par périmètre, piloté par la feuille `Lignes_Produit` (périmètre, libellé, colonne du référentiel, valeur). Colonnes : CA (M€), part, qté, qté échue, % qté échue. Hiérarchie catégorie › famille › sous-famille par retrait. Table `Lignes_Produit` sans relation ; mesures « (périmètre) » puis « (ligne) » via TREATAS. Libellés rendus uniques (tri) par des caractères invisibles U+200B.
 - [ ] Test avec l'export réel et le vrai référentiel
