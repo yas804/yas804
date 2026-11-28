@@ -650,6 +650,25 @@ table Mesures
 			IF ( [Nb lignes export (ligne)] > 0, "#15803D", "#B91C1C" )
 		displayFolder: 6. Contrôle
 
+	measure 'Part CA ventilation' =
+			DIVIDE (
+			    [Carnet total],
+			    CALCULATE ( [Carnet total], REMOVEFILTERS ( Carnet[Categorie], Carnet[Famille_Produit], Carnet[Sous_Famille],
+			        Carnet[Categorie_Groupe], Carnet[Famille_Groupe], Carnet[Sous_Famille_Groupe] ) )
+			)
+		formatString: 0.0 %
+		displayFolder: 9. Analyse des ventilations
+
+	measure 'Fond part ventilation' =
+			VAR _p = [Part CA ventilation]
+			RETURN
+			    SWITCH ( TRUE (), ISBLANK ( _p ), "#FFFFFF", _p >= 0.10, "#0F766E", _p >= 0.05, "#5EC4B6", _p >= 0.02, "#BFE8E2", "#F3FAF9" )
+		displayFolder: 9. Analyse des ventilations
+
+	measure 'Couleur part ventilation' =
+			IF ( [Part CA ventilation] >= 0.10, "#FFFFFF", "#13233B" )
+		displayFolder: 9. Analyse des ventilations
+
 	measure 'Carnet total (col)' =
 			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
 			VAR _val = SELECTEDVALUE ( Segments[Valeur] )
@@ -867,6 +886,40 @@ table Mesures
 			        "DAS", CALCULATE ( [Couleur police matrice], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
 			        "Réseau", CALCULATE ( [Couleur police matrice], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
 			        [Couleur police matrice]
+			    )
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Part CA ventilation (col)' =
+			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+			VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [Part CA ventilation], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [Part CA ventilation], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+			        [Part CA ventilation]
+			    )
+		formatString: 0.0 %
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Fond part ventilation (col)' =
+			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+			VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [Fond part ventilation], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [Fond part ventilation], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+			        [Fond part ventilation]
+			    )
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Couleur part ventilation (col)' =
+			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+			VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [Couleur part ventilation], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [Couleur part ventilation], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+			        [Couleur part ventilation]
 			    )
 		displayFolder: 7. Cartes par colonne
 

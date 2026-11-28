@@ -3,6 +3,7 @@
   "pageOrder": [
     "CarnetPMC",
     "CarnetProduit",
+    "AnalyseVentilations",
     "Parametres",
     "Controle"
   ],

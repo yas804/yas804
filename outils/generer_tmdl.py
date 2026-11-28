@@ -681,10 +681,28 @@ MESURES += [
     ("Couleur correspondance (ligne)", f'IF ( [Nb lignes export (ligne)] > 0, "{VERT}", "{ROUGE}" )', None, "6. Contrôle"),
 ]
 
+# ---------------------------------------------------------------- 9. Analyse des ventilations (part du CA par périmètre)
+MESURES += [
+    ("Part CA ventilation", """
+        DIVIDE (
+            [Carnet total],
+            CALCULATE ( [Carnet total], REMOVEFILTERS ( Carnet[Categorie], Carnet[Famille_Produit], Carnet[Sous_Famille],
+                Carnet[Categorie_Groupe], Carnet[Famille_Groupe], Carnet[Sous_Famille_Groupe] ) )
+        )
+     """, F_PCT, "9. Analyse des ventilations"),
+    ("Fond part ventilation", """
+        VAR _p = [Part CA ventilation]
+        RETURN
+            SWITCH ( TRUE (), ISBLANK ( _p ), "#FFFFFF", _p >= 0.10, "#0F766E", _p >= 0.05, "#5EC4B6", _p >= 0.02, "#BFE8E2", "#F3FAF9" )
+     """, None, "9. Analyse des ventilations"),
+    ("Couleur part ventilation", 'IF ( [Part CA ventilation] >= 0.10, "#FFFFFF", "#13233B" )', None, "9. Analyse des ventilations"),
+]
+
 FORMATS = {m[0]: m[2] for m in MESURES}
 FORMATS_DYN = {m[0]: m[5] for m in MESURES if len(m) > 5}
 A_ENVELOPPER = (CARTES + CARTES_TXT + [f"{b} M" for b in M_BASES[:4]]
-                + ["% du carnet (statut)", "Valeur matrice", "Fond matrice", "Couleur police matrice"])
+                + ["% du carnet (statut)", "Valeur matrice", "Fond matrice", "Couleur police matrice",
+                   "Part CA ventilation", "Fond part ventilation", "Couleur part ventilation"])
 MESURES += [(f"{m} (col)", par_colonne(m), FORMATS.get(m), "7. Cartes par colonne", None, FORMATS_DYN.get(m)) for m in A_ENVELOPPER]
 
 

@@ -333,6 +333,35 @@ class Page:
         }
         return self.ajouter(nom, x, y, l, h, visual, filtre)
 
+    def matrice_analyse(self, nom, x, y, l, h, colonne, libelle, titre):
+        """Lignes = valeur produit, colonnes = les 6 périmètres (Segments), valeur = part du CA du périmètre."""
+        lignes = col("Carnet", colonne)
+        per = col("Segments", "Libelle")
+        valeur = mesure("Part CA ventilation (col)")
+        visual = {
+            "visualType": "pivotTable",
+            "query": {
+                "queryState": {"Rows": {"projections": [projection(lignes, libelle, actif=True)]},
+                               "Columns": {"projections": [projection(per, "Périmètre", actif=True)]},
+                               "Values": {"projections": [projection(valeur, "Part du CA")]}},
+                "sortDefinition": {"sort": [{"field": lignes, "direction": "Ascending"}], "isDefaultSort": True},
+            },
+            "objects": {
+                "subTotals": [{"properties": {"rowSubtotals": lit(False), "columnSubtotals": lit(False)}}],
+                "columnHeaders": [{"properties": {"fontColor": couleur("#FFFFFF"), "backColor": couleur(MARINE), "fontSize": lit(9.0), "bold": lit(True), "wordWrap": lit(True)}}],
+                "rowHeaders": [{"properties": {"fontSize": lit(9.0)}}],
+                "values": [{"properties": {"fontSize": lit(9.0)}},
+                           {"properties": {"backColor": couleur("Fond part ventilation (col)"), "fontColor": couleur("Couleur part ventilation (col)")},
+                            "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}], "metadata": qref(valeur)}}],
+                "grid": [{"properties": {"rowPadding": lit(3.0), "gridHorizontal": lit(True), "gridHorizontalColor": couleur(BORD),
+                                         "gridVertical": lit(True), "gridVerticalColor": couleur("#FFFFFF")}}],
+                "columnWidth": [{"properties": {"value": lit(260.0)}, "selector": {"metadata": f"Carnet.{colonne}"}}],
+            },
+            "visualContainerObjects": conteneur(titre=titre, fond="#FFFFFF", sous_titre="Part du CA carnet de chaque valeur dans le périmètre (colonne = 100 %)", marge=10),
+            "drillFilterOtherVisuals": True,
+        }
+        return self.ajouter(nom, x, y, l, h, visual)
+
     def json(self) -> dict:
         return {
             "$schema": S_PAGE, "name": self.nom, "displayName": self.affichage, "displayOption": "FitToWidth",
@@ -492,6 +521,31 @@ def page_produits() -> Page:
            style={"fontFamily": "Segoe UI", "fontSize": "8pt", "color": GRIS})
     p.carte("pied_de_page", 24, y + 28, 1552, 30, "Pied de page", 8, GRIS, "Segoe UI")
     p.hauteur = y + 70
+    return p
+
+
+# ====================================================================== page « Analyse des ventilations »
+def page_analyse() -> Page:
+    p = Page("AnalyseVentilations", "Analyse des ventilations", 1600, 100)
+    p.zone("bandeau_fond", 0, 0, 1600, 70, fond=MARINE, bordure=False, rayon=0)
+    p.zone("titre", 24, 8, 1100, 34, fond=None, bordure=False, texte_zone="Analyse des ventilations produit par périmètre",
+           style={"fontFamily": "Segoe UI Bold", "fontSize": "18pt", "color": "#FFFFFF"})
+    p.zone("sous_titre", 24, 42, 1300, 24, fond=None, bordure=False,
+           texte_zone="Repérez les valeurs qui pèsent dans chaque périmètre, puis reportez-les dans la feuille Lignes_Produit (colonne Libelle = nom affiché, Valeur = valeur d'origine).",
+           style={"fontFamily": "Segoe UI", "fontSize": "9pt", "color": GRIS_CLAIR})
+    p.carte("mise_a_jour", 1330, 20, 246, 30, "Libellé mise à jour", 10, "#FFFFFF", "Segoe UI Semibold")
+    p.zone("legende", 24, 80, 1552, 30, fond="#FFFFFF", bordure=True, rayon=8,
+           texte_zone="Couleur : vert foncé ≥ 10 % du CA du périmètre · vert moyen ≥ 5 % · vert clair ≥ 2 % · pâle < 2 % (à ne pas afficher en général)",
+           style={"fontFamily": "Segoe UI Semibold", "fontSize": "9pt", "color": MARINE})
+    y = 122
+    for cle, colonne, libelle, titre, h in [
+        ("categorie", "Categorie", "Catégorie", "Part du CA par catégorie (colonne Categorie)", 460),
+        ("famille", "Famille_Produit", "Famille", "Part du CA par famille (colonne FAMILLE_EXT)", 720),
+        ("sous_famille", "Sous_Famille", "Sous-famille", "Part du CA par sous-famille (colonne SS_FAMILLE_EXT)", 900),
+    ]:
+        p.matrice_analyse(f"analyse_{cle}", 24, y, 1552, h, colonne, libelle, titre)
+        y += h + 16
+    p.hauteur = y + 10
     return p
 
 
@@ -710,7 +764,7 @@ def main() -> None:
                                           "settings": {"enableAutoRecovery": True}})
     (PROJET / ".gitignore").write_text("**/.pbi/localSettings.json\n**/.pbi/cache.abf\n", encoding="utf-8")
     ecrire_modele(PROJET / f"{NOM}.SemanticModel")
-    pages = [page_carnet(), page_produits(), page_parametres(), page_controle()]
+    pages = [page_carnet(), page_produits(), page_analyse(), page_parametres(), page_controle()]
     fichiers = ecrire_rapport(PROJET / f"{NOM}.Report", pages)
     print(f"{PROJET.relative_to(RACINE)} : {sum(len(p.visuels) for p in pages)} visuels sur {len(pages)} pages")
 
