@@ -3,7 +3,7 @@
   "name": "bandeau_sous_titre",
   "position": {
     "x": 460.0,
-    "y": 50.0,
+    "y": 54.0,
     "z": 500,
     "height": 28.0,
     "width": 640.0,
@@ -58,7 +58,7 @@
             "fontFamily": {
               "expr": {
                 "Literal": {
-                  "Value": "'Segoe UI'"
+                  "Value": "'''Segoe UI'', wf_segoe-ui_normal, helvetica, arial, sans-serif'"
                 }
               }
             }

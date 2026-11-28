@@ -3,9 +3,9 @@
   "name": "titre_page",
   "position": {
     "x": 460.0,
-    "y": 6.0,
+    "y": 2.0,
     "z": 400,
-    "height": 46.0,
+    "height": 52.0,
     "width": 640.0,
     "tabOrder": 400
   },
@@ -51,14 +51,14 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "22D"
+                  "Value": "20D"
                 }
               }
             },
             "fontFamily": {
               "expr": {
                 "Literal": {
-                  "Value": "'Segoe UI Bold'"
+                  "Value": "'''Segoe UI Bold'', wf_segoe-ui_bold, helvetica, arial, sans-serif'"
                 }
               }
             }

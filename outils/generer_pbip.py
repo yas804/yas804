@@ -44,6 +44,14 @@ TEXTE, GRIS, GRIS_CLAIR, BORD, FOND_PAGE = "#1E293B", "#64748B", "#CBD5E1", "#E2
 JAUNE, VERT_F = "#FEF3C7", "#DCFCE7"
 
 
+# Noms de polices au format attendu par Power BI (pile CSS) : un nom simple donne une police à empattements
+POLICES = {
+    "Segoe UI": "'Segoe UI', wf_segoe-ui_normal, helvetica, arial, sans-serif",
+    "Segoe UI Semibold": "'Segoe UI Semibold', wf_segoe-ui_semibold, helvetica, arial, sans-serif",
+    "Segoe UI Bold": "'Segoe UI Bold', wf_segoe-ui_bold, helvetica, arial, sans-serif",
+}
+
+
 # ====================================================================== briques JSON
 def lit(v):
     """Littéral PBIR : bool -> true/false, int -> 12L, float -> 12D, str -> 'texte'."""
@@ -190,7 +198,7 @@ class Page:
             "visualType": "card",
             "query": {"queryState": {"Values": {"projections": [projection(mesure(m))]}}},
             "objects": {
-                "labels": [{"properties": {"color": couleur(couleur_valeur), "fontSize": lit(float(taille)), "fontFamily": lit(police)}}],
+                "labels": [{"properties": {"color": couleur(couleur_valeur), "fontSize": lit(float(taille)), "fontFamily": lit(POLICES.get(police, police))}}],
                 "categoryLabels": [{"properties": {"show": lit(False)}}],
             },
             "visualContainerObjects": conteneur(titre=titre, fond=fond, bordure=bordure, rayon=rayon, couleur_titre=couleur_titre,
@@ -313,8 +321,8 @@ def page_carnet() -> Page:
     p.image("logo_societe_1", 24, 16, 120, 56, "Logo société 1")
     p.carte("societe_1_code", 152, 18, 210, 26, "Libellé société 1", 11, "#FFFFFF", "Segoe UI Bold")
     p.carte("societe_1_nom", 152, 44, 210, 24, "Nom société 1", 9, GRIS_CLAIR, "Segoe UI")
-    p.carte("titre_page", 460, 6, 640, 46, "Titre page", 22, "#FFFFFF", "Segoe UI Bold")
-    p.carte("bandeau_sous_titre", 460, 50, 640, 28, "Bandeau", 10, GRIS_CLAIR, "Segoe UI")
+    p.carte("titre_page", 460, 2, 640, 52, "Titre page", 20, "#FFFFFF", "Segoe UI Bold")
+    p.carte("bandeau_sous_titre", 460, 54, 640, 28, "Bandeau", 10, GRIS_CLAIR, "Segoe UI")
     p.carte("mise_a_jour", 1110, 28, 150, 30, "Libellé mise à jour", 9, "#FFFFFF", "Segoe UI Semibold")
     p.carte("societe_2_code", 1262, 18, 200, 26, "Libellé société 2", 11, "#FFFFFF", "Segoe UI Bold")
     p.carte("societe_2_nom", 1262, 44, 200, 24, "Nom société 2", 9, GRIS_CLAIR, "Segoe UI")
@@ -338,11 +346,11 @@ def page_carnet() -> Page:
                 fond="Couleur en-tête colonne", bordure=False, rayon=10)
         for r, (libelle, base, trait) in enumerate(lignes):
             y = y0 + h_entete + r * h_ligne
-            p.zone(f"col{k}_l{r}_libelle", x + 8, y + 4, 170, 20, fond=None, bordure=False, texte_zone=libelle, style=blanc)
+            p.zone(f"col{k}_l{r}_libelle", x + 8, y + 2, 236, 20, fond=None, bordure=False, texte_zone=libelle, style=blanc)
             p.carte(f"col{k}_l{r}_valeur", x + 4, y + 20, 120, 30, f"{base} M (col)", 17, TEXTE, "Segoe UI Bold", filtre=f)
             p.carte(f"col{k}_l{r}_tendance", x + 4, y + 47, 150, 18, f"Tendance {base} (col)", 8, f"Couleur tendance {base} (col)",
                     "Segoe UI Semibold", filtre=f)
-            p.tendance(f"col{k}_l{r}_courbe", x + 168, y + 16, 74, 34, f"{base} (col)", trait, filtre=f)
+            p.tendance(f"col{k}_l{r}_courbe", x + 168, y + 22, 74, 32, f"{base} (col)", trait, filtre=f)
         y = y0 + h_entete + 3 * h_ligne
         p.carte(f"col{k}_pct_echu", x + 118, y + 24, 56, 22, "% échu (col)", 8, "Couleur % échu (col)", "Segoe UI Bold",
                 filtre=f, fond="Fond % échu (col)", rayon=8)
