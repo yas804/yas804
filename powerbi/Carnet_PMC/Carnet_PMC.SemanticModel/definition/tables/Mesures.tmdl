@@ -139,6 +139,13 @@ table Mesures
 		formatString: #,0 €
 		displayFolder: 1. Carnet
 
+	measure Volume =
+			VAR _d = [Date extraction retenue]
+			RETURN
+			    CALCULATE ( SUM ( Carnet[Quantite] ), KEEPFILTERS ( Carnet[Date_Extraction] = _d ), Carnet[Est_Carnet] = TRUE () )
+		formatString: #,0
+		displayFolder: 1. Carnet
+
 	measure 'Carnet M+1' =
 			CALCULATE ( [Carnet total], Carnet[Est_M1] = TRUE () )
 		formatString: #,0 €

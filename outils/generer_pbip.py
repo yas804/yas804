@@ -302,6 +302,41 @@ class Page:
         }
         return self.ajouter(nom, x, y, l, h, visual, filtre)
 
+    def matrice_produit(self, nom, x, y, l, h, colonne_dim, libelle):
+        """Matrice : lignes DAS › Réseau › Zone, colonnes = dimension produit, valeurs = carnet (M€) et volume."""
+        lignes = [col("Carnet", "DAS"), col("Carnet", "Reseau"), col("Carnet", "Zone")]
+        dim = col("Carnet", colonne_dim)
+        valeurs = [projection(mesure("Carnet total M"), "CA carnet (M€)"), projection(mesure("Volume"), "Volume (qté)")]
+        visual = {
+            "visualType": "pivotTable",
+            "query": {
+                "queryState": {"Rows": {"projections": [projection(c, a, actif=True) for c, a in zip(lignes, ("DAS", "Réseau", "Zone"))]},
+                               "Columns": {"projections": [projection(dim, libelle, actif=True)]},
+                               "Values": {"projections": valeurs}},
+                "sortDefinition": {"sort": [{"field": lignes[0], "direction": "Ascending"}], "isDefaultSort": True},
+            },
+            "expansionStates": [{
+                "roles": ["Rows"],
+                "levels": [
+                    {"queryRefs": ["Carnet.DAS"], "identityKeys": [lignes[0]], "isCollapsed": False, "isPinned": True},
+                    {"queryRefs": ["Carnet.Reseau"], "identityKeys": [lignes[1]], "isCollapsed": True, "isPinned": True},
+                ],
+                "root": {"isToggled": True},
+            }],
+            "objects": {
+                "subTotals": [{"properties": {"rowSubtotals": lit(True), "columnSubtotals": lit(True)}}],
+                "columnHeaders": [{"properties": {"fontColor": couleur("#FFFFFF"), "backColor": couleur(MARINE), "fontSize": lit(8.0), "bold": lit(True), "wordWrap": lit(True)}}],
+                "rowHeaders": [{"properties": {"fontSize": lit(9.0), "showExpandCollapseButtons": lit(True)}}],
+                "values": [{"properties": {"fontSize": lit(9.0)}}],
+                "total": [{"properties": {"backColor": couleur("#EEF2F7"), "fontColor": couleur(MARINE), "bold": lit(True)}}],
+                "grid": [{"properties": {"rowPadding": lit(4.0), "gridHorizontal": lit(True), "gridHorizontalColor": couleur(BORD)}}],
+                "columnWidth": [{"properties": {"value": lit(210.0)}, "selector": {"metadata": "Carnet.DAS"}}],
+            },
+            "visualContainerObjects": conteneur(fond="#FFFFFF", marge=10),
+            "drillFilterOtherVisuals": True,
+        }
+        return self.ajouter(nom, x, y, l, h, visual)
+
     def json(self) -> dict:
         return {
             "$schema": S_PAGE, "name": self.nom, "displayName": self.affichage, "displayOption": "FitToWidth",
@@ -381,34 +416,54 @@ def page_carnet() -> Page:
                                  (mesure("Carnet échus M (col)"), "Échu M€"), (mesure("% échu (col)"), "% échu")]
     sous = "M€ · carnet et % échu"
 
-    p.tableau("detail_type_client", 24, yd, 508, 300, cols_std(col("Carnet", "Type_Client"), "Type de client"),
+    p.tableau("detail_type_client", 24, yd, 770, 330, cols_std(col("Carnet", "Type_Client"), "Type de client"),
               (mesure("Carnet total M (col)"), "Descending"), "=Titre type client", sous, filtre_segment(4), mef_pct,
-              {"Carnet.Type_Client": 150}, spark)
-    p.tableau("detail_statut", 24, yd + 314, 508, 300,
+              {"Carnet.Type_Client": 220}, spark)
+    p.tableau("detail_statut", 806, yd, 770, 330,
               [(col("Carnet", "Statut_Affiche"), "Statut d'expédition"), (mesure("Carnet total M (col)"), "Carnet M€"),
                (mesure("% du carnet (statut) (col)"), "Part du carnet"), (mesure("% échu (col)"), "% échu")],
               (col("Carnet", "Statut_Affiche"), "Ascending"), "=Titre statut",
               "M€ · statut d'expédition · part du carnet · en rouge : statuts bloquants", filtre_segment(2),
               [("Carnet.Statut_Affiche", "Couleur statut", None), ("Mesures.% du carnet (statut) (col)", MARINE, BORD),
                (pct, "Couleur % échu (col)", "Fond % échu (col)")],
-              {"Carnet.Statut_Affiche": 170}, spark)
-
-    ym = yd + 628
-    p.matrice("matrice_distribution", 24, ym, 1031, 310, "=Titre matrice", filtre_segment(2))
-    p.tableau("categorie_distribution", 1068, ym, 508, 310, cols_std(col("Carnet", "Categorie_Groupe"), "Catégorie"),
-              (col("Carnet", "Categorie_Groupe"), "Ascending"), "=Titre catégorie", sous, filtre_segment(2), mef_pct,
-              {"Carnet.Categorie_Groupe": 140}, spark)
-    p.matrice("matrice_classique", 24, ym + 324, 1031, 310, "=Titre matrice", filtre_segment(4))
-    p.tableau("categorie_moderne", 1068, ym + 324, 508, 310, cols_std(col("Carnet", "Categorie_Groupe"), "Catégorie"),
-              (col("Carnet", "Categorie_Groupe"), "Ascending"), "=Titre catégorie", sous, filtre_segment(5), mef_pct,
-              {"Carnet.Categorie_Groupe": 140}, spark)
-    p.tableau("categorie_btob", 24, ym + 648, 508, 310, cols_std(col("Carnet", "Categorie_Groupe"), "Catégorie"),
-              (col("Carnet", "Categorie_Groupe"), "Ascending"), "=Titre catégorie", sous, filtre_segment(6), mef_pct,
-              {"Carnet.Categorie_Groupe": 140}, spark)
-
-    p.carte("pied_de_page", 24, ym + 972, 1552, 30, "Pied de page", 8, GRIS, "Segoe UI")
-    assert ym + 1002 <= p.hauteur, ym + 1002
+              {"Carnet.Statut_Affiche": 240}, spark)
+    p.zone("renvoi_produit", 24, yd + 344, 1552, 34, fond="#EEF3FA", bordure=False, rayon=8,
+           texte_zone="Détail par produit (catégorie, famille, sous-famille, marque, univers) : page « Carnet par produit »",
+           style={"fontFamily": "Segoe UI Semibold", "fontSize": "10pt", "color": MARINE})
+    p.carte("pied_de_page", 24, yd + 390, 1552, 30, "Pied de page", 8, GRIS, "Segoe UI")
+    p.hauteur = int(yd + 430)
     return p
+
+
+# ====================================================================== page « Carnet par produit »
+DIMENSIONS_PRODUIT = [
+    ("categorie", "1. Carnet de commandes par catégorie de produits", "Categorie_Groupe", "Catégorie"),
+    ("famille", "2. Carnet de commandes par famille de produits", "Famille_Groupe", "Famille"),
+    ("sous_famille", "3. Carnet de commandes par sous-famille de produits", "Sous_Famille_Groupe", "Sous-famille"),
+    ("marque", "4. Carnet de commandes par marque", "Marque_Groupe", "Marque"),
+    ("univers", "5. Carnet de commandes par univers", "Univers", "Univers"),
+]
+
+
+def page_produits() -> Page:
+    p = Page("CarnetProduit", "Carnet par produit", 1600, 100)
+    p.zone("bandeau_fond", 0, 0, 1600, 70, fond=MARINE, bordure=False, rayon=0)
+    p.carte("titre_page", 24, 6, 900, 40, "Titre page", 18, "#FFFFFF", "Segoe UI Bold")
+    p.zone("sous_titre", 24, 42, 900, 24, fond=None, bordure=False,
+           texte_zone="Carnet par produit · lignes : Pôle PMC › DAS › Réseau › Zone (cliquez sur + pour détailler) · montants en M€, volume en quantité",
+           style={"fontFamily": "Segoe UI", "fontSize": "9pt", "color": GRIS_CLAIR})
+    p.carte("mise_a_jour", 1300, 20, 276, 30, "Libellé mise à jour", 10, "#FFFFFF", "Segoe UI Semibold")
+    y = 86
+    for cle, titre, colonne_dim, libelle in DIMENSIONS_PRODUIT:
+        p.zone(f"titre_{cle}", 24, y, 1552, 40, fond=BLEU, bordure=False, rayon=8, texte_zone=titre,
+               style={"fontFamily": "Segoe UI Bold", "fontSize": "13pt", "color": "#FFFFFF"})
+        p.matrice_produit(f"matrice_{cle}", 24, y + 48, 1552, 440, colonne_dim, libelle)
+        y += 48 + 440 + 22
+    p.carte("pied_de_page", 24, y, 1552, 30, "Pied de page", 8, GRIS, "Segoe UI")
+    p.hauteur = y + 44
+    return p
+
+
 
 
 # ====================================================================== pages Paramètres et Contrôle
@@ -613,7 +668,7 @@ def main() -> None:
                                           "settings": {"enableAutoRecovery": True}})
     (PROJET / ".gitignore").write_text("**/.pbi/localSettings.json\n**/.pbi/cache.abf\n", encoding="utf-8")
     ecrire_modele(PROJET / f"{NOM}.SemanticModel")
-    pages = [page_carnet(), page_parametres(), page_controle()]
+    pages = [page_carnet(), page_produits(), page_parametres(), page_controle()]
     fichiers = ecrire_rapport(PROJET / f"{NOM}.Report", pages)
     print(f"{PROJET.relative_to(RACINE)} : {sum(len(p.visuels) for p in pages)} visuels sur {len(pages)} pages")
 

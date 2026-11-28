@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
-  "name": "matrice_distribution",
+  "name": "matrice_categorie",
   "position": {
     "x": 24.0,
-    "y": 1148.0,
-    "z": 12000,
-    "height": 310.0,
-    "width": 1031.0,
-    "tabOrder": 12000
+    "y": 134.0,
+    "z": 500,
+    "height": 440.0,
+    "width": 1552.0,
+    "tabOrder": 500
   },
   "visual": {
     "visualType": "pivotTable",
@@ -23,12 +23,44 @@
                       "Entity": "Carnet"
                     }
                   },
-                  "Property": "Magasin_Groupe"
+                  "Property": "DAS"
                 }
               },
-              "queryRef": "Carnet.Magasin_Groupe",
-              "nativeQueryRef": "Magasin_Groupe",
-              "displayName": "Magasin usine",
+              "queryRef": "Carnet.DAS",
+              "nativeQueryRef": "DAS",
+              "displayName": "DAS",
+              "active": true
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Carnet"
+                    }
+                  },
+                  "Property": "Reseau"
+                }
+              },
+              "queryRef": "Carnet.Reseau",
+              "nativeQueryRef": "Reseau",
+              "displayName": "Réseau",
+              "active": true
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Carnet"
+                    }
+                  },
+                  "Property": "Zone"
+                }
+              },
+              "queryRef": "Carnet.Zone",
+              "nativeQueryRef": "Zone",
+              "displayName": "Zone",
               "active": true
             }
           ]
@@ -40,14 +72,15 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Colonnes_Matrice"
+                      "Entity": "Carnet"
                     }
                   },
-                  "Property": "Colonne"
+                  "Property": "Categorie_Groupe"
                 }
               },
-              "queryRef": "Colonnes_Matrice.Colonne",
-              "nativeQueryRef": "Colonne",
+              "queryRef": "Carnet.Categorie_Groupe",
+              "nativeQueryRef": "Categorie_Groupe",
+              "displayName": "Catégorie",
               "active": true
             }
           ]
@@ -62,12 +95,27 @@
                       "Entity": "Mesures"
                     }
                   },
-                  "Property": "Valeur matrice (col)"
+                  "Property": "Carnet total M"
                 }
               },
-              "queryRef": "Mesures.Valeur matrice (col)",
-              "nativeQueryRef": "Valeur matrice (col)",
-              "displayName": "M€"
+              "queryRef": "Mesures.Carnet total M",
+              "nativeQueryRef": "Carnet total M",
+              "displayName": "CA carnet (M€)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Volume"
+                }
+              },
+              "queryRef": "Mesures.Volume",
+              "nativeQueryRef": "Volume",
+              "displayName": "Volume (qté)"
             }
           ]
         }
@@ -82,7 +130,7 @@
                     "Entity": "Carnet"
                   }
                 },
-                "Property": "Magasin_Groupe"
+                "Property": "DAS"
               }
             },
             "direction": "Ascending"
@@ -91,6 +139,56 @@
         "isDefaultSort": true
       }
     },
+    "expansionStates": [
+      {
+        "roles": [
+          "Rows"
+        ],
+        "levels": [
+          {
+            "queryRefs": [
+              "Carnet.DAS"
+            ],
+            "identityKeys": [
+              {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Carnet"
+                    }
+                  },
+                  "Property": "DAS"
+                }
+              }
+            ],
+            "isCollapsed": false,
+            "isPinned": true
+          },
+          {
+            "queryRefs": [
+              "Carnet.Reseau"
+            ],
+            "identityKeys": [
+              {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Carnet"
+                    }
+                  },
+                  "Property": "Reseau"
+                }
+              }
+            ],
+            "isCollapsed": true,
+            "isPinned": true
+          }
+        ],
+        "root": {
+          "isToggled": true
+        }
+      }
+    ],
     "objects": {
       "subTotals": [
         {
@@ -105,7 +203,7 @@
             "columnSubtotals": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
                 }
               }
             }
@@ -140,11 +238,18 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "9D"
+                  "Value": "8D"
                 }
               }
             },
             "bold": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "wordWrap": {
               "expr": {
                 "Literal": {
                   "Value": "true"
@@ -164,7 +269,7 @@
                 }
               }
             },
-            "bold": {
+            "showExpandCollapseButtons": {
               "expr": {
                 "Literal": {
                   "Value": "true"
@@ -184,52 +289,6 @@
                 }
               }
             }
-          }
-        },
-        {
-          "properties": {
-            "backColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "Mesures"
-                        }
-                      },
-                      "Property": "Fond matrice (col)"
-                    }
-                  }
-                }
-              }
-            },
-            "fontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "Mesures"
-                        }
-                      },
-                      "Property": "Couleur police matrice (col)"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 0
-                }
-              }
-            ],
-            "metadata": "Mesures.Valeur matrice (col)"
           }
         }
       ],
@@ -274,7 +333,7 @@
             "rowPadding": {
               "expr": {
                 "Literal": {
-                  "Value": "5D"
+                  "Value": "4D"
                 }
               }
             },
@@ -305,13 +364,13 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "150D"
+                  "Value": "210D"
                 }
               }
             }
           },
           "selector": {
-            "metadata": "Carnet.Magasin_Groupe"
+            "metadata": "Carnet.DAS"
           }
         }
       ]
@@ -323,44 +382,7 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "text": {
-              "expr": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Mesures"
-                    }
-                  },
-                  "Property": "Titre matrice"
-                }
-              }
-            },
-            "fontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#13233B'"
-                    }
-                  }
-                }
-              }
-            },
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "11D"
-                }
-              }
-            },
-            "bold": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
+                  "Value": "false"
                 }
               }
             }
@@ -455,72 +477,34 @@
           }
         }
       ],
-      "subTitle": [
-        {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "text": {
-              "expr": {
-                "Literal": {
-                  "Value": "'M€ · magasins principaux puis « Autres » · dégradé de bleu : poids du carnet par famille · pastille : % échu par magasin'"
-                }
-              }
-            },
-            "fontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#64748B'"
-                    }
-                  }
-                }
-              }
-            },
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "8D"
-                }
-              }
-            }
-          }
-        }
-      ],
       "padding": [
         {
           "properties": {
             "top": {
               "expr": {
                 "Literal": {
-                  "Value": "12D"
+                  "Value": "10D"
                 }
               }
             },
             "bottom": {
               "expr": {
                 "Literal": {
-                  "Value": "12D"
+                  "Value": "10D"
                 }
               }
             },
             "left": {
               "expr": {
                 "Literal": {
-                  "Value": "12D"
+                  "Value": "10D"
                 }
               }
             },
             "right": {
               "expr": {
                 "Literal": {
-                  "Value": "12D"
+                  "Value": "10D"
                 }
               }
             }
@@ -529,64 +513,5 @@
       ]
     },
     "drillFilterOtherVisuals": true
-  },
-  "filterConfig": {
-    "filters": [
-      {
-        "name": "c0d7d4cc47f67024ab03",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "Segments"
-              }
-            },
-            "Property": "Ordre"
-          }
-        },
-        "type": "Categorical",
-        "filter": {
-          "Version": 2,
-          "From": [
-            {
-              "Name": "s",
-              "Entity": "Segments",
-              "Type": 0
-            }
-          ],
-          "Where": [
-            {
-              "Condition": {
-                "In": {
-                  "Expressions": [
-                    {
-                      "Column": {
-                        "Expression": {
-                          "SourceRef": {
-                            "Source": "s"
-                          }
-                        },
-                        "Property": "Ordre"
-                      }
-                    }
-                  ],
-                  "Values": [
-                    [
-                      {
-                        "Literal": {
-                          "Value": "2L"
-                        }
-                      }
-                    ]
-                  ]
-                }
-              }
-            }
-          ]
-        },
-        "howCreated": "User",
-        "isHiddenInViewMode": true
-      }
-    ]
   }
 }

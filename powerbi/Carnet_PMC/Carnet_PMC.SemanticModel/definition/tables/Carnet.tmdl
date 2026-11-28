@@ -63,6 +63,11 @@ table Carnet
 		summarizeBy: none
 		sourceColumn: Region
 
+	column Zone
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Zone
+
 	column Magasin_Usine
 		dataType: string
 		summarizeBy: none
@@ -247,6 +252,30 @@ table Carnet
 		summarizeBy: none
 		sourceColumn: Ordre_Categorie
 
+	column Sous_Famille_Groupe
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Sous_Famille_Groupe
+		sortByColumn: Ordre_Sous_Famille
+
+	column Ordre_Sous_Famille
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Ordre_Sous_Famille
+
+	column Marque_Groupe
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Marque_Groupe
+		sortByColumn: Ordre_Marque
+
+	column Ordre_Marque
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Ordre_Marque
+
 	partition Carnet = m
 		mode: import
 		source =
@@ -372,6 +401,8 @@ table Carnet
 				    TopMag = Principaux("Magasin_Usine", P[Nb_Magasins_Principaux]),
 				    TopFam = Principaux("Famille_Produit", P[Nb_Familles_Principales]),
 				    TopCat = Principaux("Categorie", P[Nb_Categories_Principales]),
+				    TopSF = Principaux("Sous_Famille", P[Nb_Sous_Familles_Principales]),
+				    TopMarq = Principaux("Marque", P[Nb_Marques_Principales]),
 				    Groupe = (t as table, src as text, top as list, autres as text, nomG as text, nomO as text) as table =>
 				        let
 				            A = Table.AddColumn(t, nomG, each let v = Record.Field(_, src) in if List.Contains(top, v) then v else autres, type text),
@@ -380,6 +411,9 @@ table Carnet
 				            B,
 				    G1 = Groupe(SansTech, "Magasin_Usine", TopMag, "Autres", "Magasin_Groupe", "Ordre_Magasin"),
 				    G2 = Groupe(G1, "Famille_Produit", TopFam, "Autres familles", "Famille_Groupe", "Ordre_Famille"),
-				    G3 = Groupe(G2, "Categorie", TopCat, "Autres catégories", "Categorie_Groupe", "Ordre_Categorie")
+				    G3 = Groupe(G2, "Categorie", TopCat, "Autres catégories", "Categorie_Groupe", "Ordre_Categorie"),
+				    G4 = Groupe(G3, "Sous_Famille", TopSF, "Autres sous-familles", "Sous_Famille_Groupe", "Ordre_Sous_Famille"),
+				    G5 = Groupe(G4, "Marque", TopMarq, "Autres marques", "Marque_Groupe", "Ordre_Marque"),
+				    Zones = Table.TransformColumns(G5, {{"Zone", each if _ = null or Text.Trim(Text.From(_)) = "" then "Sans zone" else Text.Trim(Text.From(_)), type text}})
 				in
-				    G3
+				    Zones

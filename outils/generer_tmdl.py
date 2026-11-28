@@ -84,6 +84,7 @@ TYPES_PARAMS = {
     "Seuil_Retard_Vert": "type number", "Seuil_Retard_Orange": "type number",
     "Seuil_Age_Vert": "type number", "Seuil_Age_Orange": "type number",
     "Nb_Magasins_Principaux": "Int64.Type", "Nb_Familles_Principales": "Int64.Type", "Nb_Categories_Principales": "Int64.Type",
+    "Nb_Sous_Familles_Principales": "Int64.Type", "Nb_Marques_Principales": "Int64.Type",
 }
 TYPES_TMDL_PARAMS = {"type date": "dateTime", "Int64.Type": "int64", "type number": "double", "type text": "string"}
 
@@ -274,6 +275,8 @@ let
     TopMag = Principaux("Magasin_Usine", P[Nb_Magasins_Principaux]),
     TopFam = Principaux("Famille_Produit", P[Nb_Familles_Principales]),
     TopCat = Principaux("Categorie", P[Nb_Categories_Principales]),
+    TopSF = Principaux("Sous_Famille", P[Nb_Sous_Familles_Principales]),
+    TopMarq = Principaux("Marque", P[Nb_Marques_Principales]),
     Groupe = (t as table, src as text, top as list, autres as text, nomG as text, nomO as text) as table =>
         let
             A = Table.AddColumn(t, nomG, each let v = Record.Field(_, src) in if List.Contains(top, v) then v else autres, type text),
@@ -282,9 +285,12 @@ let
             B,
     G1 = Groupe(SansTech, "Magasin_Usine", TopMag, "Autres", "Magasin_Groupe", "Ordre_Magasin"),
     G2 = Groupe(G1, "Famille_Produit", TopFam, "Autres familles", "Famille_Groupe", "Ordre_Famille"),
-    G3 = Groupe(G2, "Categorie", TopCat, "Autres catégories", "Categorie_Groupe", "Ordre_Categorie")
+    G3 = Groupe(G2, "Categorie", TopCat, "Autres catégories", "Categorie_Groupe", "Ordre_Categorie"),
+    G4 = Groupe(G3, "Sous_Famille", TopSF, "Autres sous-familles", "Sous_Famille_Groupe", "Ordre_Sous_Famille"),
+    G5 = Groupe(G4, "Marque", TopMarq, "Autres marques", "Marque_Groupe", "Ordre_Marque"),
+    Zones = Table.TransformColumns(G5, {{"Zone", each if _ = null or Text.Trim(Text.From(_)) = "" then "Sans zone" else Text.Trim(Text.From(_)), type text}})
 in
-    G3
+    Zones
 """
 
 M_EXTRACTION = """
@@ -403,6 +409,7 @@ MESURES: list[tuple] = [
     ("Livrable 3 jours", "CALCULATE ( [Carnet total], Carnet[Est_Livrable_Court] = TRUE () )", F_EUR, "1. Carnet"),
     ("Carnet échus", "CALCULATE ( [Carnet total], Carnet[Est_Echu] = TRUE () )", F_EUR, "1. Carnet"),
     ("Reste du carnet", "[Carnet total] - [Carnet échus]", F_EUR, "1. Carnet"),
+    ("Volume", BASE.format(agg="SUM ( Carnet[Quantite] )"), "#,0", "1. Carnet"),
     ("Carnet M+1", "CALCULATE ( [Carnet total], Carnet[Est_M1] = TRUE () )", F_EUR, "1. Carnet"),
     ("Carnet mois M (hors échus)", "[Carnet livrable (échus + mois)] - [Carnet échus]", F_EUR, "1. Carnet"),
     ("Carnet bloqué", "CALCULATE ( [Carnet total], Carnet[Est_Bloque] = TRUE () )", F_EUR, "1. Carnet"),
@@ -638,6 +645,10 @@ def objets_modele() -> list[tuple[str, str, str]]:
         colonne("Ordre_Famille", "int64", cache=True),
         colonne("Categorie_Groupe", "string", tri="Ordre_Categorie"),
         colonne("Ordre_Categorie", "int64", cache=True),
+        colonne("Sous_Famille_Groupe", "string", tri="Ordre_Sous_Famille"),
+        colonne("Ordre_Sous_Famille", "int64", cache=True),
+        colonne("Marque_Groupe", "string", tri="Ordre_Marque"),
+        colonne("Ordre_Marque", "int64", cache=True),
     ]
     parties.append(("table", "Carnet", table("Carnet", cols, M_CARNET)))
 

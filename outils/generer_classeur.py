@@ -62,8 +62,10 @@ PARAMETRES = [
     ("Code_Statut_Bloque", "20", "Statut d'expédition considéré comme bloqué"),
     ("Bloque_Si_Code_Blocage", "Oui", "Oui = une ligne avec un code de blocage (colonne « cde Bloca ») est aussi comptée bloquée"),
     ("Nb_Magasins_Principaux", 3, "Magasins détaillés dans les matrices (les autres → « Autres »)"),
-    ("Nb_Familles_Principales", 4, "Familles détaillées en colonnes (les autres → « Autres familles »)"),
+    ("Nb_Familles_Principales", 6, "Familles détaillées (les autres → « Autres familles »)"),
     ("Nb_Categories_Principales", 6, "Catégories détaillées (les autres → « Autres catégories »)"),
+    ("Nb_Sous_Familles_Principales", 6, "Sous-familles détaillées (les autres → « Autres sous-familles »)"),
+    ("Nb_Marques_Principales", 6, "Marques détaillées (les autres → « Autres marques »)"),
     ("Feuille_Donnees", None, "Onglet de l'export à lire. VIDE = premier onglet du fichier"),
     ("Separateur_CSV", ";", "Séparateur si l'export est un fichier CSV"),
     ("Feuille_Referentiel", "PMC CA 2026", "Onglet (ou tableau) du classeur référentiel articles"),
@@ -89,6 +91,7 @@ COLONNES = [
     ("Nom_Client", "Désign", "Texte", "Non", "Nom du client"),
     ("Type_Client", "Cat.Client", "Texte", "Non", "Catégorie client (visuel « par type de client »)"),
     ("Region", "Région", "Texte", "Non", "Région"),
+    ("Zone", "Zone", "Texte", "Non", "Zone (lignes des matrices de la page « Carnet par produit »)"),
     ("Magasin_Usine", "magasin", "Texte", "Non", "Magasin (matrices magasin × famille)"),
     ("Code_Statut", "Statut Expéd", "Texte", "Non", "Statut d'expédition (voir feuille Statuts)"),
     ("Code_Blocage", "cde Bloca", "Texte", "Non", "Code de blocage (voir paramètre Bloque_Si_Code_Blocage)"),
@@ -140,7 +143,7 @@ def generer_demo() -> tuple[list[dict], list[dict]]:
                          "Categorie": f"Catégorie {random.choices(range(1, 10), [29, 21, 15, 11, 9, 7, 4, 3, 1])[0]}",
                          "FAMILLE_EXT": f"Famille {fam}", "SS_FAMILLE_EXT": f"Sous-famille {fam}.{random.randint(1, 3)}",
                          "Categorie_de_regoupement": "", "Regroupement_ss_famille": "",
-                         "MARQUE_REGROUPEMENT": random.choice(["Marque A", "Marque B", "Marque C"]), "Marque_EXT": ""})
+                         "MARQUE_REGROUPEMENT": random.choice(["Marque A", "Marque B", "Marque C", "Marque D", "Marque E", "Marque F", "Marque G"]), "Marque_EXT": ""})
     poids_reseau = [("CLASSIQUE", 36), ("MODERNE", 24), ("ARTISANS ET INDUSTRIELS", 18), ("SHOWROOM", 7), ("SITE INTERNET", 6),
                     ("EXPERT DU SOMMEIL", 4), ("HESTIA SOFA", 3), ("SITE HESTIA", 2)]
     statuts = [("30", 26), ("25", 14), ("24", 11), ("20", 6), ("10", 22), ("15", 14), ("40", 7)]
@@ -160,6 +163,7 @@ def generer_demo() -> tuple[list[dict], list[dict]]:
                 "cde Client": f"CL{client:05d}", "Désign": f"Client {client:03d}",
                 "Cat.Client": random.choices(["Diamant", "Gold", "Particulier", "Select", "Silver", "VIP"], [26, 22, 18, 14, 10, 4])[0],
                 "Région": random.choice(["Nord", "Centre", "Sud", "Est", "Ouest"]),
+                "Zone": random.choice(["Zone 1", "Zone 2", "Zone 3", "Zone 4"]),
                 "magasin": random.choices(["M011", "M021", "M031", "M041", "M051"], [36, 31, 21, 7, 5])[0],
                 "Statut Expéd": int(random.choices([s for s, _ in statuts], [w for _, w in statuts])[0]),
                 "cde Bloca": random.choice(["", "", "", "", "", "", "", "", "", "BL1"]),

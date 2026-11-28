@@ -3,7 +3,7 @@
   "name": "CarnetPMC",
   "displayName": "Carnet PMC",
   "displayOption": "FitToWidth",
-  "height": 2170.0,
+  "height": 950.0,
   "width": 1600.0,
   "objects": {
     "background": [

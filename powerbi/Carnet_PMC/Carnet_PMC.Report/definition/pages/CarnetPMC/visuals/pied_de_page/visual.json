@@ -3,11 +3,11 @@
   "name": "pied_de_page",
   "position": {
     "x": 24.0,
-    "y": 2120.0,
-    "z": 12500,
+    "y": 910.0,
+    "z": 12100,
     "height": 30.0,
     "width": 1552.0,
-    "tabOrder": 12500
+    "tabOrder": 12100
   },
   "visual": {
     "visualType": "card",

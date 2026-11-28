@@ -66,6 +66,10 @@ DEFINE
 		CALCULATE ( [Carnet total], Carnet[Est_Echu] = TRUE () )
     MEASURE Mesures[Reste du carnet] =
 		[Carnet total] - [Carnet échus]
+    MEASURE Mesures[Volume] =
+		VAR _d = [Date extraction retenue]
+		RETURN
+		    CALCULATE ( SUM ( Carnet[Quantite] ), KEEPFILTERS ( Carnet[Date_Extraction] = _d ), Carnet[Est_Carnet] = TRUE () )
     MEASURE Mesures[Carnet M+1] =
 		CALCULATE ( [Carnet total], Carnet[Est_M1] = TRUE () )
     MEASURE Mesures[Carnet mois M (hors échus)] =

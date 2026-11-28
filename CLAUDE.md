@@ -24,4 +24,5 @@
 ## État d'avancement
 - [x] v2 sur la maquette, PBIP ouvert et actualisé par l'utilisateur (données de démo)
 - [x] v3 : colonnes réelles, référentiel PMC CA 2026, Réseau → DAS, nouvelles règles de dates, page Contrôle enrichie
+- [x] Page « Carnet par produit » : 5 sections (catégorie, famille, sous-famille, marque, univers), chacune avec une matrice DAS › Réseau › Zone × dimension, valeurs CA (M€) et volume. Les visuels produit ont quitté la page principale.
 - [ ] Test avec l'export réel et le vrai référentiel

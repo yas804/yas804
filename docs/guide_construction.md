@@ -50,7 +50,16 @@ Les DAS sont déduits du **Réseau** (feuille `Reseaux`). Les catégories, famil
 - « Colonnes absentes de l'export » : dans la feuille **Parametres_Colonnes**, corrigez le nom indiqué. Il doit être identique à l'en-tête de votre export.
 - « Colonnes absentes de PMC CA 2026 » : dans **Parametres_Generaux**, corrigez le paramètre `Ref_…` concerné.
 
-## 5. Réglages courants (`Carnet_Modele.xlsx`, feuille Parametres_Generaux)
+## 5. Les pages du rapport
+
+| Page | Contenu |
+|---|---|
+| **Carnet PMC** | Cartes (Pôle, DAS, réseaux), indicateurs à seuils, type de client, statuts d'expédition |
+| **Carnet par produit** | 5 grands titres, chacun avec une matrice : lignes **Pôle PMC › DAS › Réseau › Zone** (cliquez sur **+** pour détailler), colonnes = catégorie, famille, sous-famille, marque ou univers, valeurs = **CA (M€)** et **volume** |
+| **Paramètres** | Rappel de tous les réglages du classeur |
+| **Contrôle** | Qualité des données après chaque actualisation |
+
+## 6. Réglages courants (`Carnet_Modele.xlsx`, feuille Parametres_Generaux)
 
 | Besoin | Paramètre |
 |---|---|
@@ -58,7 +67,7 @@ Les DAS sont déduits du **Réseau** (feuille `Reseaux`). Les catégories, famil
 | Couleurs des pastilles % échu | `Seuil_Echu_Vert`, `Seuil_Echu_Orange` |
 | Couleurs retard et âge | `Seuil_Retard_…`, `Seuil_Age_…` |
 | Définition du bloqué | `Code_Statut_Bloque` (20) et `Bloque_Si_Code_Blocage` (Oui = un code blocage compte aussi) |
-| Nombre de magasins, familles et catégories détaillés | `Nb_Magasins_Principaux`, `Nb_Familles_Principales`, `Nb_Categories_Principales` |
+| Nombre de magasins, familles, catégories, sous-familles et marques détaillés (le reste → « Autres ») | `Nb_Magasins_Principaux`, `Nb_Familles_Principales`, `Nb_Categories_Principales`, `Nb_Sous_Familles_Principales`, `Nb_Marques_Principales` |
 | Colonne famille ou catégorie utilisée dans le référentiel | `Ref_Famille` (FAMILLE_EXT), `Ref_Categorie` (Categorie) |
 | Onglet de l'export | `Feuille_Donnees` (vide = premier onglet) |
 | Calculer à une autre date qu'aujourd'hui | `Date_Reference` |

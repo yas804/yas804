@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
   "name": "detail_statut",
   "position": {
-    "x": 24.0,
-    "y": 834.0,
+    "x": 806.0,
+    "y": 520.0,
     "z": 11900,
-    "height": 300.0,
-    "width": 508.0,
+    "height": 330.0,
+    "width": 770.0,
     "tabOrder": 11900
   },
   "visual": {
@@ -326,7 +326,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "170D"
+                  "Value": "240D"
                 }
               }
             }

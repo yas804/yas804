@@ -120,6 +120,16 @@ table Parametres
 		summarizeBy: none
 		sourceColumn: Nb_Categories_Principales
 
+	column Nb_Sous_Familles_Principales
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Nb_Sous_Familles_Principales
+
+	column Nb_Marques_Principales
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Nb_Marques_Principales
+
 	column Feuille_Donnees
 		dataType: string
 		summarizeBy: none
@@ -197,6 +207,8 @@ table Parametres
 				        {"Nb_Magasins_Principaux", Int64.Type},
 				        {"Nb_Familles_Principales", Int64.Type},
 				        {"Nb_Categories_Principales", Int64.Type},
+				        {"Nb_Sous_Familles_Principales", Int64.Type},
+				        {"Nb_Marques_Principales", Int64.Type},
 				        {"Feuille_Donnees", type text},
 				        {"Separateur_CSV", type text},
 				        {"Feuille_Referentiel", type text},
