@@ -70,26 +70,8 @@ DEFINE
 		VAR _d = [Date extraction retenue]
 		RETURN
 		    CALCULATE ( SUM ( Carnet[Quantite] ), KEEPFILTERS ( Carnet[Date_Extraction] = _d ), Carnet[Est_Carnet] = TRUE () )
-    MEASURE Mesures[CA M (Categorie)] =
-		CALCULATE ( [Carnet total M], Carnet[Aff_Categorie] = TRUE () )
-    MEASURE Mesures[CA M (Famille)] =
-		CALCULATE ( [Carnet total M], Carnet[Aff_Famille] = TRUE () )
-    MEASURE Mesures[CA M (Sous_Famille)] =
-		CALCULATE ( [Carnet total M], Carnet[Aff_Sous_Famille] = TRUE () )
-    MEASURE Mesures[CA M (Marque)] =
-		CALCULATE ( [Carnet total M], Carnet[Aff_Marque] = TRUE () )
-    MEASURE Mesures[CA M (Univers)] =
-		CALCULATE ( [Carnet total M], Carnet[Aff_Univers] = TRUE () )
-    MEASURE Mesures[Volume (Categorie)] =
-		CALCULATE ( [Volume], Carnet[Aff_Categorie] = TRUE () )
-    MEASURE Mesures[Volume (Famille)] =
-		CALCULATE ( [Volume], Carnet[Aff_Famille] = TRUE () )
-    MEASURE Mesures[Volume (Sous_Famille)] =
-		CALCULATE ( [Volume], Carnet[Aff_Sous_Famille] = TRUE () )
-    MEASURE Mesures[Volume (Marque)] =
-		CALCULATE ( [Volume], Carnet[Aff_Marque] = TRUE () )
-    MEASURE Mesures[Volume (Univers)] =
-		CALCULATE ( [Volume], Carnet[Aff_Univers] = TRUE () )
+    MEASURE Mesures[Qté échue] =
+		CALCULATE ( [Volume], Carnet[Est_Echu] = TRUE () )
     MEASURE Mesures[Carnet M+1] =
 		CALCULATE ( [Carnet total], Carnet[Est_M1] = TRUE () )
     MEASURE Mesures[Carnet mois M (hors échus)] =
@@ -297,6 +279,118 @@ DEFINE
 		"Carnet par magasin usine / famille de produit · " & [Libellé colonne]
     MEASURE Mesures[Titre catégorie] =
 		"Carnet par catégorie · " & [Libellé colonne]
+    MEASURE Mesures[CA carnet M (périmètre)] =
+		VAR _niv = SELECTEDVALUE ( Lignes_Produit[Niveau_Perimetre] )
+		VAR _vp = SELECTEDVALUE ( Lignes_Produit[Valeur_Perimetre] )
+		RETURN
+		    SWITCH ( _niv,
+		        "DAS", CALCULATE ( [Carnet total M], KEEPFILTERS ( TREATAS ( { _vp }, Carnet[DAS] ) ) ),
+		        "Réseau", CALCULATE ( [Carnet total M], KEEPFILTERS ( TREATAS ( { _vp }, Carnet[Reseau] ) ) ),
+		        "Pôle", [Carnet total M]
+		    )
+    MEASURE Mesures[Qté carnet (périmètre)] =
+		VAR _niv = SELECTEDVALUE ( Lignes_Produit[Niveau_Perimetre] )
+		VAR _vp = SELECTEDVALUE ( Lignes_Produit[Valeur_Perimetre] )
+		RETURN
+		    SWITCH ( _niv,
+		        "DAS", CALCULATE ( [Volume], KEEPFILTERS ( TREATAS ( { _vp }, Carnet[DAS] ) ) ),
+		        "Réseau", CALCULATE ( [Volume], KEEPFILTERS ( TREATAS ( { _vp }, Carnet[Reseau] ) ) ),
+		        "Pôle", [Volume]
+		    )
+    MEASURE Mesures[Qté échue (périmètre)] =
+		VAR _niv = SELECTEDVALUE ( Lignes_Produit[Niveau_Perimetre] )
+		VAR _vp = SELECTEDVALUE ( Lignes_Produit[Valeur_Perimetre] )
+		RETURN
+		    SWITCH ( _niv,
+		        "DAS", CALCULATE ( [Qté échue], KEEPFILTERS ( TREATAS ( { _vp }, Carnet[DAS] ) ) ),
+		        "Réseau", CALCULATE ( [Qté échue], KEEPFILTERS ( TREATAS ( { _vp }, Carnet[Reseau] ) ) ),
+		        "Pôle", [Qté échue]
+		    )
+    MEASURE Mesures[Nb lignes export (périmètre)] =
+		VAR _niv = SELECTEDVALUE ( Lignes_Produit[Niveau_Perimetre] )
+		VAR _vp = SELECTEDVALUE ( Lignes_Produit[Valeur_Perimetre] )
+		RETURN
+		    SWITCH ( _niv,
+		        "DAS", CALCULATE ( [Nb lignes export], KEEPFILTERS ( TREATAS ( { _vp }, Carnet[DAS] ) ) ),
+		        "Réseau", CALCULATE ( [Nb lignes export], KEEPFILTERS ( TREATAS ( { _vp }, Carnet[Reseau] ) ) ),
+		        "Pôle", [Nb lignes export]
+		    )
+    MEASURE Mesures[CA carnet M (ligne)] =
+		VAR _champ = SELECTEDVALUE ( Lignes_Produit[Champ] )
+		VAR _val = SELECTEDVALUE ( Lignes_Produit[Valeur_Cible] )
+		RETURN
+		    SWITCH ( _champ,
+		        "Categorie", CALCULATE ( [CA carnet M (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Categorie] ) ) ),
+		        "Famille", CALCULATE ( [CA carnet M (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Famille_Produit] ) ) ),
+		        "Sous_Famille", CALCULATE ( [CA carnet M (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Sous_Famille] ) ) ),
+		        "Marque", CALCULATE ( [CA carnet M (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Marque] ) ) ),
+		        "Univers", CALCULATE ( [CA carnet M (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Univers] ) ) )
+		    )
+    MEASURE Mesures[Qté carnet (ligne)] =
+		VAR _champ = SELECTEDVALUE ( Lignes_Produit[Champ] )
+		VAR _val = SELECTEDVALUE ( Lignes_Produit[Valeur_Cible] )
+		RETURN
+		    SWITCH ( _champ,
+		        "Categorie", CALCULATE ( [Qté carnet (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Categorie] ) ) ),
+		        "Famille", CALCULATE ( [Qté carnet (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Famille_Produit] ) ) ),
+		        "Sous_Famille", CALCULATE ( [Qté carnet (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Sous_Famille] ) ) ),
+		        "Marque", CALCULATE ( [Qté carnet (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Marque] ) ) ),
+		        "Univers", CALCULATE ( [Qté carnet (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Univers] ) ) )
+		    )
+    MEASURE Mesures[Qté échue (ligne)] =
+		VAR _champ = SELECTEDVALUE ( Lignes_Produit[Champ] )
+		VAR _val = SELECTEDVALUE ( Lignes_Produit[Valeur_Cible] )
+		RETURN
+		    SWITCH ( _champ,
+		        "Categorie", CALCULATE ( [Qté échue (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Categorie] ) ) ),
+		        "Famille", CALCULATE ( [Qté échue (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Famille_Produit] ) ) ),
+		        "Sous_Famille", CALCULATE ( [Qté échue (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Sous_Famille] ) ) ),
+		        "Marque", CALCULATE ( [Qté échue (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Marque] ) ) ),
+		        "Univers", CALCULATE ( [Qté échue (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Univers] ) ) )
+		    )
+    MEASURE Mesures[Nb lignes export (ligne)] =
+		VAR _champ = SELECTEDVALUE ( Lignes_Produit[Champ] )
+		VAR _val = SELECTEDVALUE ( Lignes_Produit[Valeur_Cible] )
+		RETURN
+		    SWITCH ( _champ,
+		        "Categorie", CALCULATE ( [Nb lignes export (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Categorie] ) ) ),
+		        "Famille", CALCULATE ( [Nb lignes export (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Famille_Produit] ) ) ),
+		        "Sous_Famille", CALCULATE ( [Nb lignes export (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Sous_Famille] ) ) ),
+		        "Marque", CALCULATE ( [Nb lignes export (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Marque] ) ) ),
+		        "Univers", CALCULATE ( [Nb lignes export (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Univers] ) ) )
+		    )
+    MEASURE Mesures[% qté échue (ligne)] =
+		DIVIDE ( [Qté échue (ligne)], [Qté carnet (ligne)] )
+    MEASURE Mesures[Part du CA (ligne)] =
+		DIVIDE ( [CA carnet M (ligne)], [CA carnet M (périmètre)] )
+    MEASURE Mesures[Couleur % qté échue (ligne)] =
+		VAR _v = [% qté échue (ligne)]
+		RETURN
+		    SWITCH ( TRUE (),
+		        ISBLANK ( _v ), "#64748B",
+		        _v < [Seuil échu vert], "#15803D",
+		        _v < [Seuil échu orange], "#B45309",
+		        "#B91C1C"
+		    )
+    MEASURE Mesures[Fond % qté échue (ligne)] =
+		VAR _v = [% qté échue (ligne)]
+		RETURN
+		    SWITCH ( TRUE (),
+		        ISBLANK ( _v ), "#FFFFFF",
+		        _v < [Seuil échu vert], "#DCFCE7",
+		        _v < [Seuil échu orange], "#FEF3C7",
+		        "#FEE2E2"
+		    )
+    MEASURE Mesures[Couleur libellé produit] =
+		SWITCH ( SELECTEDVALUE ( Lignes_Produit[Niveau_Produit] ), 1, "#13233B", 2, "#1E5AA8", "#64748B" )
+    MEASURE Mesures[Fond ligne produit] =
+		IF ( SELECTEDVALUE ( Lignes_Produit[Niveau_Produit] ) = 1, "#EEF3FA", "#FFFFFF" )
+    MEASURE Mesures[Titre périmètre produit] =
+		COALESCE ( SELECTEDVALUE ( Lignes_Produit[Libelle_Perimetre] ), SELECTEDVALUE ( Lignes_Produit[Perimetre] ) )
+    MEASURE Mesures[Correspondance (ligne)] =
+		IF ( [Nb lignes export (ligne)] > 0, "OK", "Aucune ligne trouvée" )
+    MEASURE Mesures[Couleur correspondance (ligne)] =
+		IF ( [Nb lignes export (ligne)] > 0, "#15803D", "#B91C1C" )
     MEASURE Mesures[Carnet total (col)] =
 		VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
 		VAR _val = SELECTEDVALUE ( Segments[Valeur] )

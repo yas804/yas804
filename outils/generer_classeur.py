@@ -101,9 +101,7 @@ COLONNES = [
     ("Montant_HT", "Prix Total", "Nombre", "Oui", "Montant de la ligne"),
 ]
 
-# Réseau (valeur exacte de l'export), DAS, puis affichage dans chaque matrice de la page « Carnet par produit » (Oui / Non)
-AFFICHAGE = ["Categorie", "Famille", "Sous_Famille", "Marque", "Univers"]
-RESEAUX = [(r, d, *(["Oui"] * len(AFFICHAGE))) for r, d in [
+RESEAUX = [(r, d) for r, d in [  # Réseau (valeur exacte de l'export), DAS
     ("ARTISANS ET INDUSTRIELS", "REVENTE"),
     ("CLASSIQUE", "REVENTE"),
     ("MODERNE", "REVENTE"),
@@ -124,13 +122,45 @@ STATUTS = [  # Code, Libelle, Afficher, Ordre, Couleur
     ("40", "Expédié partiel", "Non", 12, "#94A3B8"),
 ]
 
-SEGMENTS = [  # Ordre, Libellé affiché, Niveau (Pôle / DAS / Réseau), Valeur (DAS de la feuille Reseaux ou Réseau de l'export), Couleur
-    (1, "Pôle PMC", "Pôle", None, "#0F766E"),
-    (2, "Distribution revente", "DAS", "REVENTE", "#1E5AA8"),
-    (3, "BU Retail", "DAS", "RETAIL", "#1E5AA8"),
-    (4, "Classique", "Réseau", "CLASSIQUE", "#1E5AA8"),
-    (5, "Moderne", "Réseau", "MODERNE", "#1E5AA8"),
-    (6, "BtoB (Artisans & ind.)", "Réseau", "ARTISANS ET INDUSTRIELS", "#1E5AA8"),
+# Lignes produit par périmètre (reprise du tableau de l'utilisateur) : (libellé, colonne du référentiel)
+_BANQUETTE = [("BANQUETTE", "Categorie"), ("BQ NUE", "FAMILLE_EXT"), ("monobloc", "SS_FAMILLE_EXT"), ("COMPLEXE", "SS_FAMILLE_EXT"),
+              ("BQ PETE A L'EMPLOIS", "FAMILLE_EXT"), ("BQMO.H PIQUE", "SS_FAMILLE_EXT"), ("BQ RESSORT", "SS_FAMILLE_EXT"),
+              ("BQMO HOUSSE", "SS_FAMILLE_EXT")]
+_LITERIE = [("MATELAS", "Categorie"), ("MATELAS A RESSORE", "FAMILLE_EXT"), ("MA MOUSSE", "FAMILLE_EXT"),
+            ("OREILLER", "Categorie"), ("COUETTE", "Categorie"), ("REMBOURAGE", "Categorie"), ("FEUILLE", "FAMILLE_EXT"),
+            ("EMBALLAGE & AUTO", "Categorie")]
+LIGNES_PRODUIT = [
+    ("PMC", _BANQUETTE + _LITERIE),
+    ("REVENTE", _BANQUETTE + _LITERIE),
+    ("CLASSIQUE", _BANQUETTE + _LITERIE),
+    ("MODERNE", [("BQ PETE A L'EMPLOIS", "FAMILLE_EXT"), ("MATELAS", "Categorie"), ("MATELAS A RESSORE", "FAMILLE_EXT"),
+                 ("MATELAS A RESSORT", "FAMILLE_EXT"), ("MA MOUSSE", "FAMILLE_EXT"), ("OREILLER", "Categorie"), ("COUETTE", "Categorie"),
+                 ("REMBOURAGE", "Categorie"), ("FEUILLE", "FAMILLE_EXT"), ("EMBALLAGE & AUTO", "Categorie")]),
+    ("BTOB", [("REMBOURAGE", "Categorie"), ("FEUILLE", "FAMILLE_EXT"), ("FIL", "FAMILLE_EXT"), ("BLOC", "FAMILLE_EXT"),
+              ("EMBALLAGE & AUTO", "Categorie"), ("MOUSSE AUTO", "SS_FAMILLE_EXT"), ("CHOKAIR", "SS_FAMILLE_EXT"),
+              ("PROTECTOR", "SS_FAMILLE_EXT"), ("TISSU", "Categorie"), ("FIL SYNTHETIQUE", "Categorie")]),
+    ("RETAIL", [("MATELAS", "Categorie"), ("MA RESSORT", "FAMILLE_EXT"), ("MA MOUSSE", "FAMILLE_EXT"), ("MA APPOINT", "FAMILLE_EXT"),
+                ("OREILLER", "Categorie"), ("LINGE", "Categorie"), ("BANQUETTE", "Categorie"), ("BQMO.H PIQUE", "SS_FAMILLE_EXT")]),
+]
+
+# Hiérarchie fictive du référentiel de démonstration : catégorie -> famille -> sous-familles
+_HIER = {
+    "BANQUETTE": {"BQ NUE": ["monobloc", "COMPLEXE"], "BQ PETE A L'EMPLOIS": ["BQMO.H PIQUE", "BQ RESSORT", "BQMO HOUSSE"]},
+    "MATELAS": {"MATELAS A RESSORE": ["MR STANDARD"], "MATELAS A RESSORT": ["MR ENSACHES"], "MA MOUSSE": ["MM HR"],
+                "MA RESSORT": ["MAR 1"], "MA APPOINT": ["MAP 1"]},
+    "OREILLER": {"OREILLER STD": ["OR 1"]}, "COUETTE": {"COUETTE STD": ["CT 1"]},
+    "REMBOURAGE": {"FEUILLE": ["FE 1"], "FIL": ["FI 1"], "BLOC": ["BL 1"]},
+    "EMBALLAGE & AUTO": {"EMBALLAGE": ["MOUSSE AUTO", "CHOKAIR", "PROTECTOR"]},
+    "TISSU": {"TISSU STD": ["TI 1"]}, "FIL SYNTHETIQUE": {"FIL SYNTH": ["FS 1"]}, "LINGE": {"LINGE STD": ["LI 1"]},
+}
+
+SEGMENTS = [  # Ordre, Libellé affiché, Niveau (Pôle / DAS / Réseau), Valeur (DAS de la feuille Reseaux ou Réseau de l'export), Couleur, Alias (nom court utilisé dans Lignes_Produit)
+    (1, "Pôle PMC", "Pôle", None, "#0F766E", "PMC"),
+    (2, "Distribution revente", "DAS", "REVENTE", "#1E5AA8", "REVENTE"),
+    (3, "BU Retail", "DAS", "RETAIL", "#1E5AA8", "RETAIL"),
+    (4, "Classique", "Réseau", "CLASSIQUE", "#1E5AA8", "CLASSIQUE"),
+    (5, "Moderne", "Réseau", "MODERNE", "#1E5AA8", "MODERNE"),
+    (6, "BtoB (Artisans & ind.)", "Réseau", "ARTISANS ET INDUSTRIELS", "#1E5AA8", "BTOB"),
 ]
 
 
@@ -140,10 +170,10 @@ def generer_demo() -> tuple[list[dict], list[dict]]:
     aujourd_hui = date.today()
     articles = []
     for i in range(1, 401):
-        fam = random.choices(range(1, 8), [35, 27, 18, 11, 5, 3, 1])[0]
-        articles.append({"CodeArticle": f"{100000 + i}", "Libellé Article": f"Article {i}", "UNIVERS": random.choice(["Literie", "Salon", "Mobilier"]),
-                         "Categorie": f"Catégorie {random.choices(range(1, 10), [29, 21, 15, 11, 9, 7, 4, 3, 1])[0]}",
-                         "FAMILLE_EXT": f"Famille {fam}", "SS_FAMILLE_EXT": f"Sous-famille {fam}.{random.randint(1, 3)}",
+        cat = random.choices(list(_HIER), [22, 26, 9, 7, 12, 10, 5, 4, 5])[0]
+        fam = random.choice(list(_HIER[cat]))
+        articles.append({"CodeArticle": f"{100000 + i}", "Libellé Article": f"Article {i}", "UNIVERS": random.choice(["Literie", "Salon", "Industrie"]),
+                         "Categorie": cat, "FAMILLE_EXT": fam, "SS_FAMILLE_EXT": random.choice(_HIER[cat][fam]),
                          "Categorie_de_regoupement": "", "Regroupement_ss_famille": "",
                          "MARQUE_REGROUPEMENT": random.choice(["Marque A", "Marque B", "Marque C", "Marque D", "Marque E", "Marque F", "Marque G"]), "Marque_EXT": ""})
     poids_reseau = [("CLASSIQUE", 36), ("MODERNE", 24), ("ARTISANS ET INDUSTRIELS", 18), ("SHOWROOM", 7), ("SITE INTERNET", 6),
@@ -226,7 +256,10 @@ def main() -> None:
         ("", False),
         ("Feuilles à adapter (cellules jaunes) :", True),
         ("1. Parametres_Colonnes : nom EXACT de chaque colonne dans votre export (déjà rempli avec vos noms). Vide = colonne facultative absente.", False),
-        ("2. Reseaux : chaque réseau de l'export, son DAS (REVENTE / RETAIL) et, pour chaque matrice produit (Categorie, Famille, Sous_Famille, Marque, Univers), Oui = affiché / Non = masqué.", False),
+        ("2. Reseaux : chaque réseau de l'export et son DAS (REVENTE / RETAIL). Ajoutez ici tout nouveau réseau.", False),
+        ("2 bis. Lignes_Produit : pour chaque périmètre (PMC, REVENTE, CLASSIQUE, MODERNE, BTOB, RETAIL), les lignes produit à afficher, dans l'ordre :", False),
+        ("   Libelle = texte affiché · Colonne_Source = colonne de PMC CA 2026 (Categorie / FAMILLE_EXT / SS_FAMILLE_EXT…) · Valeur = valeur exacte dans cette colonne.", False),
+        ("   Perimetre = nom d'une colonne de la feuille Colonnes_Cartes (PMC = tout le pôle ; REVENTE, RETAIL ; CLASSIQUE, MODERNE, BTOB). Le niveau (catégorie › famille › sous-famille) gère le retrait.", False),
         ("3. Statuts : codes du « Statut Expéd », libellé, affiché (Oui) ou regroupé dans « Autres statuts » (Non), couleur.", False),
         ("4. Colonnes_Cartes : les 6 colonnes de cartes (Pôle, DAS, réseaux).", False),
         ("5. Parametres_Generaux : bandeau, logos, seuils, colonnes du référentiel articles.", False),
@@ -235,7 +268,7 @@ def main() -> None:
         ("   Échus = date d'origine < aujourd'hui · Livrable = échus + date d'origine dans le mois en cours · M+1 = date d'origine le mois suivant.", False),
         ("   Carnet total = échus + mois M + mois M+1. Les lignes au-delà de M+1 ou sans date sont listées dans la page Contrôle.", False),
         ("", False),
-        ("Ne renommez pas les tableaux (T_Parametres, T_Colonnes, T_Reseaux, T_Statuts, T_Segments).", False),
+        ("Ne renommez pas les tableaux (T_Parametres, T_Colonnes, T_Reseaux, T_Lignes_Produit, T_Statuts, T_Segments).", False),
     ]:
         lisez.append([t])
         if gras:
@@ -250,16 +283,18 @@ def main() -> None:
     dv.add(f"C2:C{len(COLONNES) + 1}")
 
     ws = wb.create_sheet("Reseaux")
-    ecrire_table(ws, "T_Reseaux", ["Reseau", "DAS"] + AFFICHAGE, RESEAUX, [32, 14] + [14] * len(AFFICHAGE),
-                 saisie_cols=tuple(range(1, 3 + len(AFFICHAGE))))
+    ecrire_table(ws, "T_Reseaux", ["Reseau", "DAS"], RESEAUX, [32, 14], saisie_cols=(1, 2))
     dv3 = DataValidation(type="list", formula1='"REVENTE,RETAIL"')
     ws.add_data_validation(dv3)
     dv3.add("B2:B200")
-    dv4 = DataValidation(type="list", formula1='"Oui,Non"')
-    ws.add_data_validation(dv4)
-    dv4.add(f"C2:{get_column_letter(2 + len(AFFICHAGE))}200")
-    ws.cell(len(RESEAUX) + 3, 1).value = ("Colonnes Categorie … Univers : Oui = le réseau apparaît dans la matrice correspondante "
-                                         "de la page « Carnet par produit », Non = il en est retiré.")
+
+    ws = wb.create_sheet("Lignes_Produit")
+    ecrire_table(ws, "T_Lignes_Produit", ["Perimetre", "Ordre", "Libelle", "Colonne_Source", "Valeur"],
+                 [(per, i, lib, colsrc, lib) for per, lignes in LIGNES_PRODUIT for i, (lib, colsrc) in enumerate(lignes, 1)],
+                 [14, 8, 28, 18, 28], saisie_cols=(1, 2, 3, 4, 5))
+    dv5 = DataValidation(type="list", formula1='"Categorie,FAMILLE_EXT,SS_FAMILLE_EXT,UNIVERS,MARQUE_REGROUPEMENT"')
+    ws.add_data_validation(dv5)
+    dv5.add("D2:D500")
 
     ws = wb.create_sheet("Statuts")
     ecrire_table(ws, "T_Statuts", ["Code", "Libelle", "Afficher", "Ordre", "Couleur"], STATUTS, [10, 22, 10, 8, 12], saisie_cols=(1, 2, 3, 5))
@@ -267,7 +302,7 @@ def main() -> None:
         ws.cell(r, 1).number_format = "@"
 
     ws = wb.create_sheet("Colonnes_Cartes")
-    ecrire_table(ws, "T_Segments", ["Ordre", "Libelle", "Niveau", "Valeur", "Couleur"], SEGMENTS, [8, 26, 10, 28, 12], saisie_cols=(2, 3, 4, 5))
+    ecrire_table(ws, "T_Segments", ["Ordre", "Libelle", "Niveau", "Valeur", "Couleur", "Alias"], SEGMENTS, [8, 26, 10, 28, 12, 12], saisie_cols=(2, 3, 4, 5, 6))
     dv2 = DataValidation(type="list", formula1='"Pôle,DAS,Réseau"')
     ws.add_data_validation(dv2)
     dv2.add(f"C2:C{len(SEGMENTS) + 1}")

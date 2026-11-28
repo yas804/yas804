@@ -55,7 +55,7 @@ Les DAS sont déduits du **Réseau** (feuille `Reseaux`). Les catégories, famil
 | Page | Contenu |
 |---|---|
 | **Carnet PMC** | Cartes (Pôle, DAS, réseaux), indicateurs à seuils, type de client, statuts d'expédition |
-| **Carnet par produit** | 5 grands titres, chacun avec une matrice : lignes **Pôle PMC › DAS › Réseau › Zone** (cliquez sur **+** pour détailler), colonnes = catégorie, famille, sous-famille, marque ou univers, valeurs = **CA (M€)** et **volume** |
+| **Carnet par produit** | Un tableau par périmètre (PMC, REVENTE, CLASSIQUE, MODERNE, BTOB, RETAIL) : lignes produit catégorie › famille › sous-famille, **CA carnet (M€)**, part du CA, **qté carnet**, **qté échue**, % qté échue |
 | **Paramètres** | Rappel de tous les réglages du classeur |
 | **Contrôle** | Qualité des données après chaque actualisation |
 
@@ -72,6 +72,6 @@ Les DAS sont déduits du **Réseau** (feuille `Reseaux`). Les catégories, famil
 | Onglet de l'export | `Feuille_Donnees` (vide = premier onglet) |
 | Calculer à une autre date qu'aujourd'hui | `Date_Reference` |
 
-**Choisir quels réseaux apparaissent dans chaque matrice de la page « Carnet par produit »** : dans la feuille **Reseaux**, les colonnes `Categorie`, `Famille`, `Sous_Famille`, `Marque` et `Univers` prennent la valeur **Oui** (réseau affiché) ou **Non** (réseau masqué dans cette matrice ; les totaux DAS et Pôle n'incluent alors que les réseaux affichés). Exemple : la sous-famille seulement pour CLASSIQUE et MODERNE → `Sous_Famille` = Non pour tous les autres réseaux.
+**Lignes produit affichées (page « Carnet par produit »)** : feuille **Lignes_Produit**. Une ligne = un produit à afficher pour un périmètre : `Perimetre` (PMC, REVENTE, RETAIL, CLASSIQUE, MODERNE, BTOB), `Ordre`, `Libelle` (texte affiché), `Colonne_Source` (Categorie, FAMILLE_EXT ou SS_FAMILLE_EXT) et `Valeur` (valeur exacte dans PMC CA 2026, = Libelle par défaut). Ajoutez, retirez ou réordonnez les lignes, puis **Actualiser**. La page **Contrôle** signale les lignes sans correspondance (valeur mal orthographiée).
 
 Le périmètre de chaque colonne de cartes (Pôle, Distribution revente, BU Retail, Classique, Moderne, BtoB) se règle dans la feuille **Colonnes_Cartes**.

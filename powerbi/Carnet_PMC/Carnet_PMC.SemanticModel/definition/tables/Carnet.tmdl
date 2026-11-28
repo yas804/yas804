@@ -276,36 +276,6 @@ table Carnet
 		summarizeBy: none
 		sourceColumn: Ordre_Marque
 
-	column Aff_Categorie
-		dataType: boolean
-		isHidden
-		summarizeBy: none
-		sourceColumn: Aff_Categorie
-
-	column Aff_Famille
-		dataType: boolean
-		isHidden
-		summarizeBy: none
-		sourceColumn: Aff_Famille
-
-	column Aff_Sous_Famille
-		dataType: boolean
-		isHidden
-		summarizeBy: none
-		sourceColumn: Aff_Sous_Famille
-
-	column Aff_Marque
-		dataType: boolean
-		isHidden
-		summarizeBy: none
-		sourceColumn: Aff_Marque
-
-	column Aff_Univers
-		dataType: boolean
-		isHidden
-		summarizeBy: none
-		sourceColumn: Aff_Univers
-
 	partition Carnet = m
 		mode: import
 		source =
@@ -319,11 +289,9 @@ table Carnet
 				        {{"Champ_Modele", type text}, {"Colonne_Source", type text}, {"Type", type text}, {"Obligatoire", type text}}), each [Champ_Modele] <> null)),
 				    Statuts = Table.Buffer(Table.TransformColumns(Table.SelectRows(Classeur{[Item = "T_Statuts", Kind = "Table"]}[Data], each [Code] <> null),
 				        {{"Code", Txt, type text}})),
-				    ReseauxBrut = Table.SelectRows(Classeur{[Item = "T_Reseaux", Kind = "Table"]}[Data], each [Reseau] <> null),
-				    // colonnes d'affichage absentes (ancien classeur) : considérées « Oui »
-				    ReseauxComplet = List.Accumulate({"Categorie", "Famille", "Sous_Famille", "Marque", "Univers"}, ReseauxBrut, (t, c) => if Table.HasColumns(t, c) then t else Table.AddColumn(t, c, each "Oui")),
-				    Reseaux = Table.Buffer(Table.Distinct(Table.TransformColumns(ReseauxComplet,
-				        {{"Reseau", each Text.Upper(Txt(_)), type text}, {"DAS", each Text.Upper(Txt(_)), type text}, {"Categorie", each Text.Upper(Txt(_) ?? "OUI") <> "NON", type logical}, {"Famille", each Text.Upper(Txt(_) ?? "OUI") <> "NON", type logical}, {"Sous_Famille", each Text.Upper(Txt(_) ?? "OUI") <> "NON", type logical}, {"Marque", each Text.Upper(Txt(_) ?? "OUI") <> "NON", type logical}, {"Univers", each Text.Upper(Txt(_) ?? "OUI") <> "NON", type logical}}), {"Reseau"})),
+				    Reseaux = Table.Buffer(Table.Distinct(Table.TransformColumns(
+				        Table.SelectRows(Table.SelectColumns(Classeur{[Item = "T_Reseaux", Kind = "Table"]}[Data], {"Reseau", "DAS"}), each [Reseau] <> null),
+				        {{"Reseau", each Text.Upper(Txt(_)), type text}, {"DAS", each Text.Upper(Txt(_)), type text}}), {"Reseau"})),
 				    CodeBloque = Txt(P[Code_Statut_Bloque]),
 				    BloqueSiCode = Text.Upper(Txt(P[Bloque_Si_Code_Blocage]) ?? "NON") = "OUI",
 				    JoursCourt = if P[Jours_Livrable_Court] = null then 3 else P[Jours_Livrable_Court],
@@ -392,8 +360,7 @@ table Carnet
 
 				    // 3. DAS déduit du réseau (feuille Reseaux)
 				    AvecDAS = Table.NestedJoin(Nettoye, {"Reseau"}, Reseaux, {"Reseau"}, "R", JoinKind.LeftOuter),
-				    DAS = Table.TransformColumns(Table.ExpandTableColumn(AvecDAS, "R", {"DAS", "Categorie", "Famille", "Sous_Famille", "Marque", "Univers"}, {"DAS", "Aff_Categorie", "Aff_Famille", "Aff_Sous_Famille", "Aff_Marque", "Aff_Univers"}),
-				        {{"DAS", each if _ = null then "NON AFFECTÉ" else _, type text}, {"Aff_Categorie", each _ <> false, type logical}, {"Aff_Famille", each _ <> false, type logical}, {"Aff_Sous_Famille", each _ <> false, type logical}, {"Aff_Marque", each _ <> false, type logical}, {"Aff_Univers", each _ <> false, type logical}}),
+				    DAS = Table.TransformColumns(Table.ExpandTableColumn(AvecDAS, "R", {"DAS"}, {"DAS"}), {{"DAS", each if _ = null then "NON AFFECTÉ" else _, type text}}),
 
 				    // 4. Catégorisation produit depuis le référentiel « PMC CA 2026 » (clé : code article)
 				    ClasseurRef = Excel.Workbook(File.Contents(CheminReferentiel), null, true),

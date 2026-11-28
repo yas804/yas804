@@ -144,41 +144,43 @@ html_page = f"""<!doctype html><html lang=fr><meta charset=utf-8><style>
 </div><div class=tag>SIMULATION – données fictives</div></body></html>"""
 (R / "docs" / "apercu_rapport.html").write_text(html_page, encoding="utf-8")
 
-def matrice_produit(titre, cle, n=6, autres="Autres"):
-    g = defaultdict(float)
-    for x in L: g[x[cle]] += x["mt"]
-    top = [k for k, _ in sorted(g.items(), key=lambda kv: -kv[1])[:n]]
-    cats = top + [autres]
-    gc = lambda x: x[cle] if x[cle] in top else autres
-    h1 = "<tr><th rowspan=2 style='text-align:left'>DAS › Réseau › Zone</th>" + "".join(f"<th colspan=2>{c}</th>" for c in cats) + "<th colspan=2>Total</th></tr>"
-    h2 = "<tr>" + "<th>CA M€</th><th>Volume</th>" * (len(cats) + 1) + "</tr>"
-    def ligne(lib, ls, style=""):
-        cell = ""
-        for c in cats:
-            sub = [x for x in ls if gc(x) == c]
-            cell += f"<td class='r'>{sum(x['mt'] for x in sub)/1e6:.1f}</td><td class='r q'>{sum(x['q'] for x in sub):,}</td>".replace(",", " ").replace(".", ",")
-        cell += f"<td class='r'><b>{sum(x['mt'] for x in ls)/1e6:.1f}</b></td><td class='r q'><b>{sum(x['q'] for x in ls):,}</b></td>".replace(",", " ").replace(".", ",")
-        return f"<tr style='{style}'><td>{lib}</td>{cell}</tr>"
-    rows = ""
-    for dv in ["RETAIL", "REVENTE"]:
-        ls = [x for x in L if x["das"] == dv]
-        rows += ligne(f"⊟ <b>{dv}</b>", ls, "background:#F8FAFC")
-        for r in sorted({x["res"] for x in ls}):
-            rows += ligne(f"&nbsp;&nbsp;&nbsp;&nbsp;⊞ {r}", [x for x in ls if x["res"] == r])
-    rows += ligne("<b>Total (Pôle PMC)</b>", L, "background:#EEF2F7;font-weight:700")
-    return f"<div class='st'>{titre}</div><div class='c'><table class='mp'>{h1}{h2}{rows}</table></div>"
-
 for l, x in zip([l for l in exp if d(l["Date D'Origi"]) and d(l["Date D'Origi"]) <= fin_m1], L):
     a = refa.get(str(l["Article"]), {})
-    x.update(q=int(l["Qte"]), sf=a.get("SS_FAMILLE_EXT", "Non référencé"), marque=a.get("MARQUE_REGROUPEMENT", "Non référencé"), univers=a.get("UNIVERS", "Non référencé"))
-page2 = html_page.split("<div class=w>")[0].replace("</style>", """.st{background:#1E5AA8;color:#fff;font-weight:700;font-size:16px;border-radius:8px;padding:9px 14px;margin:16px 0 8px}
-.mp{width:100%;border-collapse:collapse;font-size:11.5px}.mp th{background:#13233B;color:#fff;padding:5px;font-size:11px;border:1px solid #2A3B55}
-.mp td{padding:5px;border-bottom:1px solid #E2E8F0}.q{color:#475569}</style>""") + "<div class=w>" + "".join([
-    matrice_produit("1. Carnet de commandes par catégorie de produits", "cat", autres="Autres catégories"),
-    matrice_produit("2. Carnet de commandes par famille de produits", "fam", autres="Autres familles"),
-    matrice_produit("3. Carnet de commandes par sous-famille de produits", "sf", autres="Autres sous-familles"),
-    matrice_produit("4. Carnet de commandes par marque", "marque", autres="Autres marques"),
-    matrice_produit("5. Carnet de commandes par univers", "univers", n=6, autres="Autres"),
-]) + "<div class=ft>Lignes : Pôle PMC › DAS › Réseau › Zone (cliquer sur ⊞ pour détailler) · CA = montant du carnet (échus + M + M+1) en M€ · Volume = quantité.</div></div><div class=tag>SIMULATION – données fictives</div></body></html>"
+    x.update(q=int(l["Qte"]), sf=a.get("SS_FAMILLE_EXT", "Non référencé"), marque=a.get("MARQUE_REGROUPEMENT", "Non référencé"))
+
+import sys
+sys.path.insert(0, str(R / "outils"))
+from generer_classeur import LIGNES_PRODUIT, SEGMENTS
+alias = {sg[5]: sg for sg in SEGMENTS}
+champ = {"Categorie": "cat", "FAMILLE_EXT": "fam", "SS_FAMILLE_EXT": "sf"}
+niveau = {"Categorie": 1, "FAMILLE_EXT": 2, "SS_FAMILLE_EXT": 3}
+
+def tableau_produit(per, lignes):
+    sg = alias[per]
+    if sg[2] == "DAS": base = [x for x in L if x["das"] == sg[3]]
+    elif sg[2] == "Réseau": base = [x for x in L if x["res"] == sg[3]]
+    else: base = L
+    tot = sum(x["mt"] for x in base)
+    rows = ""
+    for lib, cs in lignes:
+        ls = [x for x in base if str(x[champ[cs]]).upper() == lib.upper()]
+        if not ls: continue
+        ca = sum(x["mt"] for x in ls); q = sum(x["q"] for x in ls); qe = sum(x["q"] for x in ls if x["echu"])
+        n = niveau[cs]
+        pre = {1: "", 2: "&nbsp;&nbsp;&nbsp;&nbsp;› ", 3: "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;· "}[n]
+        coul = {1: "#13233B;font-weight:700", 2: "#1E5AA8", 3: "#64748B"}[n]
+        bg = "background:#EEF3FA" if n == 1 else ""
+        fr = lambda v, n: f"{v:,.{n}f}".replace(",", " ").replace(".", ",")
+        rows += (f"<tr style='{bg}'><td style='color:{coul}'>{pre}{html.escape(lib)}</td><td class='r'>{fr(ca/1e6, 2)}</td><td class='r'>{fr(ca/tot*100, 1)} %</td>"
+                 f"<td class='r'>{fr(q, 0)}</td><td class='r o'>{fr(qe, 0)}</td><td class='r'>{pill(qe/q if q else 0)}</td></tr>")
+    couleur = "#0F766E" if per == "PMC" else "#1E5AA8"
+    return (f"<div><div class='st' style='background:{couleur}'>{sg[1]}</div><div class='c'><table class='tp'><tr><th style='text-align:left'>Produit</th>"
+            f"<th>CA carnet (M€)</th><th>Part du CA</th><th>Qté carnet</th><th>Qté échue</th><th>% qté échue</th></tr>{rows}</table></div></div>")
+
+blocs = [tableau_produit(per, lignes) for per, lignes in LIGNES_PRODUIT]
+page2 = html_page.split("<div class=w>")[0].replace("</style>", """.st{color:#fff;font-weight:700;font-size:15px;border-radius:8px;padding:8px 14px;margin:16px 0 6px}
+.tp{width:100%;border-collapse:collapse;font-size:12px}.tp th{font-size:11px;color:#64748B;text-align:right;padding:5px 6px;border-bottom:1px solid #CBD5E1}
+.tp td{padding:5px 6px;border-bottom:1px solid #EEF2F7}.g6{display:grid;grid-template-columns:770px 770px;gap:0 12px}</style>""") + \
+    "<div class=w><div class=g6>" + "".join(blocs) + "</div><div class=ft>Fond bleu clair = catégorie · › famille · · sous-famille · CA carnet = échus + M + M+1 · pastille % qté échue : vert &lt; 12,5 % · orange &lt; 13,5 % · rouge au-delà.</div></div><div class=tag>SIMULATION – données fictives</div></body></html>"
 (R / "docs" / "apercu_produit.html").write_text(page2, encoding="utf-8")
 print("docs/apercu_rapport.html", len(L), "lignes en carnet")

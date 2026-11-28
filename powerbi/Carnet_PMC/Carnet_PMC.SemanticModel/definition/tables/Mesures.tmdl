@@ -146,55 +146,10 @@ table Mesures
 		formatString: #,0
 		displayFolder: 1. Carnet
 
-	measure 'CA M (Categorie)' =
-			CALCULATE ( [Carnet total M], Carnet[Aff_Categorie] = TRUE () )
-		formatString: #,0.0
-		displayFolder: 8. Carnet par produit
-
-	measure 'CA M (Famille)' =
-			CALCULATE ( [Carnet total M], Carnet[Aff_Famille] = TRUE () )
-		formatString: #,0.0
-		displayFolder: 8. Carnet par produit
-
-	measure 'CA M (Sous_Famille)' =
-			CALCULATE ( [Carnet total M], Carnet[Aff_Sous_Famille] = TRUE () )
-		formatString: #,0.0
-		displayFolder: 8. Carnet par produit
-
-	measure 'CA M (Marque)' =
-			CALCULATE ( [Carnet total M], Carnet[Aff_Marque] = TRUE () )
-		formatString: #,0.0
-		displayFolder: 8. Carnet par produit
-
-	measure 'CA M (Univers)' =
-			CALCULATE ( [Carnet total M], Carnet[Aff_Univers] = TRUE () )
-		formatString: #,0.0
-		displayFolder: 8. Carnet par produit
-
-	measure 'Volume (Categorie)' =
-			CALCULATE ( [Volume], Carnet[Aff_Categorie] = TRUE () )
+	measure 'Qté échue' =
+			CALCULATE ( [Volume], Carnet[Est_Echu] = TRUE () )
 		formatString: #,0
-		displayFolder: 8. Carnet par produit
-
-	measure 'Volume (Famille)' =
-			CALCULATE ( [Volume], Carnet[Aff_Famille] = TRUE () )
-		formatString: #,0
-		displayFolder: 8. Carnet par produit
-
-	measure 'Volume (Sous_Famille)' =
-			CALCULATE ( [Volume], Carnet[Aff_Sous_Famille] = TRUE () )
-		formatString: #,0
-		displayFolder: 8. Carnet par produit
-
-	measure 'Volume (Marque)' =
-			CALCULATE ( [Volume], Carnet[Aff_Marque] = TRUE () )
-		formatString: #,0
-		displayFolder: 8. Carnet par produit
-
-	measure 'Volume (Univers)' =
-			CALCULATE ( [Volume], Carnet[Aff_Univers] = TRUE () )
-		formatString: #,0
-		displayFolder: 8. Carnet par produit
+		displayFolder: 1. Carnet
 
 	measure 'Carnet M+1' =
 			CALCULATE ( [Carnet total], Carnet[Est_M1] = TRUE () )
@@ -538,6 +493,162 @@ table Mesures
 	measure 'Titre catégorie' =
 			"Carnet par catégorie · " & [Libellé colonne]
 		displayFolder: 7. Cartes par colonne
+
+	measure 'CA carnet M (périmètre)' =
+			VAR _niv = SELECTEDVALUE ( Lignes_Produit[Niveau_Perimetre] )
+			VAR _vp = SELECTEDVALUE ( Lignes_Produit[Valeur_Perimetre] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [Carnet total M], KEEPFILTERS ( TREATAS ( { _vp }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [Carnet total M], KEEPFILTERS ( TREATAS ( { _vp }, Carnet[Reseau] ) ) ),
+			        "Pôle", [Carnet total M]
+			    )
+		formatString: #,0.00
+		displayFolder: 8. Carnet par produit
+
+	measure 'Qté carnet (périmètre)' =
+			VAR _niv = SELECTEDVALUE ( Lignes_Produit[Niveau_Perimetre] )
+			VAR _vp = SELECTEDVALUE ( Lignes_Produit[Valeur_Perimetre] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [Volume], KEEPFILTERS ( TREATAS ( { _vp }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [Volume], KEEPFILTERS ( TREATAS ( { _vp }, Carnet[Reseau] ) ) ),
+			        "Pôle", [Volume]
+			    )
+		formatString: #,0
+		displayFolder: 8. Carnet par produit
+
+	measure 'Qté échue (périmètre)' =
+			VAR _niv = SELECTEDVALUE ( Lignes_Produit[Niveau_Perimetre] )
+			VAR _vp = SELECTEDVALUE ( Lignes_Produit[Valeur_Perimetre] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [Qté échue], KEEPFILTERS ( TREATAS ( { _vp }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [Qté échue], KEEPFILTERS ( TREATAS ( { _vp }, Carnet[Reseau] ) ) ),
+			        "Pôle", [Qté échue]
+			    )
+		formatString: #,0
+		displayFolder: 8. Carnet par produit
+
+	measure 'Nb lignes export (périmètre)' =
+			VAR _niv = SELECTEDVALUE ( Lignes_Produit[Niveau_Perimetre] )
+			VAR _vp = SELECTEDVALUE ( Lignes_Produit[Valeur_Perimetre] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [Nb lignes export], KEEPFILTERS ( TREATAS ( { _vp }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [Nb lignes export], KEEPFILTERS ( TREATAS ( { _vp }, Carnet[Reseau] ) ) ),
+			        "Pôle", [Nb lignes export]
+			    )
+		formatString: #,0
+		displayFolder: 8. Carnet par produit
+
+	measure 'CA carnet M (ligne)' =
+			VAR _champ = SELECTEDVALUE ( Lignes_Produit[Champ] )
+			VAR _val = SELECTEDVALUE ( Lignes_Produit[Valeur_Cible] )
+			RETURN
+			    SWITCH ( _champ,
+			        "Categorie", CALCULATE ( [CA carnet M (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Categorie] ) ) ),
+			        "Famille", CALCULATE ( [CA carnet M (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Famille_Produit] ) ) ),
+			        "Sous_Famille", CALCULATE ( [CA carnet M (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Sous_Famille] ) ) ),
+			        "Marque", CALCULATE ( [CA carnet M (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Marque] ) ) ),
+			        "Univers", CALCULATE ( [CA carnet M (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Univers] ) ) )
+			    )
+		formatString: #,0.00
+		displayFolder: 8. Carnet par produit
+
+	measure 'Qté carnet (ligne)' =
+			VAR _champ = SELECTEDVALUE ( Lignes_Produit[Champ] )
+			VAR _val = SELECTEDVALUE ( Lignes_Produit[Valeur_Cible] )
+			RETURN
+			    SWITCH ( _champ,
+			        "Categorie", CALCULATE ( [Qté carnet (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Categorie] ) ) ),
+			        "Famille", CALCULATE ( [Qté carnet (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Famille_Produit] ) ) ),
+			        "Sous_Famille", CALCULATE ( [Qté carnet (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Sous_Famille] ) ) ),
+			        "Marque", CALCULATE ( [Qté carnet (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Marque] ) ) ),
+			        "Univers", CALCULATE ( [Qté carnet (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Univers] ) ) )
+			    )
+		formatString: #,0
+		displayFolder: 8. Carnet par produit
+
+	measure 'Qté échue (ligne)' =
+			VAR _champ = SELECTEDVALUE ( Lignes_Produit[Champ] )
+			VAR _val = SELECTEDVALUE ( Lignes_Produit[Valeur_Cible] )
+			RETURN
+			    SWITCH ( _champ,
+			        "Categorie", CALCULATE ( [Qté échue (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Categorie] ) ) ),
+			        "Famille", CALCULATE ( [Qté échue (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Famille_Produit] ) ) ),
+			        "Sous_Famille", CALCULATE ( [Qté échue (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Sous_Famille] ) ) ),
+			        "Marque", CALCULATE ( [Qté échue (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Marque] ) ) ),
+			        "Univers", CALCULATE ( [Qté échue (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Univers] ) ) )
+			    )
+		formatString: #,0
+		displayFolder: 8. Carnet par produit
+
+	measure 'Nb lignes export (ligne)' =
+			VAR _champ = SELECTEDVALUE ( Lignes_Produit[Champ] )
+			VAR _val = SELECTEDVALUE ( Lignes_Produit[Valeur_Cible] )
+			RETURN
+			    SWITCH ( _champ,
+			        "Categorie", CALCULATE ( [Nb lignes export (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Categorie] ) ) ),
+			        "Famille", CALCULATE ( [Nb lignes export (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Famille_Produit] ) ) ),
+			        "Sous_Famille", CALCULATE ( [Nb lignes export (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Sous_Famille] ) ) ),
+			        "Marque", CALCULATE ( [Nb lignes export (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Marque] ) ) ),
+			        "Univers", CALCULATE ( [Nb lignes export (périmètre)], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Univers] ) ) )
+			    )
+		formatString: #,0
+		displayFolder: 8. Carnet par produit
+
+	measure '% qté échue (ligne)' =
+			DIVIDE ( [Qté échue (ligne)], [Qté carnet (ligne)] )
+		formatString: 0.0 %
+		displayFolder: 8. Carnet par produit
+
+	measure 'Part du CA (ligne)' =
+			DIVIDE ( [CA carnet M (ligne)], [CA carnet M (périmètre)] )
+		formatString: 0.0 %
+		displayFolder: 8. Carnet par produit
+
+	measure 'Couleur % qté échue (ligne)' =
+			VAR _v = [% qté échue (ligne)]
+			RETURN
+			    SWITCH ( TRUE (),
+			        ISBLANK ( _v ), "#64748B",
+			        _v < [Seuil échu vert], "#15803D",
+			        _v < [Seuil échu orange], "#B45309",
+			        "#B91C1C"
+			    )
+		displayFolder: 8. Carnet par produit
+
+	measure 'Fond % qté échue (ligne)' =
+			VAR _v = [% qté échue (ligne)]
+			RETURN
+			    SWITCH ( TRUE (),
+			        ISBLANK ( _v ), "#FFFFFF",
+			        _v < [Seuil échu vert], "#DCFCE7",
+			        _v < [Seuil échu orange], "#FEF3C7",
+			        "#FEE2E2"
+			    )
+		displayFolder: 8. Carnet par produit
+
+	measure 'Couleur libellé produit' =
+			SWITCH ( SELECTEDVALUE ( Lignes_Produit[Niveau_Produit] ), 1, "#13233B", 2, "#1E5AA8", "#64748B" )
+		displayFolder: 8. Carnet par produit
+
+	measure 'Fond ligne produit' =
+			IF ( SELECTEDVALUE ( Lignes_Produit[Niveau_Produit] ) = 1, "#EEF3FA", "#FFFFFF" )
+		displayFolder: 8. Carnet par produit
+
+	measure 'Titre périmètre produit' =
+			COALESCE ( SELECTEDVALUE ( Lignes_Produit[Libelle_Perimetre] ), SELECTEDVALUE ( Lignes_Produit[Perimetre] ) )
+		displayFolder: 8. Carnet par produit
+
+	measure 'Correspondance (ligne)' =
+			IF ( [Nb lignes export (ligne)] > 0, "OK", "Aucune ligne trouvée" )
+		displayFolder: 6. Contrôle
+
+	measure 'Couleur correspondance (ligne)' =
+			IF ( [Nb lignes export (ligne)] > 0, "#15803D", "#B91C1C" )
+		displayFolder: 6. Contrôle
 
 	measure 'Carnet total (col)' =
 			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )

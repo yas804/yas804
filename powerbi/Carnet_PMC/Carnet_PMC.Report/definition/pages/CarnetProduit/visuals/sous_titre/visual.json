@@ -6,7 +6,7 @@
     "y": 42.0,
     "z": 200,
     "height": 24.0,
-    "width": 900.0,
+    "width": 1100.0,
     "tabOrder": 200
   },
   "visual": {
@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Lignes : Pôle PMC › DAS › Réseau › Zone (+ pour détailler) · réseaux affichés par matrice : feuille Reseaux du classeur (Oui / Non)",
+                    "value": "Carnet par produit et par périmètre · CA carnet (échus + M + M+1) en M€ · quantités en unités · lignes produit : feuille Lignes_Produit",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9pt",

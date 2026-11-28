@@ -28,7 +28,7 @@
               },
               "queryRef": "Reseaux.Reseau",
               "nativeQueryRef": "Reseau",
-              "displayName": "Réseau"
+              "displayName": "Réseau (export)"
             },
             {
               "field": {
@@ -44,81 +44,6 @@
               "queryRef": "Reseaux.DAS",
               "nativeQueryRef": "DAS",
               "displayName": "DAS"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Reseaux"
-                    }
-                  },
-                  "Property": "Categorie"
-                }
-              },
-              "queryRef": "Reseaux.Categorie",
-              "nativeQueryRef": "Categorie",
-              "displayName": "Cat."
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Reseaux"
-                    }
-                  },
-                  "Property": "Famille"
-                }
-              },
-              "queryRef": "Reseaux.Famille",
-              "nativeQueryRef": "Famille",
-              "displayName": "Fam."
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Reseaux"
-                    }
-                  },
-                  "Property": "Sous_Famille"
-                }
-              },
-              "queryRef": "Reseaux.Sous_Famille",
-              "nativeQueryRef": "Sous_Famille",
-              "displayName": "S-fam."
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Reseaux"
-                    }
-                  },
-                  "Property": "Marque"
-                }
-              },
-              "queryRef": "Reseaux.Marque",
-              "nativeQueryRef": "Marque",
-              "displayName": "Marq."
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Reseaux"
-                    }
-                  },
-                  "Property": "Univers"
-                }
-              },
-              "queryRef": "Reseaux.Univers",
-              "nativeQueryRef": "Univers",
-              "displayName": "Univ."
             }
           ]
         }

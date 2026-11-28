@@ -11,7 +11,7 @@ from __future__ import annotations
 import textwrap
 from pathlib import Path
 
-from generer_classeur import AFFICHAGE, COLONNES, PARAMETRES
+from generer_classeur import COLONNES, PARAMETRES
 
 RACINE = Path(__file__).resolve().parents[1]
 SORTIE = RACINE / "powerbi" / "modele_carnet.tmdl"
@@ -146,12 +146,52 @@ M_RESEAUX = """
 let
     Source = Excel.Workbook(File.Contents(CheminParametres), null, true),
     T = Source{[Item = "T_Reseaux", Kind = "Table"]}[Data],
-    Lignes0 = Table.SelectRows(T, each [Reseau] <> null),
-    Lignes = List.Accumulate({"Categorie", "Famille", "Sous_Famille", "Marque", "Univers"}, Lignes0, (t, c) => if Table.HasColumns(t, c) then t else Table.AddColumn(t, c, each "Oui")),
-    Typage = Table.TransformColumns(Lignes, {{"Reseau", each Text.Upper(Text.Trim(Text.From(_))), type text}, {"DAS", each Text.Upper(Text.Trim(Text.From(_))), type text}}),
-    Affichage = Table.TransformColumns(Typage, List.Transform({"Categorie", "Famille", "Sous_Famille", "Marque", "Univers"}, (c) => {c, each if _ = null then "Oui" else Text.Trim(Text.From(_)), type text}))
+    Lignes = Table.SelectRows(Table.SelectColumns(T, {"Reseau", "DAS"}), each [Reseau] <> null),
+    Typage = Table.TransformColumns(Lignes, {{"Reseau", each Text.Upper(Text.Trim(Text.From(_))), type text}, {"DAS", each Text.Upper(Text.Trim(Text.From(_))), type text}})
 in
-    Affichage
+    Typage
+"""
+
+M_LIGNES_PRODUIT = """
+let
+    Source = Excel.Workbook(File.Contents(CheminParametres), null, true),
+    Txt = (v) => if v = null then null else Text.Trim(Text.From(v, "fr-FR")),
+    TParam = Table.SelectRows(Source{[Item = "T_Parametres", Kind = "Table"]}[Data], each [Parametre] <> null),
+    P = Record.FromList(TParam[Valeur], List.Transform(TParam[Parametre], Text.Trim)),
+    // colonnes de cartes : alias (PMC, REVENTE, CLASSIQUE…) -> niveau et valeur du périmètre
+    Seg0 = Table.SelectRows(Source{[Item = "T_Segments", Kind = "Table"]}[Data], each [Libelle] <> null),
+    Seg1 = if Table.HasColumns(Seg0, "Alias") then Seg0 else Table.AddColumn(Seg0, "Alias", each [Libelle]),
+    Seg = Table.TransformColumns(Table.SelectColumns(Seg1, {"Alias", "Ordre", "Libelle", "Niveau", "Valeur"}),
+        {{"Alias", each Text.Upper(Txt(_)), type text}, {"Valeur", each if _ = null then null else Text.Upper(Txt(_)), type text}}),
+    // lignes produit
+    T = Table.SelectRows(Source{[Item = "T_Lignes_Produit", Kind = "Table"]}[Data], each [Perimetre] <> null and [Libelle] <> null),
+    Typage = Table.TransformColumns(T, {{"Perimetre", each Text.Upper(Txt(_)), type text}, {"Libelle", Txt, type text},
+        {"Colonne_Source", Txt, type text}, {"Valeur", Txt, type text}, {"Ordre", each try Number.From(_) otherwise 999, type number}}),
+    Cible = Table.AddColumn(Typage, "Valeur_Cible", each if [Valeur] = null or [Valeur] = "" then [Libelle] else [Valeur], type text),
+    U = (v) => Text.Upper(Txt(v) ?? ""),
+    Champ = Table.AddColumn(Cible, "Champ", each
+        let c = U([Colonne_Source]) in
+        if c = U(P[Ref_Categorie]) or c = "CATEGORIE" then "Categorie"
+        else if c = U(P[Ref_Sous_Famille]) or c = "SOUS-FAMILLE" or c = "SOUS_FAMILLE" then "Sous_Famille"
+        else if c = U(P[Ref_Famille]) or c = "FAMILLE" then "Famille"
+        else if c = U(P[Ref_Marque]) or c = "MARQUE" then "Marque"
+        else if c = U(P[Ref_Univers]) or c = "UNIVERS" then "Univers"
+        else "Inconnu", type text),
+    Niveau = Table.AddColumn(Champ, "Niveau_Produit", each if [Champ] = "Sous_Famille" then 3 else if [Champ] = "Famille" then 2 else 1, Int64.Type),
+    Joint = Table.NestedJoin(Niveau, {"Perimetre"}, Seg, {"Alias"}, "S", JoinKind.LeftOuter),
+    Etendu = Table.ExpandTableColumn(Joint, "S", {"Ordre", "Libelle", "Niveau", "Valeur"}, {"Ordre_Perimetre", "Libelle_Perimetre", "Niveau_Perimetre", "Valeur_Perimetre"}),
+    Defauts = Table.TransformColumns(Etendu, {{"Ordre_Perimetre", each if _ = null then 99 else _, Int64.Type},
+        {"Libelle_Perimetre", each _, type text}, {"Niveau_Perimetre", each if _ = null then "Inconnu" else _, type text}, {"Valeur_Perimetre", each _, type text}}),
+    Unique = Table.Distinct(Defauts, {"Perimetre", "Champ", "Valeur_Cible"}),
+    Tri = Table.Sort(Unique, {{"Ordre_Perimetre", Order.Ascending}, {"Ordre", Order.Ascending}}),
+    Index = Table.AddIndexColumn(Tri, "Ordre_Global", 1, 1, Int64.Type),
+    // retrait selon le niveau + caractères invisibles pour rendre chaque libellé unique (tri)
+    Affiche = Table.AddColumn(Index, "Libelle_Affiche", each
+        (if [Niveau_Produit] = 3 then Text.Repeat(Character.FromNumber(160), 10) & "· "
+         else if [Niveau_Produit] = 2 then Text.Repeat(Character.FromNumber(160), 5) & "› " else "")
+        & [Libelle] & Text.Repeat(Character.FromNumber(8203), [Ordre_Global]), type text)
+in
+    Affiche
 """
 
 M_CARNET = """
@@ -165,11 +205,9 @@ let
         {{"Champ_Modele", type text}, {"Colonne_Source", type text}, {"Type", type text}, {"Obligatoire", type text}}), each [Champ_Modele] <> null)),
     Statuts = Table.Buffer(Table.TransformColumns(Table.SelectRows(Classeur{[Item = "T_Statuts", Kind = "Table"]}[Data], each [Code] <> null),
         {{"Code", Txt, type text}})),
-    ReseauxBrut = Table.SelectRows(Classeur{[Item = "T_Reseaux", Kind = "Table"]}[Data], each [Reseau] <> null),
-    // colonnes d'affichage absentes (ancien classeur) : considérées « Oui »
-    ReseauxComplet = List.Accumulate({"Categorie", "Famille", "Sous_Famille", "Marque", "Univers"}, ReseauxBrut, (t, c) => if Table.HasColumns(t, c) then t else Table.AddColumn(t, c, each "Oui")),
-    Reseaux = Table.Buffer(Table.Distinct(Table.TransformColumns(ReseauxComplet,
-        {{"Reseau", each Text.Upper(Txt(_)), type text}, {"DAS", each Text.Upper(Txt(_)), type text}, {"Categorie", each Text.Upper(Txt(_) ?? "OUI") <> "NON", type logical}, {"Famille", each Text.Upper(Txt(_) ?? "OUI") <> "NON", type logical}, {"Sous_Famille", each Text.Upper(Txt(_) ?? "OUI") <> "NON", type logical}, {"Marque", each Text.Upper(Txt(_) ?? "OUI") <> "NON", type logical}, {"Univers", each Text.Upper(Txt(_) ?? "OUI") <> "NON", type logical}}), {"Reseau"})),
+    Reseaux = Table.Buffer(Table.Distinct(Table.TransformColumns(
+        Table.SelectRows(Table.SelectColumns(Classeur{[Item = "T_Reseaux", Kind = "Table"]}[Data], {"Reseau", "DAS"}), each [Reseau] <> null),
+        {{"Reseau", each Text.Upper(Txt(_)), type text}, {"DAS", each Text.Upper(Txt(_)), type text}}), {"Reseau"})),
     CodeBloque = Txt(P[Code_Statut_Bloque]),
     BloqueSiCode = Text.Upper(Txt(P[Bloque_Si_Code_Blocage]) ?? "NON") = "OUI",
     JoursCourt = if P[Jours_Livrable_Court] = null then 3 else P[Jours_Livrable_Court],
@@ -238,8 +276,7 @@ let
 
     // 3. DAS déduit du réseau (feuille Reseaux)
     AvecDAS = Table.NestedJoin(Nettoye, {"Reseau"}, Reseaux, {"Reseau"}, "R", JoinKind.LeftOuter),
-    DAS = Table.TransformColumns(Table.ExpandTableColumn(AvecDAS, "R", {"DAS", "Categorie", "Famille", "Sous_Famille", "Marque", "Univers"}, {"DAS", "Aff_Categorie", "Aff_Famille", "Aff_Sous_Famille", "Aff_Marque", "Aff_Univers"}),
-        {{"DAS", each if _ = null then "NON AFFECTÉ" else _, type text}, {"Aff_Categorie", each _ <> false, type logical}, {"Aff_Famille", each _ <> false, type logical}, {"Aff_Sous_Famille", each _ <> false, type logical}, {"Aff_Marque", each _ <> false, type logical}, {"Aff_Univers", each _ <> false, type logical}}),
+    DAS = Table.TransformColumns(Table.ExpandTableColumn(AvecDAS, "R", {"DAS"}, {"DAS"}), {{"DAS", each if _ = null then "NON AFFECTÉ" else _, type text}}),
 
     // 4. Catégorisation produit depuis le référentiel « PMC CA 2026 » (clé : code article)
     ClasseurRef = Excel.Workbook(File.Contents(CheminReferentiel), null, true),
@@ -447,8 +484,7 @@ MESURES: list[tuple] = [
     ("Carnet échus", "CALCULATE ( [Carnet total], Carnet[Est_Echu] = TRUE () )", F_EUR, "1. Carnet"),
     ("Reste du carnet", "[Carnet total] - [Carnet échus]", F_EUR, "1. Carnet"),
     ("Volume", BASE.format(agg="SUM ( Carnet[Quantite] )"), "#,0", "1. Carnet"),
-    *[(f"CA M ({a})", f"CALCULATE ( [Carnet total M], Carnet[Aff_{a}] = TRUE () )", '#,0.0', "8. Carnet par produit") for a in AFFICHAGE],
-    *[(f"Volume ({a})", f"CALCULATE ( [Volume], Carnet[Aff_{a}] = TRUE () )", "#,0", "8. Carnet par produit") for a in AFFICHAGE],
+    ("Qté échue", "CALCULATE ( [Volume], Carnet[Est_Echu] = TRUE () )", "#,0", "1. Carnet"),
     ("Carnet M+1", "CALCULATE ( [Carnet total], Carnet[Est_M1] = TRUE () )", F_EUR, "1. Carnet"),
     ("Carnet mois M (hors échus)", "[Carnet livrable (échus + mois)] - [Carnet échus]", F_EUR, "1. Carnet"),
     ("Carnet bloqué", "CALCULATE ( [Carnet total], Carnet[Est_Bloque] = TRUE () )", F_EUR, "1. Carnet"),
@@ -598,6 +634,53 @@ MESURES += [
     ("Titre catégorie", '"Carnet par catégorie · " & [Libellé colonne]', None, "7. Cartes par colonne"),
 ]
 
+# ---------------------------------------------------------------- 8. Carnet par produit (table Lignes_Produit, sans relation)
+def perimetre_produit(m: str) -> str:
+    return f"""
+        VAR _niv = SELECTEDVALUE ( Lignes_Produit[Niveau_Perimetre] )
+        VAR _vp = SELECTEDVALUE ( Lignes_Produit[Valeur_Perimetre] )
+        RETURN
+            SWITCH ( _niv,
+                "DAS", CALCULATE ( [{m}], KEEPFILTERS ( TREATAS ( {{ _vp }}, Carnet[DAS] ) ) ),
+                "Réseau", CALCULATE ( [{m}], KEEPFILTERS ( TREATAS ( {{ _vp }}, Carnet[Reseau] ) ) ),
+                "Pôle", [{m}]
+            )
+    """
+
+
+def ligne_produit(m: str) -> str:
+    cols = {"Categorie": "Categorie", "Famille": "Famille_Produit", "Sous_Famille": "Sous_Famille", "Marque": "Marque", "Univers": "Univers"}
+    branches = ",\n                ".join(f'"{k}", CALCULATE ( [{m}], KEEPFILTERS ( TREATAS ( {{{{ _val }}}}, Carnet[{c}] ) ) )' for k, c in cols.items())
+    return f"""
+        VAR _champ = SELECTEDVALUE ( Lignes_Produit[Champ] )
+        VAR _val = SELECTEDVALUE ( Lignes_Produit[Valeur_Cible] )
+        RETURN
+            SWITCH ( _champ,
+                {branches}
+            )
+    """.replace("{{", "{").replace("}}", "}")
+
+
+MESURES += [
+    ("CA carnet M (périmètre)", perimetre_produit("Carnet total M"), '#,0.00', "8. Carnet par produit"),
+    ("Qté carnet (périmètre)", perimetre_produit("Volume"), "#,0", "8. Carnet par produit"),
+    ("Qté échue (périmètre)", perimetre_produit("Qté échue"), "#,0", "8. Carnet par produit"),
+    ("Nb lignes export (périmètre)", perimetre_produit("Nb lignes export"), "#,0", "8. Carnet par produit"),
+    ("CA carnet M (ligne)", ligne_produit("CA carnet M (périmètre)"), '#,0.00', "8. Carnet par produit"),
+    ("Qté carnet (ligne)", ligne_produit("Qté carnet (périmètre)"), "#,0", "8. Carnet par produit"),
+    ("Qté échue (ligne)", ligne_produit("Qté échue (périmètre)"), "#,0", "8. Carnet par produit"),
+    ("Nb lignes export (ligne)", ligne_produit("Nb lignes export (périmètre)"), "#,0", "8. Carnet par produit"),
+    ("% qté échue (ligne)", "DIVIDE ( [Qté échue (ligne)], [Qté carnet (ligne)] )", F_PCT, "8. Carnet par produit"),
+    ("Part du CA (ligne)", "DIVIDE ( [CA carnet M (ligne)], [CA carnet M (périmètre)] )", F_PCT, "8. Carnet par produit"),
+    ("Couleur % qté échue (ligne)", pastille("[% qté échue (ligne)]", "[Seuil échu vert]", "[Seuil échu orange]", VERT, ORANGE, ROUGE, vide=GRIS), None, "8. Carnet par produit"),
+    ("Fond % qté échue (ligne)", pastille("[% qté échue (ligne)]", "[Seuil échu vert]", "[Seuil échu orange]", VERT_F, ORANGE_F, ROUGE_F), None, "8. Carnet par produit"),
+    ("Couleur libellé produit", 'SWITCH ( SELECTEDVALUE ( Lignes_Produit[Niveau_Produit] ), 1, "#13233B", 2, "#1E5AA8", "#64748B" )', None, "8. Carnet par produit"),
+    ("Fond ligne produit", 'IF ( SELECTEDVALUE ( Lignes_Produit[Niveau_Produit] ) = 1, "#EEF3FA", "#FFFFFF" )', None, "8. Carnet par produit"),
+    ("Titre périmètre produit", 'COALESCE ( SELECTEDVALUE ( Lignes_Produit[Libelle_Perimetre] ), SELECTEDVALUE ( Lignes_Produit[Perimetre] ) )', None, "8. Carnet par produit"),
+    ("Correspondance (ligne)", 'IF ( [Nb lignes export (ligne)] > 0, "OK", "Aucune ligne trouvée" )', None, "6. Contrôle"),
+    ("Couleur correspondance (ligne)", f'IF ( [Nb lignes export (ligne)] > 0, "{VERT}", "{ROUGE}" )', None, "6. Contrôle"),
+]
+
 FORMATS = {m[0]: m[2] for m in MESURES}
 FORMATS_DYN = {m[0]: m[5] for m in MESURES if len(m) > 5}
 A_ENVELOPPER = (CARTES + CARTES_TXT + [f"{b} M" for b in M_BASES[:4]]
@@ -646,8 +729,14 @@ def objets_modele() -> list[tuple[str, str, str]]:
     parties.append(("table", "Segments", table("Segments", [colonne("Ordre", "int64", cache=True), colonne("Libelle", "string", tri="Ordre"),
                                       colonne("Niveau", "string"), colonne("Valeur", "string"), colonne("Couleur", "string", cache=True)], M_SEGMENTS)))
 
-    parties.append(("table", "Reseaux", table("Reseaux", [colonne("Reseau", "string"), colonne("DAS", "string")]
-                                              + [colonne(a, "string") for a in AFFICHAGE], M_RESEAUX)))
+    parties.append(("table", "Reseaux", table("Reseaux", [colonne("Reseau", "string"), colonne("DAS", "string")], M_RESEAUX)))
+
+    parties.append(("table", "Lignes_Produit", table("Lignes_Produit", [
+        colonne("Perimetre", "string"), colonne("Ordre", "double", cache=True), colonne("Libelle", "string"),
+        colonne("Colonne_Source", "string"), colonne("Valeur", "string"), colonne("Valeur_Cible", "string"),
+        colonne("Champ", "string"), colonne("Niveau_Produit", "int64"), colonne("Ordre_Perimetre", "int64", cache=True),
+        colonne("Libelle_Perimetre", "string"), colonne("Niveau_Perimetre", "string"), colonne("Valeur_Perimetre", "string"),
+        colonne("Ordre_Global", "int64", cache=True), colonne("Libelle_Affiche", "string", tri="Ordre_Global")], M_LIGNES_PRODUIT)))
 
     parties.append(("table", "Statuts", table("Statuts", [colonne("Code", "string"), colonne("Libelle", "string", tri="Ordre"), colonne("Afficher", "string"),
                                      colonne("Ordre", "int64", cache=True), colonne("Couleur", "string")], M_STATUTS)))
@@ -689,7 +778,6 @@ def objets_modele() -> list[tuple[str, str, str]]:
         colonne("Ordre_Sous_Famille", "int64", cache=True),
         colonne("Marque_Groupe", "string", tri="Ordre_Marque"),
         colonne("Ordre_Marque", "int64", cache=True),
-        *[colonne(f"Aff_{a}", "boolean", cache=True) for a in AFFICHAGE],
     ]
     parties.append(("table", "Carnet", table("Carnet", cols, M_CARNET)))
 

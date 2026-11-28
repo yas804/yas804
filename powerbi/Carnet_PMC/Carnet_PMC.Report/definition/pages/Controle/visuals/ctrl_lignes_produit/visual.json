@@ -1,106 +1,79 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
-  "name": "matrice_marque",
+  "name": "ctrl_lignes_produit",
   "position": {
     "x": 24.0,
-    "y": 1664.0,
-    "z": 1100,
-    "height": 440.0,
+    "y": 990.0,
+    "z": 1500,
+    "height": 520.0,
     "width": 1552.0,
-    "tabOrder": 1100
+    "tabOrder": 1500
   },
   "visual": {
-    "visualType": "pivotTable",
+    "visualType": "tableEx",
     "query": {
       "queryState": {
-        "Rows": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Carnet"
-                    }
-                  },
-                  "Property": "DAS"
-                }
-              },
-              "queryRef": "Carnet.DAS",
-              "nativeQueryRef": "DAS",
-              "displayName": "DAS",
-              "active": true
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Carnet"
-                    }
-                  },
-                  "Property": "Reseau"
-                }
-              },
-              "queryRef": "Carnet.Reseau",
-              "nativeQueryRef": "Reseau",
-              "displayName": "Réseau",
-              "active": true
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Carnet"
-                    }
-                  },
-                  "Property": "Zone"
-                }
-              },
-              "queryRef": "Carnet.Zone",
-              "nativeQueryRef": "Zone",
-              "displayName": "Zone",
-              "active": true
-            }
-          ]
-        },
-        "Columns": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Carnet"
-                    }
-                  },
-                  "Property": "Marque_Groupe"
-                }
-              },
-              "queryRef": "Carnet.Marque_Groupe",
-              "nativeQueryRef": "Marque_Groupe",
-              "displayName": "Marque",
-              "active": true
-            }
-          ]
-        },
         "Values": {
           "projections": [
             {
               "field": {
-                "Measure": {
+                "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Mesures"
+                      "Entity": "Lignes_Produit"
                     }
                   },
-                  "Property": "CA M (Marque)"
+                  "Property": "Perimetre"
                 }
               },
-              "queryRef": "Mesures.CA M (Marque)",
-              "nativeQueryRef": "CA M (Marque)",
-              "displayName": "CA carnet (M€)"
+              "queryRef": "Lignes_Produit.Perimetre",
+              "nativeQueryRef": "Perimetre",
+              "displayName": "Périmètre"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Lignes_Produit"
+                    }
+                  },
+                  "Property": "Libelle_Affiche"
+                }
+              },
+              "queryRef": "Lignes_Produit.Libelle_Affiche",
+              "nativeQueryRef": "Libelle_Affiche",
+              "displayName": "Ligne produit"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Lignes_Produit"
+                    }
+                  },
+                  "Property": "Colonne_Source"
+                }
+              },
+              "queryRef": "Lignes_Produit.Colonne_Source",
+              "nativeQueryRef": "Colonne_Source",
+              "displayName": "Colonne PMC CA 2026"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Lignes_Produit"
+                    }
+                  },
+                  "Property": "Valeur_Cible"
+                }
+              },
+              "queryRef": "Lignes_Produit.Valeur_Cible",
+              "nativeQueryRef": "Valeur_Cible",
+              "displayName": "Valeur recherchée"
             },
             {
               "field": {
@@ -110,12 +83,27 @@
                       "Entity": "Mesures"
                     }
                   },
-                  "Property": "Volume (Marque)"
+                  "Property": "Nb lignes export (ligne)"
                 }
               },
-              "queryRef": "Mesures.Volume (Marque)",
-              "nativeQueryRef": "Volume (Marque)",
-              "displayName": "Volume (qté)"
+              "queryRef": "Mesures.Nb lignes export (ligne)",
+              "nativeQueryRef": "Nb lignes export (ligne)",
+              "displayName": "Lignes trouvées"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Correspondance (ligne)"
+                }
+              },
+              "queryRef": "Mesures.Correspondance (ligne)",
+              "nativeQueryRef": "Correspondance (ligne)",
+              "displayName": "Statut"
             }
           ]
         }
@@ -127,10 +115,10 @@
               "Column": {
                 "Expression": {
                   "SourceRef": {
-                    "Entity": "Carnet"
+                    "Entity": "Lignes_Produit"
                   }
                 },
-                "Property": "DAS"
+                "Property": "Libelle_Affiche"
               }
             },
             "direction": "Ascending"
@@ -139,71 +127,28 @@
         "isDefaultSort": true
       }
     },
-    "expansionStates": [
-      {
-        "roles": [
-          "Rows"
-        ],
-        "levels": [
-          {
-            "queryRefs": [
-              "Carnet.DAS"
-            ],
-            "identityKeys": [
-              {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Carnet"
-                    }
-                  },
-                  "Property": "DAS"
-                }
-              }
-            ],
-            "isCollapsed": false,
-            "isPinned": true
-          },
-          {
-            "queryRefs": [
-              "Carnet.Reseau"
-            ],
-            "identityKeys": [
-              {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Carnet"
-                    }
-                  },
-                  "Property": "Reseau"
-                }
-              }
-            ],
-            "isCollapsed": true,
-            "isPinned": true
-          }
-        ],
-        "root": {
-          "isToggled": true
-        }
-      }
-    ],
     "objects": {
-      "subTotals": [
+      "grid": [
         {
           "properties": {
-            "rowSubtotals": {
+            "gridHorizontal": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "false"
                 }
               }
             },
-            "columnSubtotals": {
+            "gridVertical": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "false"
+                }
+              }
+            },
+            "rowPadding": {
+              "expr": {
+                "Literal": {
+                  "Value": "3D"
                 }
               }
             }
@@ -218,7 +163,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#FFFFFF'"
+                      "Value": "'#64748B'"
                     }
                   }
                 }
@@ -229,7 +174,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#13233B'"
+                      "Value": "'#FFFFFF'"
                     }
                   }
                 }
@@ -239,40 +184,6 @@
               "expr": {
                 "Literal": {
                   "Value": "8D"
-                }
-              }
-            },
-            "bold": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "wordWrap": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            }
-          }
-        }
-      ],
-      "rowHeaders": [
-        {
-          "properties": {
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "9D"
-                }
-              }
-            },
-            "showExpandCollapseButtons": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
                 }
               }
             }
@@ -288,21 +199,91 @@
                   "Value": "9D"
                 }
               }
+            },
+            "backColorPrimary": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#FFFFFF'"
+                    }
+                  }
+                }
+              }
+            },
+            "backColorSecondary": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#FFFFFF'"
+                    }
+                  }
+                }
+              }
             }
+          }
+        },
+        {
+          "properties": {
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Mesures"
+                        }
+                      },
+                      "Property": "Couleur correspondance (ligne)"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 1
+                }
+              }
+            ],
+            "metadata": "Mesures.Correspondance (ligne)"
           }
         }
       ],
       "total": [
         {
           "properties": {
-            "backColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#EEF2F7'"
-                    }
-                  }
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Lignes produit : correspondance avec les données'"
                 }
               }
             },
@@ -317,72 +298,17 @@
                 }
               }
             },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "11D"
+                }
+              }
+            },
             "bold": {
               "expr": {
                 "Literal": {
                   "Value": "true"
-                }
-              }
-            }
-          }
-        }
-      ],
-      "grid": [
-        {
-          "properties": {
-            "rowPadding": {
-              "expr": {
-                "Literal": {
-                  "Value": "4D"
-                }
-              }
-            },
-            "gridHorizontal": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "gridHorizontalColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#E2E8F0'"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      ],
-      "columnWidth": [
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "210D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "Carnet.DAS"
-          }
-        }
-      ]
-    },
-    "visualContainerObjects": {
-      "title": [
-        {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "false"
                 }
               }
             }
@@ -477,34 +403,72 @@
           }
         }
       ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'« Aucune ligne trouvée » = valeur absente du référentiel ou mal orthographiée (feuille Lignes_Produit, colonne Valeur)'"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#64748B'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
+                }
+              }
+            }
+          }
+        }
+      ],
       "padding": [
         {
           "properties": {
             "top": {
               "expr": {
                 "Literal": {
-                  "Value": "10D"
+                  "Value": "12D"
                 }
               }
             },
             "bottom": {
               "expr": {
                 "Literal": {
-                  "Value": "10D"
+                  "Value": "12D"
                 }
               }
             },
             "left": {
               "expr": {
                 "Literal": {
-                  "Value": "10D"
+                  "Value": "12D"
                 }
               }
             },
             "right": {
               "expr": {
                 "Literal": {
-                  "Value": "10D"
+                  "Value": "12D"
                 }
               }
             }

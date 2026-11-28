@@ -302,41 +302,6 @@ class Page:
         }
         return self.ajouter(nom, x, y, l, h, visual, filtre)
 
-    def matrice_produit(self, nom, x, y, l, h, colonne_dim, libelle, cle_aff):
-        """Matrice : lignes DAS › Réseau › Zone, colonnes = dimension produit, valeurs = carnet (M€) et volume."""
-        lignes = [col("Carnet", "DAS"), col("Carnet", "Reseau"), col("Carnet", "Zone")]
-        dim = col("Carnet", colonne_dim)
-        valeurs = [projection(mesure(f"CA M ({cle_aff})"), "CA carnet (M€)"), projection(mesure(f"Volume ({cle_aff})"), "Volume (qté)")]
-        visual = {
-            "visualType": "pivotTable",
-            "query": {
-                "queryState": {"Rows": {"projections": [projection(c, a, actif=True) for c, a in zip(lignes, ("DAS", "Réseau", "Zone"))]},
-                               "Columns": {"projections": [projection(dim, libelle, actif=True)]},
-                               "Values": {"projections": valeurs}},
-                "sortDefinition": {"sort": [{"field": lignes[0], "direction": "Ascending"}], "isDefaultSort": True},
-            },
-            "expansionStates": [{
-                "roles": ["Rows"],
-                "levels": [
-                    {"queryRefs": ["Carnet.DAS"], "identityKeys": [lignes[0]], "isCollapsed": False, "isPinned": True},
-                    {"queryRefs": ["Carnet.Reseau"], "identityKeys": [lignes[1]], "isCollapsed": True, "isPinned": True},
-                ],
-                "root": {"isToggled": True},
-            }],
-            "objects": {
-                "subTotals": [{"properties": {"rowSubtotals": lit(True), "columnSubtotals": lit(True)}}],
-                "columnHeaders": [{"properties": {"fontColor": couleur("#FFFFFF"), "backColor": couleur(MARINE), "fontSize": lit(8.0), "bold": lit(True), "wordWrap": lit(True)}}],
-                "rowHeaders": [{"properties": {"fontSize": lit(9.0), "showExpandCollapseButtons": lit(True)}}],
-                "values": [{"properties": {"fontSize": lit(9.0)}}],
-                "total": [{"properties": {"backColor": couleur("#EEF2F7"), "fontColor": couleur(MARINE), "bold": lit(True)}}],
-                "grid": [{"properties": {"rowPadding": lit(4.0), "gridHorizontal": lit(True), "gridHorizontalColor": couleur(BORD)}}],
-                "columnWidth": [{"properties": {"value": lit(210.0)}, "selector": {"metadata": "Carnet.DAS"}}],
-            },
-            "visualContainerObjects": conteneur(fond="#FFFFFF", marge=10),
-            "drillFilterOtherVisuals": True,
-        }
-        return self.ajouter(nom, x, y, l, h, visual)
-
     def json(self) -> dict:
         return {
             "$schema": S_PAGE, "name": self.nom, "displayName": self.affichage, "displayOption": "FitToWidth",
@@ -436,34 +401,59 @@ def page_carnet() -> Page:
 
 
 # ====================================================================== page « Carnet par produit »
-DIMENSIONS_PRODUIT = [
-    ("categorie", "1. Carnet de commandes par catégorie de produits", "Categorie_Groupe", "Catégorie", "Categorie"),
-    ("famille", "2. Carnet de commandes par famille de produits", "Famille_Groupe", "Famille", "Famille"),
-    ("sous_famille", "3. Carnet de commandes par sous-famille de produits", "Sous_Famille_Groupe", "Sous-famille", "Sous_Famille"),
-    ("marque", "4. Carnet de commandes par marque", "Marque_Groupe", "Marque", "Marque"),
-    ("univers", "5. Carnet de commandes par univers", "Univers", "Univers", "Univers"),
-]
+def filtre_entier(table: str, colonne: str, valeur: int) -> dict:
+    return {"filters": [{
+        "name": ident("int", table, colonne, valeur),
+        "field": col(table, colonne),
+        "type": "Categorical",
+        "filter": {"Version": 2, "From": [{"Name": "t", "Entity": table, "Type": 0}],
+                   "Where": [{"Condition": {"In": {"Expressions": [{"Column": {"Expression": {"SourceRef": {"Source": "t"}}, "Property": colonne}}],
+                                                   "Values": [[{"Literal": {"Value": f"{valeur}L"}}]]}}}]},
+        "howCreated": "User",
+        "isHiddenInViewMode": True,
+    }]}
 
 
 def page_produits() -> Page:
+    """Un tableau par périmètre (feuille Lignes_Produit) : produit (catégorie › famille › sous-famille), CA, part, qté, qté échue."""
+    from generer_classeur import LIGNES_PRODUIT
     p = Page("CarnetProduit", "Carnet par produit", 1600, 100)
     p.zone("bandeau_fond", 0, 0, 1600, 70, fond=MARINE, bordure=False, rayon=0)
-    p.carte("titre_page", 24, 6, 900, 40, "Titre page", 18, "#FFFFFF", "Segoe UI Bold")
-    p.zone("sous_titre", 24, 42, 900, 24, fond=None, bordure=False,
-           texte_zone="Lignes : Pôle PMC › DAS › Réseau › Zone (+ pour détailler) · réseaux affichés par matrice : feuille Reseaux du classeur (Oui / Non)",
+    p.carte("titre_page", 24, 4, 760, 40, "Titre page", 18, "#FFFFFF", "Segoe UI Bold")
+    p.zone("sous_titre", 24, 42, 1100, 24, fond=None, bordure=False,
+           texte_zone="Carnet par produit et par périmètre · CA carnet (échus + M + M+1) en M€ · quantités en unités · lignes produit : feuille Lignes_Produit",
            style={"fontFamily": "Segoe UI", "fontSize": "9pt", "color": GRIS_CLAIR})
     p.carte("mise_a_jour", 1300, 20, 276, 30, "Libellé mise à jour", 10, "#FFFFFF", "Segoe UI Semibold")
+    n_lignes = [len(l) for _, l in LIGNES_PRODUIT] + [0] * 6
+    lib = "Mesures."
+    colonnes = [(col("Lignes_Produit", "Libelle_Affiche"), "Produit"),
+                (mesure("CA carnet M (ligne)"), "CA carnet (M€)"), (mesure("Part du CA (ligne)"), "Part du CA"),
+                (mesure("Qté carnet (ligne)"), "Qté carnet"), (mesure("Qté échue (ligne)"), "Qté échue"),
+                (mesure("% qté échue (ligne)"), "% qté échue")]
+    mef = [("Lignes_Produit.Libelle_Affiche", "Couleur libellé produit", "Fond ligne produit")]
+    mef += [(lib + m, None, "Fond ligne produit") for m in ("CA carnet M (ligne)", "Part du CA (ligne)", "Qté carnet (ligne)")]
+    mef += [(lib + "Qté échue (ligne)", ORANGE, "Fond ligne produit"),
+            (lib + "% qté échue (ligne)", "Couleur % qté échue (ligne)", "Fond % qté échue (ligne)")]
+    largeurs = {"Lignes_Produit.Libelle_Affiche": 270, lib + "CA carnet M (ligne)": 105, lib + "Part du CA (ligne)": 85,
+                lib + "Qté carnet (ligne)": 95, lib + "Qté échue (ligne)": 90, lib + "% qté échue (ligne)": 95}
     y = 86
-    for cle, titre, colonne_dim, libelle, cle_aff in DIMENSIONS_PRODUIT:
-        p.zone(f"titre_{cle}", 24, y, 1552, 40, fond=BLEU, bordure=False, rayon=8, texte_zone=titre,
-               style={"fontFamily": "Segoe UI Bold", "fontSize": "13pt", "color": "#FFFFFF"})
-        p.matrice_produit(f"matrice_{cle}", 24, y + 48, 1552, 440, colonne_dim, libelle, cle_aff)
-        y += 48 + 440 + 22
-    p.carte("pied_de_page", 24, y, 1552, 30, "Pied de page", 8, GRIS, "Segoe UI")
-    p.hauteur = y + 44
+    for rang in range(3):
+        h = 70 + 26 * max(n_lignes[2 * rang], n_lignes[2 * rang + 1], 4)
+        for c in range(2):
+            k = 2 * rang + c + 1
+            x = 24 + c * 782
+            f = filtre_entier("Lignes_Produit", "Ordre_Perimetre", k)
+            p.carte(f"perimetre_{k}_titre", x, y, 770, 38, "Titre périmètre produit", 13, "#FFFFFF", "Segoe UI Bold",
+                    filtre=f, fond=BLEU if k > 1 else TEAL, rayon=8)
+            p.tableau(f"perimetre_{k}_tableau", x, y + 44, 770, h, colonnes,
+                      (col("Lignes_Produit", "Libelle_Affiche"), "Ascending"), None, None, f, mef, largeurs)
+        y += 44 + h + 22
+    p.zone("legende", 24, y, 1552, 26, fond=None, bordure=False,
+           texte_zone="Lignes en gras sur fond bleu clair = catégorie · › = famille · · = sous-famille · pastille % qté échue : vert < 12,5 % · orange < 13,5 % · rouge au-delà",
+           style={"fontFamily": "Segoe UI", "fontSize": "8pt", "color": GRIS})
+    p.carte("pied_de_page", 24, y + 28, 1552, 30, "Pied de page", 8, GRIS, "Segoe UI")
+    p.hauteur = y + 70
     return p
-
-
 
 
 # ====================================================================== pages Paramètres et Contrôle
@@ -479,9 +469,7 @@ def page_parametres() -> Page:
               [(col("Param_Liste", "Parametre"), "Paramètre"), (col("Param_Liste", "Valeur"), "Valeur"), (col("Param_Liste", "Description"), "Description")],
               (col("Param_Liste", "Parametre"), "Ascending"), "Paramètres généraux (feuille Parametres_Generaux)")
     p.tableau("param_reseaux", 1040, 344, 536, 170,
-              [(col("Reseaux", "Reseau"), "Réseau"), (col("Reseaux", "DAS"), "DAS"), (col("Reseaux", "Categorie"), "Cat."),
-               (col("Reseaux", "Famille"), "Fam."), (col("Reseaux", "Sous_Famille"), "S-fam."), (col("Reseaux", "Marque"), "Marq."),
-               (col("Reseaux", "Univers"), "Univ.")],
+              [(col("Reseaux", "Reseau"), "Réseau (export)"), (col("Reseaux", "DAS"), "DAS")],
               (col("Reseaux", "DAS"), "Ascending"), "Réseaux → DAS (feuille Reseaux)")
     p.tableau("param_segments", 1040, 140, 536, 190,
               [(col("Segments", "Libelle"), "Colonne"), (col("Segments", "Niveau"), "Niveau"), (col("Segments", "Valeur"), "Valeur dans les données")],
@@ -493,6 +481,11 @@ def page_parametres() -> Page:
               [(col("Param_Colonnes", "Champ_Modele"), "Champ du modèle"), (col("Param_Colonnes", "Colonne_Source"), "Colonne de votre export"),
                (col("Param_Colonnes", "Type"), "Type"), (col("Param_Colonnes", "Obligatoire"), "Obligatoire"), (col("Param_Colonnes", "Description"), "Description")],
               (col("Param_Colonnes", "Champ_Modele"), "Ascending"), "Correspondance des colonnes (feuille Parametres_Colonnes)")
+    p.tableau("param_lignes_produit", 24, 1100, 1552, 520,
+              [(col("Lignes_Produit", "Perimetre"), "Périmètre"), (col("Lignes_Produit", "Libelle_Affiche"), "Ligne produit"),
+               (col("Lignes_Produit", "Colonne_Source"), "Colonne PMC CA 2026"), (col("Lignes_Produit", "Valeur_Cible"), "Valeur recherchée")],
+              (col("Lignes_Produit", "Libelle_Affiche"), "Ascending"), "Lignes produit par périmètre (feuille Lignes_Produit)")
+    p.hauteur = 1640
     return p
 
 
@@ -544,6 +537,14 @@ def page_controle() -> Page:
                (mesure("Montant export M"), "Montant M€"), (mesure("Nb lignes export"), "Lignes")],
               (mesure("Montant export M"), "Descending"), "Statuts d'expédition présents dans l'export",
               "Libellé vide = code à ajouter dans la feuille Statuts")
+    p.tableau("ctrl_lignes_produit", 24, 990, 1552, 520,
+              [(col("Lignes_Produit", "Perimetre"), "Périmètre"), (col("Lignes_Produit", "Libelle_Affiche"), "Ligne produit"),
+               (col("Lignes_Produit", "Colonne_Source"), "Colonne PMC CA 2026"), (col("Lignes_Produit", "Valeur_Cible"), "Valeur recherchée"),
+               (mesure("Nb lignes export (ligne)"), "Lignes trouvées"), (mesure("Correspondance (ligne)"), "Statut")],
+              (col("Lignes_Produit", "Libelle_Affiche"), "Ascending"), "Lignes produit : correspondance avec les données",
+              "« Aucune ligne trouvée » = valeur absente du référentiel ou mal orthographiée (feuille Lignes_Produit, colonne Valeur)", None,
+              [("Mesures.Correspondance (ligne)", "Couleur correspondance (ligne)", None)])
+    p.hauteur = 1530
     return p
 
 

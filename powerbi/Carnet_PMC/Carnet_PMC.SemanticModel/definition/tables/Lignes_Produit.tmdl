@@ -1,0 +1,118 @@
+table Lignes_Produit
+
+	column Perimetre
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Perimetre
+
+	column Ordre
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: Ordre
+
+	column Libelle
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Libelle
+
+	column Colonne_Source
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Colonne_Source
+
+	column Valeur
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Valeur
+
+	column Valeur_Cible
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Valeur_Cible
+
+	column Champ
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Champ
+
+	column Niveau_Produit
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Niveau_Produit
+
+	column Ordre_Perimetre
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Ordre_Perimetre
+
+	column Libelle_Perimetre
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Libelle_Perimetre
+
+	column Niveau_Perimetre
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Niveau_Perimetre
+
+	column Valeur_Perimetre
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Valeur_Perimetre
+
+	column Ordre_Global
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Ordre_Global
+
+	column Libelle_Affiche
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Libelle_Affiche
+		sortByColumn: Ordre_Global
+
+	partition Lignes_Produit = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(CheminParametres), null, true),
+				    Txt = (v) => if v = null then null else Text.Trim(Text.From(v, "fr-FR")),
+				    TParam = Table.SelectRows(Source{[Item = "T_Parametres", Kind = "Table"]}[Data], each [Parametre] <> null),
+				    P = Record.FromList(TParam[Valeur], List.Transform(TParam[Parametre], Text.Trim)),
+				    // colonnes de cartes : alias (PMC, REVENTE, CLASSIQUE…) -> niveau et valeur du périmètre
+				    Seg0 = Table.SelectRows(Source{[Item = "T_Segments", Kind = "Table"]}[Data], each [Libelle] <> null),
+				    Seg1 = if Table.HasColumns(Seg0, "Alias") then Seg0 else Table.AddColumn(Seg0, "Alias", each [Libelle]),
+				    Seg = Table.TransformColumns(Table.SelectColumns(Seg1, {"Alias", "Ordre", "Libelle", "Niveau", "Valeur"}),
+				        {{"Alias", each Text.Upper(Txt(_)), type text}, {"Valeur", each if _ = null then null else Text.Upper(Txt(_)), type text}}),
+				    // lignes produit
+				    T = Table.SelectRows(Source{[Item = "T_Lignes_Produit", Kind = "Table"]}[Data], each [Perimetre] <> null and [Libelle] <> null),
+				    Typage = Table.TransformColumns(T, {{"Perimetre", each Text.Upper(Txt(_)), type text}, {"Libelle", Txt, type text},
+				        {"Colonne_Source", Txt, type text}, {"Valeur", Txt, type text}, {"Ordre", each try Number.From(_) otherwise 999, type number}}),
+				    Cible = Table.AddColumn(Typage, "Valeur_Cible", each if [Valeur] = null or [Valeur] = "" then [Libelle] else [Valeur], type text),
+				    U = (v) => Text.Upper(Txt(v) ?? ""),
+				    Champ = Table.AddColumn(Cible, "Champ", each
+				        let c = U([Colonne_Source]) in
+				        if c = U(P[Ref_Categorie]) or c = "CATEGORIE" then "Categorie"
+				        else if c = U(P[Ref_Sous_Famille]) or c = "SOUS-FAMILLE" or c = "SOUS_FAMILLE" then "Sous_Famille"
+				        else if c = U(P[Ref_Famille]) or c = "FAMILLE" then "Famille"
+				        else if c = U(P[Ref_Marque]) or c = "MARQUE" then "Marque"
+				        else if c = U(P[Ref_Univers]) or c = "UNIVERS" then "Univers"
+				        else "Inconnu", type text),
+				    Niveau = Table.AddColumn(Champ, "Niveau_Produit", each if [Champ] = "Sous_Famille" then 3 else if [Champ] = "Famille" then 2 else 1, Int64.Type),
+				    Joint = Table.NestedJoin(Niveau, {"Perimetre"}, Seg, {"Alias"}, "S", JoinKind.LeftOuter),
+				    Etendu = Table.ExpandTableColumn(Joint, "S", {"Ordre", "Libelle", "Niveau", "Valeur"}, {"Ordre_Perimetre", "Libelle_Perimetre", "Niveau_Perimetre", "Valeur_Perimetre"}),
+				    Defauts = Table.TransformColumns(Etendu, {{"Ordre_Perimetre", each if _ = null then 99 else _, Int64.Type},
+				        {"Libelle_Perimetre", each _, type text}, {"Niveau_Perimetre", each if _ = null then "Inconnu" else _, type text}, {"Valeur_Perimetre", each _, type text}}),
+				    Unique = Table.Distinct(Defauts, {"Perimetre", "Champ", "Valeur_Cible"}),
+				    Tri = Table.Sort(Unique, {{"Ordre_Perimetre", Order.Ascending}, {"Ordre", Order.Ascending}}),
+				    Index = Table.AddIndexColumn(Tri, "Ordre_Global", 1, 1, Int64.Type),
+				    // retrait selon le niveau + caractères invisibles pour rendre chaque libellé unique (tri)
+				    Affiche = Table.AddColumn(Index, "Libelle_Affiche", each
+				        (if [Niveau_Produit] = 3 then Text.Repeat(Character.FromNumber(160), 10) & "· "
+				         else if [Niveau_Produit] = 2 then Text.Repeat(Character.FromNumber(160), 5) & "› " else "")
+				        & [Libelle] & Text.Repeat(Character.FromNumber(8203), [Ordre_Global]), type text)
+				in
+				    Affiche

@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
-  "name": "titre_categorie",
+  "name": "legende",
   "position": {
     "x": 24.0,
-    "y": 86.0,
-    "z": 400,
-    "height": 40.0,
+    "y": 1586.0,
+    "z": 1600,
+    "height": 26.0,
     "width": 1552.0,
-    "tabOrder": 400
+    "tabOrder": 1600
   },
   "visual": {
     "visualType": "textbox",
@@ -19,11 +19,11 @@
               {
                 "textRuns": [
                   {
-                    "value": "1. Carnet de commandes par catégorie de produits",
+                    "value": "Lignes en gras sur fond bleu clair = catégorie · › = famille · · = sous-famille · pastille % qté échue : vert < 12,5 % · orange < 13,5 % · rouge au-delà",
                     "textStyle": {
-                      "fontFamily": "Segoe UI Bold",
-                      "fontSize": "13pt",
-                      "color": "#FFFFFF"
+                      "fontFamily": "Segoe UI",
+                      "fontSize": "8pt",
+                      "color": "#64748B"
                     }
                   }
                 ],
@@ -54,25 +54,7 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "color": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#1E5AA8'"
-                    }
-                  }
-                }
-              }
-            },
-            "transparency": {
-              "expr": {
-                "Literal": {
-                  "Value": "0D"
+                  "Value": "false"
                 }
               }
             }
