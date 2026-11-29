@@ -3,11 +3,11 @@
   "name": "synthese_tableau",
   "position": {
     "x": 30.0,
-    "y": 242.0,
-    "z": 3000,
-    "height": 230.0,
+    "y": 270.0,
+    "z": 3500,
+    "height": 212.0,
     "width": 740.0,
-    "tabOrder": 3000
+    "tabOrder": 3500
   },
   "visual": {
     "visualType": "tableEx",

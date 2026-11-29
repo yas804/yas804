@@ -729,7 +729,9 @@ NOMS_STYLE = {"page": "Style page", "carte": "Style carte", "bordure": "Style bo
               "texte_doux": "Style texte doux", "titre": "Style titre", "bandeau": "Style bandeau", "bandeau_texte": "Style bandeau texte",
               "bandeau_texte_doux": "Style bandeau texte doux", "entete": "Style entête", "entete_texte": "Style entête texte",
               "accent": "Style accent", "accent2": "Style accent 2", "echu": "Style échu", "echus_fond": "Style échus fond",
-              "ligne_categorie": "Style ligne catégorie", "total_fond": "Style total fond"}
+              "ligne_categorie": "Style ligne catégorie", "total_fond": "Style total fond",
+              "chaleur1": "Style chaleur 1", "chaleur2": "Style chaleur 2", "chaleur3": "Style chaleur 3", "chaleur4": "Style chaleur 4",
+              "chaleur_texte": "Style chaleur texte"}
 DEFAUT_C = dict(zip(STYLE_COLONNES, [x for x in STYLES if x[0] == "C"][0][2:]))
 MESURES += [("Titre analyse", '"Analyse des ventilations produit par périmètre"', None, "10. Style"),
             ("Titre paramètres", '"Paramètres du rapport"', None, "10. Style"),
@@ -748,6 +750,23 @@ for i, m in enumerate(MESURES):
         MESURES[i] = (m[0], 'IF ( SELECTEDVALUE ( Lignes_Produit[Niveau_Produit] ) = 1, [Style ligne catégorie], [Style carte] )', None, m[3])
     elif m[0] == "Couleur libellé produit":
         MESURES[i] = (m[0], 'SWITCH ( SELECTEDVALUE ( Lignes_Produit[Niveau_Produit] ), 1, [Style titre], 2, [Style accent], [Style texte doux] )', None, m[3])
+
+# Carte de chaleur des matrices par zone : niveau selon le CA de la cellule / CA maximal du produit sur les zones affichées
+MESURES += [
+    ("Niveau chaleur zone (ligne)", """
+        VAR _v = [CA carnet M (ligne)]
+        VAR _max = MAXX ( ALLSELECTED ( Carnet[Zone] ), [CA carnet M (ligne)] )
+        VAR _r = DIVIDE ( _v, _max )
+        RETURN
+            IF ( ISBLANK ( _r ) || NOT ISINSCOPE ( Carnet[Zone] ), BLANK (), SWITCH ( TRUE (), _r >= 0.85, 4, _r >= 0.6, 3, _r >= 0.35, 2, 1 ) )
+     """, "0", "10. Style"),
+    ("Fond chaleur zone (ligne)", """
+        SWITCH ( [Niveau chaleur zone (ligne)], 4, [Style chaleur 4], 3, [Style chaleur 3], 2, [Style chaleur 2], 1, [Style chaleur 1], [Fond ligne produit] )
+     """, None, "10. Style"),
+    ("Couleur chaleur zone (ligne)", """
+        IF ( [Niveau chaleur zone (ligne)] >= 3, [Style chaleur texte], [Style texte] )
+     """, None, "10. Style"),
+]
 
 FORMATS = {m[0]: m[2] for m in MESURES}
 FORMATS_DYN = {m[0]: m[5] for m in MESURES if len(m) > 5}

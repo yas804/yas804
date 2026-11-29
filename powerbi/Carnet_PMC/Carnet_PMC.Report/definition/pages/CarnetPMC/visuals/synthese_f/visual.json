@@ -3,11 +3,11 @@
   "name": "synthese_f",
   "position": {
     "x": 24.0,
-    "y": 206.0,
-    "z": 2800,
-    "height": 300.0,
+    "y": 234.0,
+    "z": 3300,
+    "height": 282.0,
     "width": 1080.0,
-    "tabOrder": 2800
+    "tabOrder": 3300
   },
   "visual": {
     "visualType": "card",

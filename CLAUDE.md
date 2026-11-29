@@ -32,7 +32,8 @@
 4. **Analyse des ventilations** : part du CA par catégorie / famille / sous-famille × 6 périmètres (aide à remplir `Lignes_Produit`).
 5. **Paramètres**, **Contrôle** (réseaux non affectés, articles non référencés, statuts inconnus, lignes produit sans correspondance).
 - Lignes produit affichées : feuille `Lignes_Produit` (Perimetre, Ordre, Libelle = nom affiché, Colonne_Source, Valeur = valeur exacte du référentiel). Les valeurs fournies par l'utilisateur sont dans `LIGNES_PRODUIT` (generer_classeur.py).
-- **10 styles** (A à J, feuille `Styles`, paramètre `Style_Defaut`) choisis par le segment « Style » synchronisé, en haut à droite de chaque page. Toutes les couleurs des visuels passent par les mesures « Style … ». Les zones de texte fixes utilisent un gris neutre ; les graphiques ont des couleurs fixes douces.
+- **15 styles** (A à J + V1 à V5 des planches `docs/inspiration_visuels`, feuille `Styles`, paramètre `Style_Defaut`) choisis par le segment « Style » synchronisé, en haut à droite de chaque page. Toutes les couleurs des visuels passent par les mesures « Style … ». Les zones de texte fixes utilisent un gris neutre. Les graphiques ont des couleurs fixes, prises dans le thème `THEME_RAPPORT` de generer_pbip.py (V2 par défaut, `--theme V1…V5|carnet`). Colonnes `chaleur1-4` et `chaleur_texte` calculées par le script (carte de chaleur des matrices par zone).
+- **Filtres** : segments déroulants synchronisés DAS, Réseau, Zone, Catégorie, Société (bande sous le bandeau sur Carnet PMC, dans le bandeau sur les pages Produit). Ils se cumulent avec les périmètres (KEEPFILTERS).
 
 ## Conventions techniques
 - Requête M `Carnet` autonome (lit les paramètres, l'export et le référentiel → pas d'erreur Formula.Firewall). Elle détecte seule l'onglet et la ligne d'en-tête. Les listes et les tables de correspondance sont bufferisées.

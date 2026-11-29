@@ -3,11 +3,11 @@
   "name": "synthese_note",
   "position": {
     "x": 36.0,
-    "y": 476.0,
-    "z": 3200,
+    "y": 486.0,
+    "z": 3700,
     "height": 24.0,
     "width": 700.0,
-    "tabOrder": 3200
+    "tabOrder": 3700
   },
   "visual": {
     "visualType": "textbox",

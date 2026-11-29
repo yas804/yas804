@@ -3,11 +3,11 @@
   "name": "barres_type_client",
   "position": {
     "x": 24.0,
-    "y": 520.0,
-    "z": 3500,
-    "height": 268.0,
+    "y": 530.0,
+    "z": 4000,
+    "height": 262.0,
     "width": 508.0,
-    "tabOrder": 3500
+    "tabOrder": 4000
   },
   "visual": {
     "visualType": "clusteredBarChart",
@@ -243,7 +243,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#4F86C6'"
+                      "Value": "'#1F5FAD'"
                     }
                   }
                 }
@@ -261,7 +261,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#F59E0B'"
+                      "Value": "'#C8501E'"
                     }
                   }
                 }

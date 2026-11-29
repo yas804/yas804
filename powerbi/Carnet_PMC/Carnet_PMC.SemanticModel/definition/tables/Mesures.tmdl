@@ -830,6 +830,53 @@ table Mesures
 			    COALESCE ( MAXX ( FILTER ( ALL ( Styles ), Styles[Style] = _s ), Styles[total_fond] ), "#EEF2F7" )
 		displayFolder: 10. Style
 
+	measure 'Style chaleur 1' =
+			VAR _s = [Style choisi]
+			RETURN
+			    COALESCE ( MAXX ( FILTER ( ALL ( Styles ), Styles[Style] = _s ), Styles[chaleur1] ), "#DDE6F2" )
+		displayFolder: 10. Style
+
+	measure 'Style chaleur 2' =
+			VAR _s = [Style choisi]
+			RETURN
+			    COALESCE ( MAXX ( FILTER ( ALL ( Styles ), Styles[Style] = _s ), Styles[chaleur2] ), "#B0C5E1" )
+		displayFolder: 10. Style
+
+	measure 'Style chaleur 3' =
+			VAR _s = [Style choisi]
+			RETURN
+			    COALESCE ( MAXX ( FILTER ( ALL ( Styles ), Styles[Style] = _s ), Styles[chaleur3] ), "#789CCB" )
+		displayFolder: 10. Style
+
+	measure 'Style chaleur 4' =
+			VAR _s = [Style choisi]
+			RETURN
+			    COALESCE ( MAXX ( FILTER ( ALL ( Styles ), Styles[Style] = _s ), Styles[chaleur4] ), "#4073B5" )
+		displayFolder: 10. Style
+
+	measure 'Style chaleur texte' =
+			VAR _s = [Style choisi]
+			RETURN
+			    COALESCE ( MAXX ( FILTER ( ALL ( Styles ), Styles[Style] = _s ), Styles[chaleur_texte] ), "#111111" )
+		displayFolder: 10. Style
+
+	measure 'Niveau chaleur zone (ligne)' =
+			VAR _v = [CA carnet M (ligne)]
+			VAR _max = MAXX ( ALLSELECTED ( Carnet[Zone] ), [CA carnet M (ligne)] )
+			VAR _r = DIVIDE ( _v, _max )
+			RETURN
+			    IF ( ISBLANK ( _r ) || NOT ISINSCOPE ( Carnet[Zone] ), BLANK (), SWITCH ( TRUE (), _r >= 0.85, 4, _r >= 0.6, 3, _r >= 0.35, 2, 1 ) )
+		formatString: 0
+		displayFolder: 10. Style
+
+	measure 'Fond chaleur zone (ligne)' =
+			SWITCH ( [Niveau chaleur zone (ligne)], 4, [Style chaleur 4], 3, [Style chaleur 3], 2, [Style chaleur 2], 1, [Style chaleur 1], [Fond ligne produit] )
+		displayFolder: 10. Style
+
+	measure 'Couleur chaleur zone (ligne)' =
+			IF ( [Niveau chaleur zone (ligne)] >= 3, [Style chaleur texte], [Style texte] )
+		displayFolder: 10. Style
+
 	measure 'Carnet total (col)' =
 			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
 			VAR _val = SELECTEDVALUE ( Segments[Valeur] )

@@ -113,6 +113,36 @@ table Styles
 		summarizeBy: none
 		sourceColumn: total_fond
 
+	column chaleur1
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: chaleur1
+
+	column chaleur2
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: chaleur2
+
+	column chaleur3
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: chaleur3
+
+	column chaleur4
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: chaleur4
+
+	column chaleur_texte
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: chaleur_texte
+
 	partition Styles = m
 		mode: import
 		source =

@@ -4,10 +4,10 @@
   "position": {
     "x": 24.0,
     "y": 900.0,
-    "z": 2100,
+    "z": 2600,
     "height": 451.0,
     "width": 1552.0,
-    "tabOrder": 2100
+    "tabOrder": 2600
   },
   "visual": {
     "visualType": "pivotTable",
@@ -350,36 +350,6 @@
                 }
               }
             ],
-            "metadata": "Mesures.CA carnet M (ligne)"
-          }
-        },
-        {
-          "properties": {
-            "backColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "Mesures"
-                        }
-                      },
-                      "Property": "Fond ligne produit"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 1
-                }
-              }
-            ],
             "metadata": "Mesures.Qté carnet (ligne)"
           }
         },
@@ -411,6 +381,52 @@
               }
             ],
             "metadata": "Mesures.Qté échue (ligne)"
+          }
+        },
+        {
+          "properties": {
+            "backColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Mesures"
+                        }
+                      },
+                      "Property": "Fond chaleur zone (ligne)"
+                    }
+                  }
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Mesures"
+                        }
+                      },
+                      "Property": "Couleur chaleur zone (ligne)"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 1
+                }
+              }
+            ],
+            "metadata": "Mesures.CA carnet M (ligne)"
           }
         },
         {

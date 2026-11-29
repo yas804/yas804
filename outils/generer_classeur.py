@@ -66,7 +66,7 @@ PARAMETRES = [
     ("Nb_Categories_Principales", 6, "Catégories détaillées (les autres → « Autres catégories »)"),
     ("Nb_Sous_Familles_Principales", 6, "Sous-familles détaillées (les autres → « Autres sous-familles »)"),
     ("Nb_Marques_Principales", 6, "Marques détaillées (les autres → « Autres marques »)"),
-    ("Style_Defaut", "C", "Style si aucun choix dans le segment « Style » (A à J, voir feuille Styles)"),
+    ("Style_Defaut", "C", "Style si aucun choix dans le segment « Style » (A à J ou V1 à V5, voir feuille Styles)"),
     ("Feuille_Donnees", None, "Onglet de l'export à lire. VIDE = premier onglet du fichier"),
     ("Separateur_CSV", ";", "Séparateur si l'export est un fichier CSV"),
     ("Feuille_Referentiel", "Sheet1", "Onglet (ou tableau) du classeur référentiel articles"),
@@ -167,7 +167,36 @@ STYLES = [
      "#111111", "#FFFFFF", "#111111", "#737373", "#DC2626", "#FEF2F2", "#F5F5F5", "#F0F0F0"),
     ("J", "Indigo nuit", "#0F1024", "#181A36", "#2C2F5A", "#E4E6FF", "#9A9CC9", "#FFFFFF", "#14152E", "#FFFFFF", "#9A9CC9",
      "#272A52", "#E4E6FF", "#818CF8", "#F472B6", "#FBBF24", "#2B2410", "#1F2246", "#232650"),
+    # styles « inspiration » (planches docs/inspiration_visuels)
+    ("V1", "Minimal clair", "#F7F8FA", "#FFFFFF", "#E8EAEE", "#111827", "#6B7280", "#111827", "#FFFFFF", "#111827", "#6B7280",
+     "#F3F4F6", "#374151", "#14B8A6", "#6366F1", "#F97316", "#FFF7ED", "#F0FDFA", "#F3F4F6"),
+    ("V2", "Corporate marine", "#EEF2F7", "#FFFFFF", "#D5DEE9", "#1B2A41", "#5C6B80", "#0F2744", "#0F2744", "#FFFFFF", "#A9B8CC",
+     "#0F2744", "#FFFFFF", "#1F5FAD", "#2E8B8B", "#C8501E", "#FCEFE7", "#EAF1FA", "#E4EAF2"),
+    ("V3", "Sombre néon", "#0A0F1E", "#121A2E", "#22304D", "#E5ECFF", "#8A97B8", "#FFFFFF", "#0D1426", "#FFFFFF", "#8A97B8",
+     "#1A2440", "#E5ECFF", "#22D3EE", "#A78BFA", "#FB7185", "#2A1420", "#16213B", "#1A2440"),
+    ("V4", "Pastel doux", "#FAF7F2", "#FFFFFF", "#EDE6DA", "#3D3A35", "#8A8478", "#3D3A35", "#F3ECE1", "#3D3A35", "#8A8478",
+     "#F3ECE1", "#5A554C", "#7FB3A8", "#B3A4D6", "#E8A87C", "#FDF1E8", "#EEF6F4", "#F3ECE1"),
+    ("V5", "Contraste éditorial", "#FFFFFF", "#FFFFFF", "#111111", "#111111", "#555555", "#111111", "#111111", "#FFFFFF", "#BBBBBB",
+     "#111111", "#FFFFFF", "#111111", "#7A7A7A", "#E4572E", "#FDECE7", "#F2F2F2", "#EDEDED"),
 ]
+
+
+def _melange(c1: str, c2: str, t: float) -> str:
+    """Couleur c1 mélangée à c2 (t = part de c1)."""
+    a, b = [int(c1[i:i + 2], 16) for i in (1, 3, 5)], [int(c2[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(x * t + y * (1 - t)):02X}" for x, y in zip(a, b))
+
+
+def _clair(c: str) -> bool:
+    r, g, b = [int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.5
+
+
+# Couleurs calculées : 4 niveaux de la carte de chaleur (accent mélangé au fond de carte) + couleur du texte sur les 2 niveaux forts
+STYLE_COLONNES += ["chaleur1", "chaleur2", "chaleur3", "chaleur4", "chaleur_texte"]
+_i = {c: k for k, c in enumerate(STYLE_COLONNES)}
+STYLES = [s + tuple(_melange(s[2 + _i["accent"]], s[2 + _i["carte"]], t) for t in (0.15, 0.35, 0.6, 0.85))
+          + (("#111111" if _clair(_melange(s[2 + _i["accent"]], s[2 + _i["carte"]], 0.6)) else "#FFFFFF"),) for s in STYLES]
 
 # Hiérarchie fictive du référentiel de démonstration : catégorie -> famille -> sous-familles
 _HIER = {

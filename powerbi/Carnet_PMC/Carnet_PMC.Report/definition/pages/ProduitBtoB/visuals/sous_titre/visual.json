@@ -6,7 +6,7 @@
     "y": 42.0,
     "z": 300,
     "height": 24.0,
-    "width": 1100.0,
+    "width": 600.0,
     "tabOrder": 300
   },
   "visual": {
@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Produit · BtoB · CA carnet (échus + M + M+1) en M€ · quantités · lignes produit : feuille Lignes_Produit",
+                    "value": "Produit · BtoB · CA carnet (échus + M + M+1) en M€ · quantités",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "9pt",

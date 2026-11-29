@@ -3,11 +3,11 @@
   "name": "kpi5_pct",
   "position": {
     "x": 816.0,
-    "y": 164.0,
-    "z": 2000,
+    "y": 192.0,
+    "z": 2500,
     "height": 22.0,
     "width": 64.0,
-    "tabOrder": 2000
+    "tabOrder": 2500
   },
   "visual": {
     "visualType": "card",

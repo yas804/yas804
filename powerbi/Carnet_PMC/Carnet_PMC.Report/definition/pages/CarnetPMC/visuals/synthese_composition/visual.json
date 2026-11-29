@@ -3,11 +3,11 @@
   "name": "synthese_composition",
   "position": {
     "x": 772.0,
-    "y": 242.0,
-    "z": 3100,
-    "height": 230.0,
+    "y": 270.0,
+    "z": 3600,
+    "height": 212.0,
     "width": 326.0,
-    "tabOrder": 3100
+    "tabOrder": 3600
   },
   "visual": {
     "visualType": "barChart",
@@ -258,7 +258,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#F59E0B'"
+                      "Value": "'#C8501E'"
                     }
                   }
                 }
@@ -276,7 +276,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#4F86C6'"
+                      "Value": "'#1F5FAD'"
                     }
                   }
                 }
@@ -294,7 +294,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#B9C7DD'"
+                      "Value": "'#7FA7D9'"
                     }
                   }
                 }

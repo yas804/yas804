@@ -3,11 +3,11 @@
   "name": "sep_synthese",
   "position": {
     "x": 24.0,
-    "y": 513.0,
-    "z": 3400,
+    "y": 523.0,
+    "z": 3900,
     "height": 2.0,
     "width": 1552.0,
-    "tabOrder": 3400
+    "tabOrder": 3900
   },
   "visual": {
     "visualType": "card",

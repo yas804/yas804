@@ -3,11 +3,11 @@
   "name": "echeancier",
   "position": {
     "x": 1116.0,
-    "y": 206.0,
-    "z": 3300,
-    "height": 300.0,
+    "y": 234.0,
+    "z": 3800,
+    "height": 282.0,
     "width": 460.0,
-    "tabOrder": 3300
+    "tabOrder": 3800
   },
   "visual": {
     "visualType": "clusteredColumnChart",
@@ -184,7 +184,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#F59E0B'"
+                      "Value": "'#C8501E'"
                     }
                   }
                 }
@@ -202,7 +202,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#4F86C6'"
+                      "Value": "'#1F5FAD'"
                     }
                   }
                 }
@@ -220,7 +220,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#7A8CC4'"
+                      "Value": "'#2E8B8B'"
                     }
                   }
                 }
@@ -238,7 +238,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#2F3E55'"
+                      "Value": "'#0F2744'"
                     }
                   }
                 }

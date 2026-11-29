@@ -23,6 +23,12 @@ RACINE = Path(__file__).resolve().parents[1]
 PROJET = RACINE / "powerbi" / "Carnet_PMC"
 NOM = "Carnet_PMC"
 THEME = RACINE / "powerbi" / "theme_carnet.json"
+INSPIRATION = RACINE / "docs" / "inspiration_visuels"
+# Thème appliqué au rapport (couleurs fixes des graphiques) : "V1" à "V5" (planches docs/inspiration_visuels) ou "carnet".
+# Modifiable en ligne de commande : python generer_pbip.py --theme V3
+THEME_RAPPORT = "V2"
+if "--theme" in sys.argv:
+    THEME_RAPPORT = sys.argv[sys.argv.index("--theme") + 1]
 THEME_BASE = Path(__file__).resolve().parent / "ressources" / "CY24SU10.json"
 
 URL = "https://developer.microsoft.com/json-schemas/fabric"
@@ -37,6 +43,21 @@ S_PBIP = f"{URL}/pbip/pbipProperties/1.0.0/schema.json"
 S_PLATFORM = f"{URL}/gitIntegration/platformProperties/2.0.0/schema.json"
 
 NOMS_MESURES = {m[0] for m in MESURES}
+
+
+def _palette() -> list[str]:
+    """Couleurs des séries : 0 = carnet, 1 = échu, 2 = M+1, 3 = livrable 3 jours, 5 = total (thème choisi)."""
+    f = INSPIRATION / f"theme_{THEME_RAPPORT}.json"
+    if THEME_RAPPORT != "carnet" and f.exists():
+        return json.loads(f.read_text(encoding="utf-8"))["dataColors"]
+    return [S_CARNET, S_ECHU, S_M1, S_3J, "#94A3B8", S_TOTAL]
+
+
+SERIE = _palette()
+S_CARNET, S_ECHU, S_M1, S_3J, S_TOTAL = SERIE[0], SERIE[1], SERIE[2], SERIE[3], SERIE[5]
+# Filtres (segments déroulants synchronisés sur les pages Carnet et Produit) : (table, colonne, libellé)
+FILTRES = [("Carnet", "DAS", "DAS"), ("Carnet", "Reseau", "Réseau"), ("Carnet", "Zone", "Zone"),
+           ("Carnet", "Categorie", "Catégorie"), ("Carnet", "Societe", "Société")]
 
 # Couleurs de la maquette
 # Couleurs : jetons de style (mesures « Style … » du modèle, choisies par le segment « Style » ou Style_Defaut)
@@ -238,6 +259,26 @@ class Page:
         }
         return self.ajouter("selecteur_style", x, y, l, h, visual)
 
+    def filtres(self, x, y, l, h=46):
+        """Segments déroulants DAS, Réseau, Zone, Catégorie, Société (multi-sélection, synchronisés entre les pages)."""
+        n, ecart = len(FILTRES), 8
+        w = (l - ecart * (n - 1)) / n
+        for i, (t, c, lib) in enumerate(FILTRES):
+            visual = {
+                "visualType": "slicer",
+                "query": {"queryState": {"Values": {"projections": [projection(col(t, c), lib, actif=True)]}}},
+                "objects": {
+                    "data": [{"properties": {"mode": lit("Dropdown")}}],
+                    "selection": [{"properties": {"singleSelect": lit(False), "selectAllCheckboxEnabled": lit(True)}}],
+                    "header": [{"properties": {"show": lit(True), "fontColor": couleur(NEUTRE), "textSize": lit(8.0), "text": lit(lib)}}],
+                    "items": [{"properties": {"fontColor": couleur(NEUTRE), "textSize": lit(9.0)}}],
+                },
+                "visualContainerObjects": conteneur(fond=None, bordure=False, marge=0),
+                "syncGroup": {"groupName": f"Filtre_{c}", "fieldChanges": True, "filterChanges": True},
+                "drillFilterOtherVisuals": True,
+            }
+            self.ajouter(f"filtre_{c.lower()}", round(x + i * (w + ecart)), y, round(w), h, visual)
+
     def carte(self, nom, x, y, l, h, m, taille=18.0, couleur_valeur=TEXTE, police="Segoe UI Semibold", filtre=None,
               titre=None, fond=None, bordure=False, rayon=12, couleur_titre=GRIS, taille_titre=9.0):
         visual = {
@@ -411,7 +452,9 @@ class Page:
                 "rowHeaders": [{"properties": {"fontSize": lit(9.0), "fontColor": couleur(TEXTE), "backColor": couleur(CARTE)}}],
                 "values": [{"properties": {"fontSize": lit(9.0), "fontColorPrimary": couleur(TEXTE), "fontColorSecondary": couleur(TEXTE), "backColorPrimary": couleur(CARTE), "backColorSecondary": couleur(CARTE)}}]
                 + [{"properties": {"backColor": couleur("Fond ligne produit")},
-                    "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}], "metadata": f"Mesures.{m}"}} for m, _ in valeurs]
+                    "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}], "metadata": f"Mesures.{m}"}} for m, _ in valeurs[1:]]
+                + [{"properties": {"backColor": couleur("Fond chaleur zone (ligne)"), "fontColor": couleur("Couleur chaleur zone (ligne)")},
+                    "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}], "metadata": "Mesures.CA carnet M (ligne)"}}]
                 + [{"properties": {"fontColor": couleur(ORANGE)},
                     "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}], "metadata": "Mesures.Qté échue (ligne)"}}],
                 "total": [{"properties": {"backColor": couleur(TOTAL), "fontColor": couleur(MARINE), "bold": lit(True)}}],
@@ -496,7 +539,8 @@ def page_carnet() -> Page:
             ("LIVRABLE 3 JOURS", "Livrable 3 jours M", TEXTE, "Info livrable 3 jours"),
             ("CARNET ÉCHUS", "Carnet échus M", ORANGE, None), ("RETARD MOYEN", "Retard moyen des échus (j)", TEXTE, "Info retard"),
             ("COMMANDES", "Nb commandes", TEXTE, "Info commandes"), ("CARNET BLOQUÉ", "Carnet bloqué M", TEXTE, "Info bloqué")]
-    yk, lk, hk = 102, 183, 90
+    p.filtres(24, 94, 1080)
+    yk, lk, hk = 144, 183, 76
     for i, (titre, m, coul, sous) in enumerate(kpis):
         x = 24 + i * (lk + 12)
         fond = JAUNE if titre == "CARNET ÉCHUS" else CARTE
@@ -508,7 +552,7 @@ def page_carnet() -> Page:
 
     # --- synthèse par périmètre (tableau + barre de composition) et échéancier
     p.separateur("sep_kpi", 24, yk + hk + 7, 1552, 2, BORD)
-    ys, hs = 206, 300
+    ys, hs = 234, 282
     p.fond("synthese_f", 24, ys, 1080, hs)
     p.carte("synthese_titre", 36, ys + 6, 400, 28, "Titre synthèse", 12, MARINE, "Segoe UI Bold")
     seg = col("Segments", "Libelle_Synthese")
@@ -519,20 +563,20 @@ def page_carnet() -> Page:
               [("Mesures.Carnet échus M (col)", ORANGE, None), ("Mesures.% échu (col)", "Couleur % échu (col)", "Fond % échu (col)")],
               {"Segments.Libelle_Synthese": 210}, sans_bordure=True)
     p.barres("synthese_composition", 772, ys + 36, 326, hs - 70, seg,
-             [("Carnet échus M (col)", "Échus", "#F59E0B"), ("Carnet mois M (hors échus) M (col)", "Mois M (hors échus)", "#4F86C6"),
-              ("Carnet M+1 M (col)", "Mois M+1", "#B9C7DD")], None, titre=None, axe=False, legende=True, tri=(seg, "Ascending"), empile=True)
+             [("Carnet échus M (col)", "Échus", S_ECHU), ("Carnet mois M (hors échus) M (col)", "Mois M (hors échus)", S_CARNET),
+              ("Carnet M+1 M (col)", "Mois M+1", S_M1)], None, titre=None, axe=False, legende=True, tri=(seg, "Ascending"), empile=True)
     p.zone("synthese_note", 36, ys + hs - 30, 700, 24, fond=None, bordure=False,
            texte_zone="Composition du carnet : échus · mois M (hors échus) · mois M+1",
            style={"fontFamily": "Segoe UI", "fontSize": "8pt", "color": GRIS})
     p.colonnes("echeancier", 1116, ys, 460, hs,
-               [("Carnet échus M", "Échus", "#F59E0B"), ("Carnet livrable (échus + mois) M", "Livrable mois", "#4F86C6"),
-                ("Livrable 3 jours M", "Livrable 3 jours", "#7A8CC4"), ("Carnet total M", "Carnet total", "#2F3E55")],
+               [("Carnet échus M", "Échus", S_ECHU), ("Carnet livrable (échus + mois) M", "Livrable mois", S_CARNET),
+                ("Livrable 3 jours M", "Livrable 3 jours", S_3J), ("Carnet total M", "Carnet total", S_TOTAL)],
                "Échéancier du carnet · pôle")
 
     # --- 3 graphiques en barres (échu / reste du carnet)
     p.separateur("sep_synthese", 24, ys + hs + 7, 1552, 2, BORD)
-    yb, hb = ys + hs + 14, 268
-    series = [("Carnet total M (col)", "Carnet", "#4F86C6"), ("Carnet échus M (col)", "Échu", "#F59E0B")]
+    yb, hb = ys + hs + 14, 262
+    series = [("Carnet total M (col)", "Carnet", S_CARNET), ("Carnet échus M (col)", "Échu", S_ECHU)]
     p.barres("barres_type_client", 24, yb, 508, hb, col("Carnet", "Type_Client"), series, filtre_segment(4), titre="=Titre type client")
     p.barres("barres_statut", 546, yb, 508, hb, col("Carnet", "Statut_Affiche"), series, filtre_segment(2), titre="=Titre statut",
              tri=(col("Carnet", "Statut_Affiche"), "Ascending"))
@@ -582,11 +626,12 @@ MEF_PRODUIT = ([("Lignes_Produit.Libelle_Affiche", "Couleur libellé produit", "
 
 def entete_produit(p: Page, affichage: str) -> None:
     p.zone("bandeau_fond", 0, 0, 1600, 70, fond=BANDEAU, bordure=False, rayon=0)
-    p.carte("titre_page", 24, 4, 760, 40, "Titre page", 18, BANDEAU_TX, "Segoe UI Bold")
-    p.zone("sous_titre", 24, 42, 1100, 24, fond=None, bordure=False,
-           texte_zone=f"{affichage} · CA carnet (échus + M + M+1) en M€ · quantités · lignes produit : feuille Lignes_Produit",
+    p.carte("titre_page", 24, 4, 600, 40, "Titre page", 18, BANDEAU_TX, "Segoe UI Bold")
+    p.zone("sous_titre", 24, 42, 600, 24, fond=None, bordure=False,
+           texte_zone=f"{affichage} · CA carnet (échus + M + M+1) en M€ · quantités",
            style={"fontFamily": "Segoe UI", "fontSize": "9pt", "color": GRIS_CLAIR})
-    p.carte("mise_a_jour", 1150, 20, 260, 30, "Libellé mise à jour", 10, BANDEAU_TX, "Segoe UI Semibold")
+    p.filtres(640, 12, 600)
+    p.carte("mise_a_jour", 1250, 20, 166, 30, "Libellé mise à jour", 9, BANDEAU_TX, "Segoe UI Semibold")
 
 
 def page_groupe(nom: str, affichage: str, ordres: list[int]) -> Page:
@@ -634,11 +679,11 @@ def page_reseau(nom: str, affichage: str, k: int, zones: bool) -> Page:
     p.tableau("tableau_produit", 24, 228, 980, 620, COLS_PRODUIT, (col("Lignes_Produit", "Libelle_Affiche"), "Ascending"),
               "Carnet par produit", None, fprod, MEF_PRODUIT, larg)
     p.colonnes_filtre("echeancier", 1016, 228, 560, 300,
-                      [("Carnet échus M (col)", "Échus", "#F59E0B"), ("Carnet livrable (échus + mois) M (col)", "Livrable mois", "#4F86C6"),
-                       ("Livrable 3 jours M (col)", "Livrable 3 jours", "#7A8CC4"), ("Carnet total M (col)", "Carnet total", "#2F3E55")],
+                      [("Carnet échus M (col)", "Échus", S_ECHU), ("Carnet livrable (échus + mois) M (col)", "Livrable mois", S_CARNET),
+                       ("Livrable 3 jours M (col)", "Livrable 3 jours", S_3J), ("Carnet total M (col)", "Carnet total", S_TOTAL)],
                       "Échéancier du carnet", fseg)
     p.barres("barres_type_client", 1016, 540, 560, 308, col("Carnet", "Type_Client"),
-             [("Carnet total M (col)", "Carnet", "#4F86C6"), ("Carnet échus M (col)", "Échu", "#F59E0B")], fseg, titre="=Titre type client")
+             [("Carnet total M (col)", "Carnet", S_CARNET), ("Carnet échus M (col)", "Échu", S_ECHU)], fseg, titre="=Titre type client")
     y = 860
     if zones:
         p.zone("zones_titre", 24, y, 1552, 32, fond=LIGNE_CAT, bordure=False, rayon=8, texte_zone="Détail par zone (CA M€ · qté · qté échue)",
@@ -852,7 +897,12 @@ def ecrire_rapport(dossier: Path, pages: list[Page]) -> list[Path]:
     (ressources / "SharedResources" / "BaseThemes").mkdir(parents=True, exist_ok=True)
     (ressources / "RegisteredResources").mkdir(parents=True, exist_ok=True)
     shutil.copy(THEME_BASE, ressources / "SharedResources" / "BaseThemes" / "CY24SU10.json")
-    shutil.copy(THEME, ressources / "RegisteredResources" / "theme_carnet.json")
+    theme = json.loads(THEME.read_text(encoding="utf-8"))
+    f = INSPIRATION / f"theme_{THEME_RAPPORT}.json"
+    if THEME_RAPPORT != "carnet" and f.exists():
+        v = json.loads(f.read_text(encoding="utf-8"))
+        theme.update({k: v[k] for k in ("name", "dataColors", "good", "neutral", "bad", "maximum", "center", "minimum")})
+    (ressources / "RegisteredResources" / "theme_carnet.json").write_text(json.dumps(theme, ensure_ascii=False, indent=2), encoding="utf-8")
     return fichiers
 
 
