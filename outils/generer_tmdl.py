@@ -777,8 +777,9 @@ def mesure_tmdl(m) -> str:
 def objets_modele() -> list[tuple[str, str, str]]:
     """Liste (type, nom, texte TMDL indenté d'un niveau) : expression, table ou relationship."""
     parties = []
-    for p, defaut in (("CheminParametres", "C:\\Carnet\\Carnet_Modele.xlsx"), ("CheminDonnees", "C:\\Carnet\\demo\\Export_Carnet.xlsx"),
-                      ("CheminReferentiel", "C:\\Carnet\\demo\\PMC_CA_2026.xlsx")):
+    D = "C:\\Users\\YOUAHDANI\\Desktop\\DATA\\PMC SUIVI 2025\\2027\\"
+    for p, defaut in (("CheminParametres", D + "Carnet_Modele.xlsx"), ("CheminDonnees", D + "RUN.xlsx"),
+                      ("CheminReferentiel", D + "PMC CA 2026.xlsx")):
         parties.append(("expression", p,
             f'{T}expression {p} = "{defaut}" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]\n'
             f"{T*2}annotation PBI_ResultType = Text"

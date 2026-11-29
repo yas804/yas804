@@ -1,8 +1,8 @@
-expression CheminParametres = "C:\Carnet\Carnet_Modele.xlsx" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+expression CheminParametres = "C:\Users\YOUAHDANI\Desktop\DATA\PMC SUIVI 2025\2027\Carnet_Modele.xlsx" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
 	annotation PBI_ResultType = Text
 
-expression CheminDonnees = "C:\Carnet\demo\Export_Carnet.xlsx" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+expression CheminDonnees = "C:\Users\YOUAHDANI\Desktop\DATA\PMC SUIVI 2025\2027\RUN.xlsx" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
 	annotation PBI_ResultType = Text
 
-expression CheminReferentiel = "C:\Carnet\demo\PMC_CA_2026.xlsx" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+expression CheminReferentiel = "C:\Users\YOUAHDANI\Desktop\DATA\PMC SUIVI 2025\2027\PMC CA 2026.xlsx" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
 	annotation PBI_ResultType = Text
