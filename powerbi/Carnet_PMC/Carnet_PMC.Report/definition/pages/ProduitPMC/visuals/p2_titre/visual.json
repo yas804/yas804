@@ -3,11 +3,11 @@
   "name": "p2_titre",
   "position": {
     "x": 24.0,
-    "y": 717.0,
-    "z": 1200,
+    "y": 677.0,
+    "z": 1300,
     "height": 40.0,
     "width": 1552.0,
-    "tabOrder": 1200
+    "tabOrder": 1300
   },
   "visual": {
     "visualType": "card",

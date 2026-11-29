@@ -442,7 +442,7 @@ DEFINE
     MEASURE Mesures[Style bordure] =
 		VAR _s = [Style choisi]
 		RETURN
-		    COALESCE ( MAXX ( FILTER ( ALL ( Styles ), Styles[Style] = _s ), Styles[bordure] ), "#E2E8F0" )
+		    COALESCE ( MAXX ( FILTER ( ALL ( Styles ), Styles[Style] = _s ), Styles[bordure] ), "#D9E2EC" )
     MEASURE Mesures[Style texte] =
 		VAR _s = [Style choisi]
 		RETURN

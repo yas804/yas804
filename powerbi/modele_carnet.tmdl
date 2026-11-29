@@ -1954,7 +1954,7 @@ createOrReplace
 		measure 'Style bordure' =
 				VAR _s = [Style choisi]
 				RETURN
-				    COALESCE ( MAXX ( FILTER ( ALL ( Styles ), Styles[Style] = _s ), Styles[bordure] ), "#E2E8F0" )
+				    COALESCE ( MAXX ( FILTER ( ALL ( Styles ), Styles[Style] = _s ), Styles[bordure] ), "#D9E2EC" )
 			displayFolder: 10. Style
 
 		measure 'Style texte' =

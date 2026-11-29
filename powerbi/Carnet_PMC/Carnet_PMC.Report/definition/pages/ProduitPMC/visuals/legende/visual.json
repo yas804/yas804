@@ -3,11 +3,11 @@
   "name": "legende",
   "position": {
     "x": 24.0,
-    "y": 1790.0,
-    "z": 2600,
+    "y": 1670.0,
+    "z": 2800,
     "height": 26.0,
     "width": 1552.0,
-    "tabOrder": 2600
+    "tabOrder": 2800
   },
   "visual": {
     "visualType": "textbox",

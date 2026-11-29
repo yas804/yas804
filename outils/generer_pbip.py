@@ -216,6 +216,10 @@ class Page:
                   "drillFilterOtherVisuals": True}
         return self.ajouter(nom, x, y, l, h, visual)
 
+    def separateur(self, nom, x, y, l, epaisseur=3, fond=BLEU):
+        """Ligne de séparation (couleur d'accent du style)."""
+        return self.fond(nom, x, y, l, epaisseur, fond, False, 2)
+
     def selecteur_style(self, x, y, l=160, h=30):
         """Segment « Style » (liste déroulante), synchronisé sur toutes les pages."""
         visual = {
@@ -446,6 +450,7 @@ class Page:
             return
         if not any(v["name"] == "selecteur_style" for v in self.visuels):
             self.selecteur_style(1424 if self.nom != "CarnetPMC" else 1110, 20 if self.nom != "CarnetPMC" else 4, 152, 28)
+        self.separateur("ligne_bandeau", 0, 88 if self.nom == "CarnetPMC" else 70, self.largeur, 3)
         bg = self.fond("fond_page", 0, 0, self.largeur, self.hauteur, PAGE, False, 0)
         self.visuels.remove(bg)
         bg["position"]["z"] = 0
@@ -494,6 +499,7 @@ def page_carnet() -> Page:
             p.carte(f"kpi{i + 1}_pct", x + 12, yk + hk - 28, 64, 22, "% échu", 8, "Couleur % échu", "Segoe UI Bold", fond="Fond % échu", rayon=10)
 
     # --- synthèse par périmètre (tableau + barre de composition) et échéancier
+    p.separateur("sep_kpi", 24, yk + hk + 7, 1552, 2, BORD)
     ys, hs = 220, 330
     p.fond("synthese_f", 24, ys, 1080, hs)
     p.carte("synthese_titre", 36, ys + 6, 400, 28, "Titre synthèse", 12, MARINE, "Segoe UI Bold")
@@ -516,6 +522,7 @@ def page_carnet() -> Page:
                "Échéancier du carnet · pôle")
 
     # --- 3 graphiques en barres (échu / reste du carnet)
+    p.separateur("sep_synthese", 24, ys + hs + 7, 1552, 2, BORD)
     yb, hb = ys + hs + 16, 300
     series = [("Carnet échus M (col)", "Échu", "#F97316"), ("Reste du carnet M (col)", "Reste du carnet", "#0EA5A4")]
     p.barres("barres_type_client", 24, yb, 508, hb, col("Carnet", "Type_Client"), series, filtre_segment(4), titre="=Titre type client")
@@ -523,7 +530,8 @@ def page_carnet() -> Page:
              tri=(col("Carnet", "Statut_Affiche"), "Ascending"))
     p.barres("barres_categorie", 1068, yb, 508, hb, col("Carnet", "Categorie_Groupe"), series, filtre_segment(1), titre="=Titre catégorie",
              tri=(col("Carnet", "Categorie_Groupe"), "Ascending"))
-    yf = yb + hb + 12
+    p.separateur("sep_barres", 24, yb + hb + 7, 1552, 2, BORD)
+    yf = yb + hb + 16
     p.zone("renvoi_produit", 24, yf, 1552, 30, fond=LIGNE_CAT, bordure=False, rayon=8,
            texte_zone="Détail produit : pages « Produit · PMC · Revente · Retail », « Produit · Classique », « Produit · Moderne », « Produit · BtoB »",
            style={"fontFamily": "Segoe UI Semibold", "fontSize": "9pt", "color": MARINE})
@@ -592,7 +600,7 @@ def page_perimetres(nom: str, affichage: str, ordres: list[int], zones: bool) ->
             p.carte(f"p{k}_kpi{i + 1}", 24 + i * 313, y, 300, 78, m, 20, coul, "Segoe UI Bold", filtre=fseg,
                     titre=titre, fond=CARTE, bordure=True)
         y += 90
-        h = 64 + 27 * max(n_lignes.get(k, 6), 4)
+        h = 50 + 25 * max(n_lignes.get(k, 6), 3)
         p.tableau(f"p{k}_tableau", 24, y, 1552, h, colonnes, (col("Lignes_Produit", "Libelle_Affiche"), "Ascending"),
                   None, None, fprod, mef, largeurs)
         y += h + 14
@@ -600,10 +608,12 @@ def page_perimetres(nom: str, affichage: str, ordres: list[int], zones: bool) ->
             p.zone(f"p{k}_zones_titre", 24, y, 1552, 34, fond="#EEF3FA", bordure=False, rayon=8,
                    texte_zone="Détail par zone (CA M€ · qté · qté échue)",
                    style={"fontFamily": "Segoe UI Bold", "fontSize": "11pt", "color": MARINE})
-            hz = 110 + 26 * max(n_lignes.get(k, 6), 4)
+            hz = 76 + 25 * max(n_lignes.get(k, 6), 3)
             p.matrice_zones(f"p{k}_zones", 24, y + 40, 1552, hz, fprod)
             y += 40 + hz + 14
-        y += 10
+        if k != ordres[-1]:
+            p.separateur(f"sep_p{k}", 24, y + 2, 1552, 2, BORD)
+            y += 14
     p.zone("legende", 24, y, 1552, 26, fond=None, bordure=False,
            texte_zone="Fond bleu clair = catégorie · › famille · · sous-famille · pastille % : vert < 12,5 % · orange < 13,5 % · rouge au-delà",
            style={"fontFamily": "Segoe UI", "fontSize": "8pt", "color": GRIS})
@@ -626,9 +636,9 @@ def page_analyse() -> Page:
            style={"fontFamily": "Segoe UI Semibold", "fontSize": "9pt", "color": MARINE})
     y = 122
     for cle, colonne, libelle, titre, h in [
-        ("categorie", "Categorie", "Catégorie", "Part du CA par catégorie (colonne Categorie)", 460),
-        ("famille", "Famille_Produit", "Famille", "Part du CA par famille (colonne FAMILLE_EXT)", 720),
-        ("sous_famille", "Sous_Famille", "Sous-famille", "Part du CA par sous-famille (colonne SS_FAMILLE_EXT)", 900),
+        ("categorie", "Categorie", "Catégorie", "Part du CA par catégorie (colonne Categorie)", 400),
+        ("famille", "Famille_Produit", "Famille", "Part du CA par famille (colonne FAMILLE_EXT)", 600),
+        ("sous_famille", "Sous_Famille", "Sous-famille", "Part du CA par sous-famille (colonne SS_FAMILLE_EXT)", 700),
     ]:
         p.matrice_analyse(f"analyse_{cle}", 24, y, 1552, h, colonne, libelle, titre)
         y += h + 16

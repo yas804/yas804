@@ -3,11 +3,11 @@
   "name": "p2_tableau",
   "position": {
     "x": 24.0,
-    "y": 855.0,
-    "z": 1800,
-    "height": 469.0,
+    "y": 815.0,
+    "z": 1900,
+    "height": 425.0,
     "width": 1552.0,
-    "tabOrder": 1800
+    "tabOrder": 1900
   },
   "visual": {
     "visualType": "tableEx",

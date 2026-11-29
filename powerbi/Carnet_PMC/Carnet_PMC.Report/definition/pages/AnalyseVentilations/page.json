@@ -3,7 +3,7 @@
   "name": "AnalyseVentilations",
   "displayName": "Analyse des ventilations",
   "displayOption": "FitToWidth",
-  "height": 2260.0,
+  "height": 1880.0,
   "width": 1600.0,
   "objects": {
     "background": [
