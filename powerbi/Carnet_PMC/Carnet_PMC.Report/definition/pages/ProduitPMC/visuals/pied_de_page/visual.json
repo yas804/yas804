@@ -3,11 +3,11 @@
   "name": "pied_de_page",
   "position": {
     "x": 24.0,
-    "y": 2088.0,
-    "z": 2600,
+    "y": 1818.0,
+    "z": 2700,
     "height": 30.0,
     "width": 1552.0,
-    "tabOrder": 2600
+    "tabOrder": 2700
   },
   "visual": {
     "visualType": "card",
@@ -41,8 +41,13 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Literal": {
-                      "Value": "'#64748B'"
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Mesures"
+                        }
+                      },
+                      "Property": "Style texte doux"
                     }
                   }
                 }

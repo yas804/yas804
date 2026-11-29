@@ -11,7 +11,7 @@ from __future__ import annotations
 import textwrap
 from pathlib import Path
 
-from generer_classeur import COLONNES, PARAMETRES
+from generer_classeur import COLONNES, PARAMETRES, STYLE_COLONNES, STYLES
 
 RACINE = Path(__file__).resolve().parents[1]
 SORTIE = RACINE / "powerbi" / "modele_carnet.tmdl"
@@ -150,6 +150,15 @@ let
     Typage = Table.TransformColumns(Lignes, {{"Reseau", each Text.Upper(Text.Trim(Text.From(_))), type text}, {"DAS", each Text.Upper(Text.Trim(Text.From(_))), type text}})
 in
     Typage
+"""
+
+M_STYLES = """
+let
+    Source = Excel.Workbook(File.Contents(CheminParametres), null, true),
+    T = Table.SelectRows(Source{[Item = "T_Styles", Kind = "Table"]}[Data], each [Style] <> null),
+    Texte = Table.TransformColumns(T, List.Transform(Table.ColumnNames(T), (c) => {c, each if _ = null then null else Text.Trim(Text.From(_)), type text}))
+in
+    Texte
 """
 
 M_LIGNES_PRODUIT = """
@@ -698,6 +707,31 @@ MESURES += [
     ("Couleur part ventilation", 'IF ( [Part CA ventilation] >= 0.10, "#FFFFFF", "#13233B" )', None, "9. Analyse des ventilations"),
 ]
 
+# ---------------------------------------------------------------- 10. Style (segment « Style » ou paramètre Style_Defaut)
+NOMS_STYLE = {"page": "Style page", "carte": "Style carte", "bordure": "Style bordure", "texte": "Style texte",
+              "texte_doux": "Style texte doux", "titre": "Style titre", "bandeau": "Style bandeau", "bandeau_texte": "Style bandeau texte",
+              "bandeau_texte_doux": "Style bandeau texte doux", "entete": "Style entête", "entete_texte": "Style entête texte",
+              "accent": "Style accent", "accent2": "Style accent 2", "echu": "Style échu", "echus_fond": "Style échus fond",
+              "ligne_categorie": "Style ligne catégorie", "total_fond": "Style total fond"}
+DEFAUT_C = dict(zip(STYLE_COLONNES, [x for x in STYLES if x[0] == "C"][0][2:]))
+MESURES += [("Titre analyse", '"Analyse des ventilations produit par périmètre"', None, "10. Style"),
+            ("Titre paramètres", '"Paramètres du rapport"', None, "10. Style"),
+            ("Titre contrôle", '"Contrôle des données (à vérifier après chaque actualisation)"', None, "10. Style")]
+MESURES += [("Style choisi", 'COALESCE ( SELECTEDVALUE ( Styles[Style] ), MAX ( Parametres[Style_Defaut] ), "C" )', None, "10. Style"),
+            ("Style vide", '" "', None, "10. Style")]
+MESURES += [(n, f"""
+        VAR _s = [Style choisi]
+        RETURN
+            COALESCE ( MAXX ( FILTER ( ALL ( Styles ), Styles[Style] = _s ), Styles[{c}] ), "{DEFAUT_C[c]}" )
+     """, None, "10. Style") for c, n in NOMS_STYLE.items()]
+for i, m in enumerate(MESURES):
+    if m[0] == "Couleur en-tête colonne":
+        MESURES[i] = (m[0], 'IF ( SELECTEDVALUE ( Segments[Ordre] ) = 1, [Style accent 2], [Style accent] )', None, m[3])
+    elif m[0] == "Fond ligne produit":
+        MESURES[i] = (m[0], 'IF ( SELECTEDVALUE ( Lignes_Produit[Niveau_Produit] ) = 1, [Style ligne catégorie], [Style carte] )', None, m[3])
+    elif m[0] == "Couleur libellé produit":
+        MESURES[i] = (m[0], 'SWITCH ( SELECTEDVALUE ( Lignes_Produit[Niveau_Produit] ), 1, [Style titre], 2, [Style accent], [Style texte doux] )', None, m[3])
+
 FORMATS = {m[0]: m[2] for m in MESURES}
 FORMATS_DYN = {m[0]: m[5] for m in MESURES if len(m) > 5}
 A_ENVELOPPER = (CARTES + CARTES_TXT + [f"{b} M" for b in M_BASES[:4]]
@@ -749,6 +783,9 @@ def objets_modele() -> list[tuple[str, str, str]]:
                                       colonne("Niveau", "string"), colonne("Valeur", "string"), colonne("Couleur", "string", cache=True)], M_SEGMENTS)))
 
     parties.append(("table", "Reseaux", table("Reseaux", [colonne("Reseau", "string"), colonne("DAS", "string")], M_RESEAUX)))
+
+    parties.append(("table", "Styles", table("Styles", [colonne("Style", "string"), colonne("Libelle", "string", tri="Style")]
+                                            + [colonne(c, "string", cache=True) for c in STYLE_COLONNES], M_STYLES)))
 
     parties.append(("table", "Lignes_Produit", table("Lignes_Produit", [
         colonne("Perimetre", "string"), colonne("Ordre", "double", cache=True), colonne("Libelle", "string"),

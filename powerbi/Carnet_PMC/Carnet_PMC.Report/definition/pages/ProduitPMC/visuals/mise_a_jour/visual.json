@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
   "name": "mise_a_jour",
   "position": {
-    "x": 1300.0,
+    "x": 1150.0,
     "y": 20.0,
-    "z": 300,
+    "z": 400,
     "height": 30.0,
-    "width": 276.0,
-    "tabOrder": 300
+    "width": 260.0,
+    "tabOrder": 400
   },
   "visual": {
     "visualType": "card",
@@ -41,8 +41,13 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Literal": {
-                      "Value": "'#FFFFFF'"
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Mesures"
+                        }
+                      },
+                      "Property": "Style bandeau texte"
                     }
                   }
                 }

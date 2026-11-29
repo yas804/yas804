@@ -66,6 +66,7 @@ PARAMETRES = [
     ("Nb_Categories_Principales", 6, "Catégories détaillées (les autres → « Autres catégories »)"),
     ("Nb_Sous_Familles_Principales", 6, "Sous-familles détaillées (les autres → « Autres sous-familles »)"),
     ("Nb_Marques_Principales", 6, "Marques détaillées (les autres → « Autres marques »)"),
+    ("Style_Defaut", "C", "Style du rapport si aucun choix dans le segment « Style » : A = clair épuré, B = sombre, C = bleu marine"),
     ("Feuille_Donnees", None, "Onglet de l'export à lire. VIDE = premier onglet du fichier"),
     ("Separateur_CSV", ";", "Séparateur si l'export est un fichier CSV"),
     ("Feuille_Referentiel", "PMC CA 2026", "Onglet (ou tableau) du classeur référentiel articles"),
@@ -122,34 +123,44 @@ STATUTS = [  # Code, Libelle, Afficher, Ordre, Couleur
     ("40", "Expédié partiel", "Non", 12, "#94A3B8"),
 ]
 
-# Lignes produit par périmètre (reprise du tableau de l'utilisateur) : (libellé, colonne du référentiel)
+# Lignes produit par périmètre : (libellé, colonne du référentiel). Valeurs exactes de PMC CA 2026 (liste fournie par l'utilisateur).
 _BANQUETTE = [("BANQUETTE", "Categorie"), ("BQ NUE", "FAMILLE_EXT"), ("monobloc", "SS_FAMILLE_EXT"), ("COMPLEXE", "SS_FAMILLE_EXT"),
-              ("BQ PETE A L'EMPLOIS", "FAMILLE_EXT"), ("BQMO.H PIQUE", "SS_FAMILLE_EXT"), ("BQ RESSORT", "SS_FAMILLE_EXT"),
-              ("BQMO HOUSSE", "SS_FAMILLE_EXT")]
-_LITERIE = [("MATELAS", "Categorie"), ("MATELAS A RESSORE", "FAMILLE_EXT"), ("MA MOUSSE", "FAMILLE_EXT"),
-            ("OREILLER", "Categorie"), ("COUETTE", "Categorie"), ("REMBOURAGE", "Categorie"), ("FEUILLE", "FAMILLE_EXT"),
+              ("BQ PRETE A L EMPLOI", "FAMILLE_EXT"), ("BQMO.H PIQUE", "SS_FAMILLE_EXT"), ("BQMO HOUSSE", "SS_FAMILLE_EXT")]
+_LITERIE = [("MATELAS", "Categorie"), ("MA RESSORT", "FAMILLE_EXT"), ("MA MOUSSE", "FAMILLE_EXT"),
+            ("OREILLER", "Categorie"), ("COUETTE", "Categorie"), ("REMBOURRAGE", "Categorie"), ("FEUILLE", "FAMILLE_EXT"),
             ("EMBALLAGE & AUTO", "Categorie")]
 LIGNES_PRODUIT = [
     ("PMC", _BANQUETTE + _LITERIE),
     ("REVENTE", _BANQUETTE + _LITERIE),
-    ("CLASSIQUE", _BANQUETTE + _LITERIE),
-    ("MODERNE", [("BQ PETE A L'EMPLOIS", "FAMILLE_EXT"), ("MATELAS", "Categorie"), ("MATELAS A RESSORE", "FAMILLE_EXT"),
-                 ("MATELAS A RESSORT", "FAMILLE_EXT"), ("MA MOUSSE", "FAMILLE_EXT"), ("OREILLER", "Categorie"), ("COUETTE", "Categorie"),
-                 ("REMBOURAGE", "Categorie"), ("FEUILLE", "FAMILLE_EXT"), ("EMBALLAGE & AUTO", "Categorie")]),
-    ("BTOB", [("REMBOURAGE", "Categorie"), ("FEUILLE", "FAMILLE_EXT"), ("FIL", "FAMILLE_EXT"), ("BLOC", "FAMILLE_EXT"),
-              ("EMBALLAGE & AUTO", "Categorie"), ("MOUSSE AUTO", "SS_FAMILLE_EXT"), ("CHOKAIR", "SS_FAMILLE_EXT"),
-              ("PROTECTOR", "SS_FAMILLE_EXT"), ("TISSU", "Categorie"), ("FIL SYNTHETIQUE", "Categorie")]),
     ("RETAIL", [("MATELAS", "Categorie"), ("MA RESSORT", "FAMILLE_EXT"), ("MA MOUSSE", "FAMILLE_EXT"), ("MA APPOINT", "FAMILLE_EXT"),
                 ("OREILLER", "Categorie"), ("LINGE", "Categorie"), ("BANQUETTE", "Categorie"), ("BQMO.H PIQUE", "SS_FAMILLE_EXT")]),
+    ("CLASSIQUE", _BANQUETTE + _LITERIE),
+    ("MODERNE", [("BQ PRETE A L EMPLOI", "FAMILLE_EXT"), ("MATELAS", "Categorie"), ("MA RESSORT", "FAMILLE_EXT"), ("MA MOUSSE", "FAMILLE_EXT"),
+                 ("OREILLER", "Categorie"), ("COUETTE", "Categorie"), ("REMBOURRAGE", "Categorie"), ("FEUILLE", "FAMILLE_EXT"),
+                 ("EMBALLAGE & AUTO", "Categorie")]),
+    ("BTOB", [("REMBOURRAGE", "Categorie"), ("FEUILLE", "FAMILLE_EXT"), ("FIL", "FAMILLE_EXT"), ("BLOC", "FAMILLE_EXT"),
+              ("EMBALLAGE & AUTO", "Categorie"), ("MOUSSE AUTO", "SS_FAMILLE_EXT"), ("CHOKAIR", "SS_FAMILLE_EXT"),
+              ("PROTECTOR", "SS_FAMILLE_EXT"), ("TISSU", "Categorie"), ("FIL SYNTHETIQUE", "Categorie")]),
+]
+
+# Styles du rapport (choix dans Power BI : segment « Style » en haut de chaque page, ou paramètre Style_Defaut)
+STYLE_COLONNES = ["page", "carte", "bordure", "texte", "texte_doux", "titre", "bandeau", "bandeau_texte", "bandeau_texte_doux",
+                  "entete", "entete_texte", "accent", "accent2", "echu", "echus_fond", "ligne_categorie", "total_fond"]
+STYLES = [
+    ("A", "Clair épuré", "#F7F8FA", "#FFFFFF", "#EEF0F3", "#0F172A", "#6B7280", "#0F172A", "#FFFFFF", "#0F172A", "#6B7280",
+     "#F3F4F6", "#374151", "#0EA5A4", "#6366F1", "#F97316", "#FFF7ED", "#F0FDFA", "#F3F4F6"),
+    ("B", "Sombre", "#0B1220", "#111A2E", "#1E293B", "#E2E8F0", "#94A3B8", "#F8FAFC", "#0F172A", "#F8FAFC", "#94A3B8",
+     "#1E293B", "#E2E8F0", "#38BDF8", "#22C55E", "#FB923C", "#2A1A10", "#16233D", "#1E293B"),
+    ("C", "Bleu marine", "#F4F7FB", "#FFFFFF", "#E2E8F0", "#1E293B", "#64748B", "#13233B", "#13233B", "#FFFFFF", "#CBD5E1",
+     "#13233B", "#FFFFFF", "#1E5AA8", "#0F766E", "#B45309", "#FEF3C7", "#EEF3FA", "#EEF2F7"),
 ]
 
 # Hiérarchie fictive du référentiel de démonstration : catégorie -> famille -> sous-familles
 _HIER = {
-    "BANQUETTE": {"BQ NUE": ["monobloc", "COMPLEXE"], "BQ PETE A L'EMPLOIS": ["BQMO.H PIQUE", "BQ RESSORT", "BQMO HOUSSE"]},
-    "MATELAS": {"MATELAS A RESSORE": ["MR STANDARD"], "MATELAS A RESSORT": ["MR ENSACHES"], "MA MOUSSE": ["MM HR"],
-                "MA RESSORT": ["MAR 1"], "MA APPOINT": ["MAP 1"]},
+    "BANQUETTE": {"BQ NUE": ["monobloc", "COMPLEXE"], "BQ PRETE A L EMPLOI": ["BQMO.H PIQUE", "BQ PRETE A L EMPLOI", "BQMO HOUSSE"]},
+    "MATELAS": {"MA RESSORT": ["MAR 1", "MAR 2"], "MA MOUSSE": ["MM HR"], "MA APPOINT": ["MAP 1"]},
     "OREILLER": {"OREILLER STD": ["OR 1"]}, "COUETTE": {"COUETTE STD": ["CT 1"]},
-    "REMBOURAGE": {"FEUILLE": ["FE 1"], "FIL": ["FI 1"], "BLOC": ["BL 1"]},
+    "REMBOURRAGE": {"FEUILLE": ["FE 1"], "FIL": ["FI 1"], "BLOC": ["BL 1"]},
     "EMBALLAGE & AUTO": {"EMBALLAGE": ["MOUSSE AUTO", "CHOKAIR", "PROTECTOR"]},
     "TISSU": {"TISSU STD": ["TI 1"]}, "FIL SYNTHETIQUE": {"FIL SYNTH": ["FS 1"]}, "LINGE": {"LINGE STD": ["LI 1"]},
 }
@@ -295,6 +306,9 @@ def main() -> None:
     dv5 = DataValidation(type="list", formula1='"Categorie,FAMILLE_EXT,SS_FAMILLE_EXT,UNIVERS,MARQUE_REGROUPEMENT"')
     ws.add_data_validation(dv5)
     dv5.add("D2:D500")
+
+    ws = wb.create_sheet("Styles")
+    ecrire_table(ws, "T_Styles", ["Style", "Libelle"] + STYLE_COLONNES, STYLES, [8, 16] + [12] * len(STYLE_COLONNES), saisie_cols=tuple(range(2, 3 + len(STYLE_COLONNES))))
 
     ws = wb.create_sheet("Statuts")
     ecrire_table(ws, "T_Statuts", ["Code", "Libelle", "Afficher", "Ordre", "Couleur"], STATUTS, [10, 22, 10, 8, 12], saisie_cols=(1, 2, 3, 5))

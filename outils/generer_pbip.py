@@ -39,9 +39,14 @@ S_PLATFORM = f"{URL}/gitIntegration/platformProperties/2.0.0/schema.json"
 NOMS_MESURES = {m[0] for m in MESURES}
 
 # Couleurs de la maquette
-MARINE, BLEU, TEAL, ORANGE = "#13233B", "#1E5AA8", "#0F766E", "#B45309"
-TEXTE, GRIS, GRIS_CLAIR, BORD, FOND_PAGE = "#1E293B", "#64748B", "#CBD5E1", "#E2E8F0", "#F4F7FB"
-JAUNE, VERT_F = "#FEF3C7", "#DCFCE7"
+# Couleurs : jetons de style (mesures « Style … » du modèle, choisies par le segment « Style » ou Style_Defaut)
+MARINE, BLEU, TEAL, ORANGE = "Style titre", "Style accent", "Style accent 2", "Style échu"
+TEXTE, GRIS, GRIS_CLAIR, BORD, FOND_PAGE = "Style texte", "Style texte doux", "Style bandeau texte doux", "Style bordure", "#F4F7FB"
+JAUNE, VERT_F = "Style échus fond", "#DCFCE7"
+CARTE, BANDEAU, BANDEAU_TX = "Style carte", "Style bandeau", "Style bandeau texte"
+ENTETE, ENTETE_TX, TOTAL, LIGNE_CAT, PAGE = "Style entête", "Style entête texte", "Style total fond", "Style ligne catégorie", "Style page"
+# Zones de texte : la couleur du texte ne peut pas suivre le style -> gris neutre lisible sur fond clair et sombre
+NEUTRE = "#8A94A6"
 
 
 # Noms de polices au format attendu par Power BI (pile CSS) : un nom simple donne une police à empattements
@@ -171,7 +176,7 @@ class Page:
     def ajouter(self, nom, x, y, l, h, visual, filtre=None):
         assert len(nom) <= 50 and nom.replace("_", "").isalnum(), nom
         assert all(v["name"] != nom for v in self.visuels), f"doublon {nom}"
-        z = len(self.visuels) * 100
+        z = (len(self.visuels) + 1) * 100
         v = {"$schema": S_VISUAL, "name": nom,
              "position": {"x": float(x), "y": float(y), "z": z, "height": float(h), "width": float(l), "tabOrder": z},
              "visual": visual}
@@ -181,16 +186,52 @@ class Page:
         return v
 
     # ---------------------------------------------------------------- types de visuels
-    def zone(self, nom, x, y, l, h, fond="#FFFFFF", bordure=True, rayon=12, texte_zone=None, style=None, align="left"):
-        """Zone de texte (fixe) : sert de fond, de libellé ou de note."""
+    def fond(self, nom, x, y, l, h, fond=CARTE, bordure=True, rayon=12):
+        """Rectangle de fond : carte vide dont le fond et la bordure suivent le style."""
+        visual = {
+            "visualType": "card",
+            "query": {"queryState": {"Values": {"projections": [projection(mesure("Style vide"))]}}},
+            "objects": {"labels": [{"properties": {"fontSize": lit(8.0), "color": couleur(fond)}}],
+                        "categoryLabels": [{"properties": {"show": lit(False)}}]},
+            "visualContainerObjects": conteneur(fond=fond, bordure=BORD if bordure is True else bordure, rayon=rayon, marge=0),
+            "drillFilterOtherVisuals": True,
+        }
+        return self.ajouter(nom, x, y, l, h, visual)
+
+    def zone(self, nom, x, y, l, h, fond=CARTE, bordure=True, rayon=12, texte_zone=None, style=None, align="left"):
+        """Fond (optionnel, suit le style) + texte fixe sur fond transparent."""
+        if fond is not None:
+            self.fond(f"{nom}_f" if texte_zone else nom, x, y, l, h, fond, bordure, rayon)
+            if not texte_zone:
+                return None
         run = {"value": texte_zone or " "}
         if style:
-            run["textStyle"] = style
+            st = dict(style)
+            if not str(st.get("color", "#")).startswith("#"):
+                st["color"] = NEUTRE
+            run["textStyle"] = st
         visual = {"visualType": "textbox",
                   "objects": {"general": [{"properties": {"paragraphs": [{"textRuns": [run], "horizontalTextAlignment": align}]}}]},
-                  "visualContainerObjects": conteneur(fond=fond, bordure=bordure, rayon=rayon, marge=4 if texte_zone else 0),
+                  "visualContainerObjects": conteneur(fond=None, bordure=False, marge=4),
                   "drillFilterOtherVisuals": True}
         return self.ajouter(nom, x, y, l, h, visual)
+
+    def selecteur_style(self, x, y, l=160, h=30):
+        """Segment « Style » (liste déroulante), synchronisé sur toutes les pages."""
+        visual = {
+            "visualType": "slicer",
+            "query": {"queryState": {"Values": {"projections": [projection(col("Styles", "Libelle"), "Style", actif=True)]}}},
+            "objects": {
+                "data": [{"properties": {"mode": lit("Dropdown")}}],
+                "selection": [{"properties": {"singleSelect": lit(True), "strictSingleSelect": lit(True)}}],
+                "header": [{"properties": {"show": lit(False)}}],
+                "items": [{"properties": {"fontColor": couleur(NEUTRE), "textSize": lit(9.0)}}],
+            },
+            "visualContainerObjects": conteneur(fond=None, bordure=NEUTRE, rayon=6, marge=0),
+            "syncGroup": {"groupName": "Style", "fieldChanges": True, "filterChanges": True},
+            "drillFilterOtherVisuals": True,
+        }
+        return self.ajouter("selecteur_style", x, y, l, h, visual)
 
     def carte(self, nom, x, y, l, h, m, taille=18.0, couleur_valeur=TEXTE, police="Segoe UI Semibold", filtre=None,
               titre=None, fond=None, bordure=False, rayon=12, couleur_titre=GRIS, taille_titre=9.0):
@@ -245,8 +286,9 @@ class Page:
             projs.append(projection(sparkline(spark), "Tendance"))
         objets = {
             "grid": [{"properties": {"gridHorizontal": lit(False), "gridVertical": lit(False), "rowPadding": lit(3.0)}}],
-            "columnHeaders": [{"properties": {"fontColor": couleur(GRIS), "backColor": couleur("#FFFFFF"), "fontSize": lit(8.0)}}],
-            "values": [{"properties": {"fontSize": lit(9.0), "backColorPrimary": couleur("#FFFFFF"), "backColorSecondary": couleur("#FFFFFF")}}],
+            "columnHeaders": [{"properties": {"fontColor": couleur(GRIS), "backColor": couleur(CARTE), "fontSize": lit(8.0)}}],
+            "values": [{"properties": {"fontSize": lit(9.0), "fontColorPrimary": couleur(TEXTE), "fontColorSecondary": couleur(TEXTE),
+                                       "backColorPrimary": couleur(CARTE), "backColorSecondary": couleur(CARTE)}}],
             "total": [{"properties": {"totals": lit(False)}}],
         }
         for cible, police, fond in mef:
@@ -266,7 +308,7 @@ class Page:
             "query": {"queryState": {"Values": {"projections": projs}},
                       "sortDefinition": {"sort": [{"field": tri[0], "direction": tri[1]}], "isDefaultSort": True}},
             "objects": objets,
-            "visualContainerObjects": conteneur(titre=titre, fond="#FFFFFF", sous_titre=sous_titre, marge=12),
+            "visualContainerObjects": conteneur(titre=titre, fond=CARTE, sous_titre=sous_titre, marge=12),
             "drillFilterOtherVisuals": True,
         }
         return self.ajouter(nom, x, y, l, h, visual, filtre)
@@ -286,18 +328,18 @@ class Page:
             },
             "objects": {
                 "subTotals": [{"properties": {"rowSubtotals": lit(True), "columnSubtotals": lit(False)}}],
-                "columnHeaders": [{"properties": {"fontColor": couleur("#FFFFFF"), "backColor": couleur(MARINE), "fontSize": lit(9.0), "bold": lit(True)}}],
-                "rowHeaders": [{"properties": {"fontSize": lit(9.0), "bold": lit(True)}}],
+                "columnHeaders": [{"properties": {"fontColor": couleur(ENTETE_TX), "backColor": couleur(ENTETE), "fontSize": lit(9.0), "bold": lit(True)}}],
+                "rowHeaders": [{"properties": {"fontSize": lit(9.0), "bold": lit(True), "fontColor": couleur(TEXTE), "backColor": couleur(CARTE)}}],
                 "values": [
                     {"properties": {"fontSize": lit(9.0)}},
                     {"properties": {"backColor": couleur("Fond matrice (col)"), "fontColor": couleur("Couleur police matrice (col)")},
                      "selector": {"data": [{"dataViewWildcard": {"matchingOption": 0}}], "metadata": cible}},
                 ],
-                "total": [{"properties": {"backColor": couleur("#EEF2F7"), "fontColor": couleur(MARINE), "bold": lit(True)}}],
+                "total": [{"properties": {"backColor": couleur(TOTAL), "fontColor": couleur(MARINE), "bold": lit(True)}}],
                 "grid": [{"properties": {"rowPadding": lit(5.0), "gridHorizontal": lit(True), "gridHorizontalColor": couleur(BORD)}}],
                 "columnWidth": [{"properties": {"value": lit(150.0)}, "selector": {"metadata": "Carnet.Magasin_Groupe"}}],
             },
-            "visualContainerObjects": conteneur(titre=titre, fond="#FFFFFF", sous_titre="M€ · magasins principaux puis « Autres » · dégradé de bleu : poids du carnet par famille · pastille : % échu par magasin", marge=12),
+            "visualContainerObjects": conteneur(titre=titre, fond=CARTE, sous_titre="M€ · magasins principaux puis « Autres » · dégradé de bleu : poids du carnet par famille · pastille : % échu par magasin", marge=12),
             "drillFilterOtherVisuals": True,
         }
         return self.ajouter(nom, x, y, l, h, visual, filtre)
@@ -317,18 +359,18 @@ class Page:
             },
             "objects": {
                 "subTotals": [{"properties": {"rowSubtotals": lit(False), "columnSubtotals": lit(True)}}],
-                "columnHeaders": [{"properties": {"fontColor": couleur("#FFFFFF"), "backColor": couleur(MARINE), "fontSize": lit(8.0), "bold": lit(True), "wordWrap": lit(True)}}],
-                "rowHeaders": [{"properties": {"fontSize": lit(9.0)}}],
-                "values": [{"properties": {"fontSize": lit(9.0)}}]
+                "columnHeaders": [{"properties": {"fontColor": couleur(ENTETE_TX), "backColor": couleur(ENTETE), "fontSize": lit(8.0), "bold": lit(True), "wordWrap": lit(True)}}],
+                "rowHeaders": [{"properties": {"fontSize": lit(9.0), "fontColor": couleur(TEXTE), "backColor": couleur(CARTE)}}],
+                "values": [{"properties": {"fontSize": lit(9.0), "fontColorPrimary": couleur(TEXTE), "fontColorSecondary": couleur(TEXTE), "backColorPrimary": couleur(CARTE), "backColorSecondary": couleur(CARTE)}}]
                 + [{"properties": {"backColor": couleur("Fond ligne produit")},
                     "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}], "metadata": f"Mesures.{m}"}} for m, _ in valeurs]
                 + [{"properties": {"fontColor": couleur(ORANGE)},
                     "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}], "metadata": "Mesures.Qté échue (ligne)"}}],
-                "total": [{"properties": {"backColor": couleur("#EEF2F7"), "fontColor": couleur(MARINE), "bold": lit(True)}}],
+                "total": [{"properties": {"backColor": couleur(TOTAL), "fontColor": couleur(MARINE), "bold": lit(True)}}],
                 "grid": [{"properties": {"rowPadding": lit(3.0), "gridHorizontal": lit(True), "gridHorizontalColor": couleur(BORD)}}],
                 "columnWidth": [{"properties": {"value": lit(240.0)}, "selector": {"metadata": "Lignes_Produit.Libelle_Affiche"}}],
             },
-            "visualContainerObjects": conteneur(fond="#FFFFFF", marge=10),
+            "visualContainerObjects": conteneur(fond=CARTE, marge=10),
             "drillFilterOtherVisuals": True,
         }
         return self.ajouter(nom, x, y, l, h, visual, filtre)
@@ -348,19 +390,31 @@ class Page:
             },
             "objects": {
                 "subTotals": [{"properties": {"rowSubtotals": lit(False), "columnSubtotals": lit(False)}}],
-                "columnHeaders": [{"properties": {"fontColor": couleur("#FFFFFF"), "backColor": couleur(MARINE), "fontSize": lit(9.0), "bold": lit(True), "wordWrap": lit(True)}}],
-                "rowHeaders": [{"properties": {"fontSize": lit(9.0)}}],
-                "values": [{"properties": {"fontSize": lit(9.0)}},
+                "columnHeaders": [{"properties": {"fontColor": couleur(ENTETE_TX), "backColor": couleur(ENTETE), "fontSize": lit(9.0), "bold": lit(True), "wordWrap": lit(True)}}],
+                "rowHeaders": [{"properties": {"fontSize": lit(9.0), "fontColor": couleur(TEXTE), "backColor": couleur(CARTE)}}],
+                "values": [{"properties": {"fontSize": lit(9.0), "fontColorPrimary": couleur(TEXTE), "fontColorSecondary": couleur(TEXTE), "backColorPrimary": couleur(CARTE), "backColorSecondary": couleur(CARTE)}},
                            {"properties": {"backColor": couleur("Fond part ventilation (col)"), "fontColor": couleur("Couleur part ventilation (col)")},
                             "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}], "metadata": qref(valeur)}}],
                 "grid": [{"properties": {"rowPadding": lit(3.0), "gridHorizontal": lit(True), "gridHorizontalColor": couleur(BORD),
-                                         "gridVertical": lit(True), "gridVerticalColor": couleur("#FFFFFF")}}],
+                                         "gridVertical": lit(True), "gridVerticalColor": couleur(CARTE)}}],
                 "columnWidth": [{"properties": {"value": lit(260.0)}, "selector": {"metadata": f"Carnet.{colonne}"}}],
             },
-            "visualContainerObjects": conteneur(titre=titre, fond="#FFFFFF", sous_titre="Part du CA carnet de chaque valeur dans le périmètre (colonne = 100 %)", marge=10),
+            "visualContainerObjects": conteneur(titre=titre, fond=CARTE, sous_titre="Part du CA carnet de chaque valeur dans le périmètre (colonne = 100 %)", marge=10),
             "drillFilterOtherVisuals": True,
         }
         return self.ajouter(nom, x, y, l, h, visual)
+
+    def finaliser(self):
+        """Fond de page lié au style (z = 0, sous tous les visuels) et segment « Style » en haut à droite."""
+        if any(v["name"] == "fond_page" for v in self.visuels):
+            return
+        if not any(v["name"] == "selecteur_style" for v in self.visuels):
+            self.selecteur_style(1424 if self.nom != "CarnetPMC" else 1110, 20 if self.nom != "CarnetPMC" else 4, 152, 28)
+        bg = self.fond("fond_page", 0, 0, self.largeur, self.hauteur, PAGE, False, 0)
+        self.visuels.remove(bg)
+        bg["position"]["z"] = 0
+        bg["position"]["tabOrder"] = 0
+        self.visuels.insert(0, bg)
 
     def json(self) -> dict:
         return {
@@ -377,14 +431,14 @@ def page_carnet() -> Page:
     blanc = {"fontFamily": "Segoe UI", "fontSize": "9pt", "color": GRIS}
 
     # --- bandeau
-    p.zone("bandeau_fond", 0, 0, 1600, 88, fond=MARINE, bordure=False, rayon=0)
+    p.zone("bandeau_fond", 0, 0, 1600, 88, fond=BANDEAU, bordure=False, rayon=0)
     p.image("logo_societe_1", 24, 16, 120, 56, "Logo société 1")
-    p.carte("societe_1_code", 152, 18, 210, 26, "Libellé société 1", 11, "#FFFFFF", "Segoe UI Bold")
+    p.carte("societe_1_code", 152, 18, 210, 26, "Libellé société 1", 11, BANDEAU_TX, "Segoe UI Bold")
     p.carte("societe_1_nom", 152, 44, 210, 24, "Nom société 1", 9, GRIS_CLAIR, "Segoe UI")
-    p.carte("titre_page", 460, 2, 640, 52, "Titre page", 20, "#FFFFFF", "Segoe UI Bold")
+    p.carte("titre_page", 460, 2, 640, 52, "Titre page", 20, BANDEAU_TX, "Segoe UI Bold")
     p.carte("bandeau_sous_titre", 460, 54, 640, 28, "Bandeau", 10, GRIS_CLAIR, "Segoe UI")
-    p.carte("mise_a_jour", 1110, 28, 150, 30, "Libellé mise à jour", 9, "#FFFFFF", "Segoe UI Semibold")
-    p.carte("societe_2_code", 1262, 18, 200, 26, "Libellé société 2", 11, "#FFFFFF", "Segoe UI Bold")
+    p.carte("mise_a_jour", 1110, 34, 150, 28, "Libellé mise à jour", 9, BANDEAU_TX, "Segoe UI Semibold")
+    p.carte("societe_2_code", 1262, 18, 200, 26, "Libellé société 2", 11, BANDEAU_TX, "Segoe UI Bold")
     p.carte("societe_2_nom", 1262, 44, 200, 24, "Nom société 2", 9, GRIS_CLAIR, "Segoe UI")
     p.image("logo_societe_2", 1456, 16, 120, 56, "Logo société 2")
 
@@ -400,7 +454,7 @@ def page_carnet() -> Page:
         k = i + 1
         x = 24 + i * 261
         f = filtre_segment(k)
-        p.zone(f"col{k}_fond", x, y0, 248, h_entete + 4 * h_ligne, fond="#FFFFFF")
+        p.zone(f"col{k}_fond", x, y0, 248, h_entete + 4 * h_ligne, fond=CARTE)
         p.zone(f"col{k}_echus_fond", x + 1, y0 + h_entete + 3 * h_ligne, 246, h_ligne - 1, fond=JAUNE, bordure=False, rayon=10)
         p.carte(f"col{k}_entete", x, y0, 248, h_entete, "Libellé colonne", 11, "#FFFFFF", "Segoe UI Bold", filtre=f,
                 fond="Couleur en-tête colonne", bordure=False, rayon=10)
@@ -425,7 +479,7 @@ def page_carnet() -> Page:
     ]
     for i, (titre, valeur, coul, fond, sous, courbe, trait) in enumerate(kpis):
         x = 24 + i * 223
-        p.carte(f"kpi{i + 1}_valeur", x, yk, lk, hk, valeur, 22, coul, "Segoe UI Bold", titre=titre, fond=fond, bordure=True)
+        p.carte(f"kpi{i + 1}_valeur", x, yk, lk, hk, valeur, 22, coul, "Segoe UI Bold", titre=titre, fond=CARTE, bordure=True)
         if sous:
             p.carte(f"kpi{i + 1}_sous_titre", x + 6, yk + hk - 24, lk - 12, 20, sous, 7, GRIS, "Segoe UI")
         else:
@@ -485,14 +539,16 @@ PAGES_PRODUIT = [  # (nom technique, nom affiché, périmètres = Ordre dans Col
 def page_perimetres(nom: str, affichage: str, ordres: list[int], zones: bool) -> Page:
     """Pour chaque périmètre : bandeau titre + 5 chiffres clés + tableau des lignes produit (feuille Lignes_Produit)."""
     from generer_classeur import LIGNES_PRODUIT
-    n_lignes = {i + 1: len(l) for i, (_, l) in enumerate(LIGNES_PRODUIT)}
+    from generer_classeur import SEGMENTS
+    ordre_alias = {sg[5]: sg[0] for sg in SEGMENTS}
+    n_lignes = {ordre_alias[per]: len(l) for per, l in LIGNES_PRODUIT}
     p = Page(nom, affichage, 1600, 100)
-    p.zone("bandeau_fond", 0, 0, 1600, 70, fond=MARINE, bordure=False, rayon=0)
-    p.carte("titre_page", 24, 4, 760, 40, "Titre page", 18, "#FFFFFF", "Segoe UI Bold")
+    p.zone("bandeau_fond", 0, 0, 1600, 70, fond=BANDEAU, bordure=False, rayon=0)
+    p.carte("titre_page", 24, 4, 760, 40, "Titre page", 18, BANDEAU_TX, "Segoe UI Bold")
     p.zone("sous_titre", 24, 42, 1100, 24, fond=None, bordure=False,
            texte_zone=f"{affichage} · CA carnet (échus + M + M+1) en M€ · quantités · lignes produit : feuille Lignes_Produit",
            style={"fontFamily": "Segoe UI", "fontSize": "9pt", "color": GRIS_CLAIR})
-    p.carte("mise_a_jour", 1300, 20, 276, 30, "Libellé mise à jour", 10, "#FFFFFF", "Segoe UI Semibold")
+    p.carte("mise_a_jour", 1150, 20, 260, 30, "Libellé mise à jour", 10, BANDEAU_TX, "Segoe UI Semibold")
     lib = "Mesures."
     colonnes = [(col("Lignes_Produit", "Libelle_Affiche"), "Produit"),
                 (mesure("CA carnet M (ligne)"), "CA carnet (M€)"), (mesure("Part du CA (ligne)"), "Part du CA"),
@@ -516,7 +572,7 @@ def page_perimetres(nom: str, affichage: str, ordres: list[int], zones: bool) ->
         y += 48
         for i, (titre, m, coul, fond) in enumerate(kpis):
             p.carte(f"p{k}_kpi{i + 1}", 24 + i * 313, y, 300, 78, m, 20, coul, "Segoe UI Bold", filtre=fseg,
-                    titre=titre, fond=fond or "#FFFFFF", bordure=True)
+                    titre=titre, fond=CARTE, bordure=True)
         y += 90
         h = 64 + 27 * max(n_lignes.get(k, 6), 4)
         p.tableau(f"p{k}_tableau", 24, y, 1552, h, colonnes, (col("Lignes_Produit", "Libelle_Affiche"), "Ascending"),
@@ -541,14 +597,13 @@ def page_perimetres(nom: str, affichage: str, ordres: list[int], zones: bool) ->
 # ====================================================================== page « Analyse des ventilations »
 def page_analyse() -> Page:
     p = Page("AnalyseVentilations", "Analyse des ventilations", 1600, 100)
-    p.zone("bandeau_fond", 0, 0, 1600, 70, fond=MARINE, bordure=False, rayon=0)
-    p.zone("titre", 24, 8, 1100, 34, fond=None, bordure=False, texte_zone="Analyse des ventilations produit par périmètre",
-           style={"fontFamily": "Segoe UI Bold", "fontSize": "18pt", "color": "#FFFFFF"})
+    p.zone("bandeau_fond", 0, 0, 1600, 70, fond=BANDEAU, bordure=False, rayon=0)
+    p.carte("titre", 24, 4, 760, 40, "Titre analyse", 18, BANDEAU_TX, "Segoe UI Bold")
     p.zone("sous_titre", 24, 42, 1300, 24, fond=None, bordure=False,
            texte_zone="Repérez les valeurs qui pèsent dans chaque périmètre, puis reportez-les dans la feuille Lignes_Produit (colonne Libelle = nom affiché, Valeur = valeur d'origine).",
            style={"fontFamily": "Segoe UI", "fontSize": "9pt", "color": GRIS_CLAIR})
-    p.carte("mise_a_jour", 1330, 20, 246, 30, "Libellé mise à jour", 10, "#FFFFFF", "Segoe UI Semibold")
-    p.zone("legende", 24, 80, 1552, 30, fond="#FFFFFF", bordure=True, rayon=8,
+    p.carte("mise_a_jour", 1150, 20, 260, 30, "Libellé mise à jour", 10, BANDEAU_TX, "Segoe UI Semibold")
+    p.zone("legende", 24, 80, 1552, 30, fond=CARTE, bordure=True, rayon=8,
            texte_zone="Couleur : vert foncé ≥ 10 % du CA du périmètre · vert moyen ≥ 5 % · vert clair ≥ 2 % · pâle < 2 % (à ne pas afficher en général)",
            style={"fontFamily": "Segoe UI Semibold", "fontSize": "9pt", "color": MARINE})
     y = 122
@@ -566,9 +621,9 @@ def page_analyse() -> Page:
 # ====================================================================== pages Paramètres et Contrôle
 def page_parametres() -> Page:
     p = Page("Parametres", "Paramètres", 1600, 1100)
-    p.zone("titre", 24, 16, 1552, 60, fond=MARINE, bordure=False, texte_zone="Paramètres du rapport",
-           style={"fontFamily": "Segoe UI Bold", "fontSize": "18pt", "color": "#FFFFFF"})
-    p.zone("aide", 24, 84, 1552, 44, fond="#FFFFFF",
+    p.fond("titre_f", 0, 0, 1600, 70, BANDEAU, False, 0)
+    p.carte("titre", 24, 14, 760, 40, "Titre paramètres", 18, BANDEAU_TX, "Segoe UI Bold")
+    p.zone("aide", 24, 84, 1552, 44, fond=CARTE,
            texte_zone="Les paramètres se modifient dans Carnet_Modele.xlsx puis Accueil › Actualiser. Chemins des fichiers : Accueil › Transformer les données › Modifier les paramètres "
                       "(CheminParametres = Carnet_Modele.xlsx · CheminDonnees = export du carnet · CheminReferentiel = classeur PMC CA 2026).",
            style={"fontFamily": "Segoe UI", "fontSize": "10pt", "color": TEXTE})
@@ -610,8 +665,8 @@ def filtre_valeur(table: str, colonne: str, valeur: str) -> dict:
 
 def page_controle() -> Page:
     p = Page("Controle", "Contrôle", 1600, 1000)
-    p.zone("titre", 24, 16, 1552, 60, fond=MARINE, bordure=False, texte_zone="Contrôle des données (à vérifier après chaque actualisation)",
-           style={"fontFamily": "Segoe UI Bold", "fontSize": "18pt", "color": "#FFFFFF"})
+    p.fond("titre_f", 0, 0, 1600, 70, BANDEAU, False, 0)
+    p.carte("titre", 24, 14, 900, 40, "Titre contrôle", 18, BANDEAU_TX, "Segoe UI Bold")
     cartes = [("Nb lignes export", "Lignes dans l'export", MARINE), ("Montant export M", "Montant total de l'export", MARINE),
               ("Nb lignes hors horizon", "Lignes au-delà de M+1 (hors carnet)", ORANGE), ("Montant hors horizon M", "Montant au-delà de M+1", ORANGE),
               ("Nb lignes sans date d'origine", "Lignes sans date d'origine", "#B91C1C"),
@@ -622,7 +677,7 @@ def page_controle() -> Page:
               ("Nb lignes montant nul ou négatif", "Lignes à montant ≤ 0", ORANGE)]
     for i, (m, titre, coul) in enumerate(cartes):
         x, y = 24 + (i % 5) * 312, 92 + (i // 5) * 104
-        p.carte(f"ctrl_{i + 1}", x, y, 300, 92, m, 20, coul, "Segoe UI Bold", titre=titre, fond="#FFFFFF", bordure=True)
+        p.carte(f"ctrl_{i + 1}", x, y, 300, 92, m, 20, coul, "Segoe UI Bold", titre=titre, fond=CARTE, bordure=True)
     yt = 312
     p.tableau("ctrl_echeances", 24, yt, 500, 260,
               [(col("Carnet", "Tranche_Echeance"), "Échéance (date d'origine)"), (mesure("Montant export M"), "Montant M€"),
@@ -729,6 +784,7 @@ def ecrire_rapport(dossier: Path, pages: list[Page]) -> list[Path]:
     ecrire_json(d / "pages" / "pages.json", {"$schema": S_PAGES, "pageOrder": [pg.nom for pg in pages], "activePageName": pages[0].nom})
     fichiers.append(d / "pages" / "pages.json")
     for pg in pages:
+        pg.finaliser()
         ecrire_json(d / "pages" / pg.nom / "page.json", pg.json())
         fichiers.append(d / "pages" / pg.nom / "page.json")
         for v in pg.visuels:

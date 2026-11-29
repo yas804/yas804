@@ -4,10 +4,10 @@
   "position": {
     "x": 1139.0,
     "y": 412.0,
-    "z": 11600,
+    "z": 11700,
     "height": 92.0,
     "width": 210.0,
-    "tabOrder": 11600
+    "tabOrder": 11700
   },
   "visual": {
     "visualType": "card",
@@ -101,8 +101,13 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Literal": {
-                      "Value": "'#64748B'"
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Mesures"
+                        }
+                      },
+                      "Property": "Style texte doux"
                     }
                   }
                 }
@@ -139,8 +144,13 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Literal": {
-                      "Value": "'#DCFCE7'"
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Mesures"
+                        }
+                      },
+                      "Property": "Style carte"
                     }
                   }
                 }
@@ -170,8 +180,13 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Literal": {
-                      "Value": "'#E2E8F0'"
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Mesures"
+                        }
+                      },
+                      "Property": "Style bordure"
                     }
                   }
                 }

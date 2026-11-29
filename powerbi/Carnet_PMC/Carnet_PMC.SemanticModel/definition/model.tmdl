@@ -9,13 +9,14 @@ model Model
 
 annotation __PBI_TimeIntelligenceEnabled = 0
 
-annotation PBI_QueryOrder = ["CheminParametres", "CheminDonnees", "CheminReferentiel", "Param_Colonnes", "Parametres", "Param_Liste", "Segments", "Reseaux", "Lignes_Produit", "Statuts", "Carnet", "Mesures"]
+annotation PBI_QueryOrder = ["CheminParametres", "CheminDonnees", "CheminReferentiel", "Param_Colonnes", "Parametres", "Param_Liste", "Segments", "Reseaux", "Styles", "Lignes_Produit", "Statuts", "Carnet", "Mesures"]
 
 ref table Param_Colonnes
 ref table Parametres
 ref table Param_Liste
 ref table Segments
 ref table Reseaux
+ref table Styles
 ref table Lignes_Produit
 ref table Statuts
 ref table Carnet

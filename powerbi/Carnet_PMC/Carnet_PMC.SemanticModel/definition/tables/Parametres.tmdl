@@ -130,6 +130,11 @@ table Parametres
 		summarizeBy: none
 		sourceColumn: Nb_Marques_Principales
 
+	column Style_Defaut
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Style_Defaut
+
 	column Feuille_Donnees
 		dataType: string
 		summarizeBy: none
@@ -209,6 +214,7 @@ table Parametres
 				        {"Nb_Categories_Principales", Int64.Type},
 				        {"Nb_Sous_Familles_Principales", Int64.Type},
 				        {"Nb_Marques_Principales", Int64.Type},
+				        {"Style_Defaut", type text},
 				        {"Feuille_Donnees", type text},
 				        {"Separateur_CSV", type text},
 				        {"Feuille_Referentiel", type text},

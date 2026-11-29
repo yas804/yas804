@@ -4,10 +4,10 @@
   "position": {
     "x": 550.0,
     "y": 220.0,
-    "z": 4900,
+    "z": 5000,
     "height": 30.0,
     "width": 120.0,
-    "tabOrder": 4900
+    "tabOrder": 5000
   },
   "visual": {
     "visualType": "card",
@@ -41,8 +41,13 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Literal": {
-                      "Value": "'#1E293B'"
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Mesures"
+                        }
+                      },
+                      "Property": "Style texte"
                     }
                   }
                 }

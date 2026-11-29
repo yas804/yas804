@@ -1,0 +1,124 @@
+table Styles
+
+	column Style
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Style
+
+	column Libelle
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Libelle
+		sortByColumn: Style
+
+	column page
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: page
+
+	column carte
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: carte
+
+	column bordure
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: bordure
+
+	column texte
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: texte
+
+	column texte_doux
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: texte_doux
+
+	column titre
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: titre
+
+	column bandeau
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: bandeau
+
+	column bandeau_texte
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: bandeau_texte
+
+	column bandeau_texte_doux
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: bandeau_texte_doux
+
+	column entete
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: entete
+
+	column entete_texte
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: entete_texte
+
+	column accent
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: accent
+
+	column accent2
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: accent2
+
+	column echu
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: echu
+
+	column echus_fond
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: echus_fond
+
+	column ligne_categorie
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: ligne_categorie
+
+	column total_fond
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: total_fond
+
+	partition Styles = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(CheminParametres), null, true),
+				    T = Table.SelectRows(Source{[Item = "T_Styles", Kind = "Table"]}[Data], each [Style] <> null),
+				    Texte = Table.TransformColumns(T, List.Transform(Table.ColumnNames(T), (c) => {c, each if _ = null then null else Text.Trim(Text.From(_)), type text}))
+				in
+				    Texte

@@ -3,11 +3,11 @@
   "name": "mise_a_jour",
   "position": {
     "x": 1110.0,
-    "y": 28.0,
-    "z": 600,
-    "height": 30.0,
+    "y": 34.0,
+    "z": 700,
+    "height": 28.0,
     "width": 150.0,
-    "tabOrder": 600
+    "tabOrder": 700
   },
   "visual": {
     "visualType": "card",
@@ -41,8 +41,13 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Literal": {
-                      "Value": "'#FFFFFF'"
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Mesures"
+                        }
+                      },
+                      "Property": "Style bandeau texte"
                     }
                   }
                 }

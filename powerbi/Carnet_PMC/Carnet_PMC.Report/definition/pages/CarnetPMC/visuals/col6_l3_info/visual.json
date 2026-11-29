@@ -4,10 +4,10 @@
   "position": {
     "x": 1333.0,
     "y": 379.0,
-    "z": 10400,
+    "z": 10500,
     "height": 18.0,
     "width": 180.0,
-    "tabOrder": 10400
+    "tabOrder": 10500
   },
   "visual": {
     "visualType": "card",
@@ -41,8 +41,13 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Literal": {
-                      "Value": "'#64748B'"
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Mesures"
+                        }
+                      },
+                      "Property": "Style texte doux"
                     }
                   }
                 }

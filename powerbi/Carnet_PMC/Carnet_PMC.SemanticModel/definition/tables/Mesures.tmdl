@@ -371,7 +371,7 @@ table Mesures
 		displayFolder: 5. Mise en forme
 
 	measure 'Couleur en-tête colonne' =
-			COALESCE ( SELECTEDVALUE ( Segments[Couleur] ), "#1E5AA8" )
+			IF ( SELECTEDVALUE ( Segments[Ordre] ) = 1, [Style accent 2], [Style accent] )
 		displayFolder: 7. Cartes par colonne
 
 	measure 'Nb lignes export' =
@@ -631,11 +631,11 @@ table Mesures
 		displayFolder: 8. Carnet par produit
 
 	measure 'Couleur libellé produit' =
-			SWITCH ( SELECTEDVALUE ( Lignes_Produit[Niveau_Produit] ), 1, "#13233B", 2, "#1E5AA8", "#64748B" )
+			SWITCH ( SELECTEDVALUE ( Lignes_Produit[Niveau_Produit] ), 1, [Style titre], 2, [Style accent], [Style texte doux] )
 		displayFolder: 8. Carnet par produit
 
 	measure 'Fond ligne produit' =
-			IF ( SELECTEDVALUE ( Lignes_Produit[Niveau_Produit] ) = 1, "#EEF3FA", "#FFFFFF" )
+			IF ( SELECTEDVALUE ( Lignes_Produit[Niveau_Produit] ) = 1, [Style ligne catégorie], [Style carte] )
 		displayFolder: 8. Carnet par produit
 
 	measure 'Titre périmètre produit' =
@@ -668,6 +668,128 @@ table Mesures
 	measure 'Couleur part ventilation' =
 			IF ( [Part CA ventilation] >= 0.10, "#FFFFFF", "#13233B" )
 		displayFolder: 9. Analyse des ventilations
+
+	measure 'Titre analyse' =
+			"Analyse des ventilations produit par périmètre"
+		displayFolder: 10. Style
+
+	measure 'Titre paramètres' =
+			"Paramètres du rapport"
+		displayFolder: 10. Style
+
+	measure 'Titre contrôle' =
+			"Contrôle des données (à vérifier après chaque actualisation)"
+		displayFolder: 10. Style
+
+	measure 'Style choisi' =
+			COALESCE ( SELECTEDVALUE ( Styles[Style] ), MAX ( Parametres[Style_Defaut] ), "C" )
+		displayFolder: 10. Style
+
+	measure 'Style vide' =
+			" "
+		displayFolder: 10. Style
+
+	measure 'Style page' =
+			VAR _s = [Style choisi]
+			RETURN
+			    COALESCE ( MAXX ( FILTER ( ALL ( Styles ), Styles[Style] = _s ), Styles[page] ), "#F4F7FB" )
+		displayFolder: 10. Style
+
+	measure 'Style carte' =
+			VAR _s = [Style choisi]
+			RETURN
+			    COALESCE ( MAXX ( FILTER ( ALL ( Styles ), Styles[Style] = _s ), Styles[carte] ), "#FFFFFF" )
+		displayFolder: 10. Style
+
+	measure 'Style bordure' =
+			VAR _s = [Style choisi]
+			RETURN
+			    COALESCE ( MAXX ( FILTER ( ALL ( Styles ), Styles[Style] = _s ), Styles[bordure] ), "#E2E8F0" )
+		displayFolder: 10. Style
+
+	measure 'Style texte' =
+			VAR _s = [Style choisi]
+			RETURN
+			    COALESCE ( MAXX ( FILTER ( ALL ( Styles ), Styles[Style] = _s ), Styles[texte] ), "#1E293B" )
+		displayFolder: 10. Style
+
+	measure 'Style texte doux' =
+			VAR _s = [Style choisi]
+			RETURN
+			    COALESCE ( MAXX ( FILTER ( ALL ( Styles ), Styles[Style] = _s ), Styles[texte_doux] ), "#64748B" )
+		displayFolder: 10. Style
+
+	measure 'Style titre' =
+			VAR _s = [Style choisi]
+			RETURN
+			    COALESCE ( MAXX ( FILTER ( ALL ( Styles ), Styles[Style] = _s ), Styles[titre] ), "#13233B" )
+		displayFolder: 10. Style
+
+	measure 'Style bandeau' =
+			VAR _s = [Style choisi]
+			RETURN
+			    COALESCE ( MAXX ( FILTER ( ALL ( Styles ), Styles[Style] = _s ), Styles[bandeau] ), "#13233B" )
+		displayFolder: 10. Style
+
+	measure 'Style bandeau texte' =
+			VAR _s = [Style choisi]
+			RETURN
+			    COALESCE ( MAXX ( FILTER ( ALL ( Styles ), Styles[Style] = _s ), Styles[bandeau_texte] ), "#FFFFFF" )
+		displayFolder: 10. Style
+
+	measure 'Style bandeau texte doux' =
+			VAR _s = [Style choisi]
+			RETURN
+			    COALESCE ( MAXX ( FILTER ( ALL ( Styles ), Styles[Style] = _s ), Styles[bandeau_texte_doux] ), "#CBD5E1" )
+		displayFolder: 10. Style
+
+	measure 'Style entête' =
+			VAR _s = [Style choisi]
+			RETURN
+			    COALESCE ( MAXX ( FILTER ( ALL ( Styles ), Styles[Style] = _s ), Styles[entete] ), "#13233B" )
+		displayFolder: 10. Style
+
+	measure 'Style entête texte' =
+			VAR _s = [Style choisi]
+			RETURN
+			    COALESCE ( MAXX ( FILTER ( ALL ( Styles ), Styles[Style] = _s ), Styles[entete_texte] ), "#FFFFFF" )
+		displayFolder: 10. Style
+
+	measure 'Style accent' =
+			VAR _s = [Style choisi]
+			RETURN
+			    COALESCE ( MAXX ( FILTER ( ALL ( Styles ), Styles[Style] = _s ), Styles[accent] ), "#1E5AA8" )
+		displayFolder: 10. Style
+
+	measure 'Style accent 2' =
+			VAR _s = [Style choisi]
+			RETURN
+			    COALESCE ( MAXX ( FILTER ( ALL ( Styles ), Styles[Style] = _s ), Styles[accent2] ), "#0F766E" )
+		displayFolder: 10. Style
+
+	measure 'Style échu' =
+			VAR _s = [Style choisi]
+			RETURN
+			    COALESCE ( MAXX ( FILTER ( ALL ( Styles ), Styles[Style] = _s ), Styles[echu] ), "#B45309" )
+		displayFolder: 10. Style
+
+	measure 'Style échus fond' =
+			VAR _s = [Style choisi]
+			RETURN
+			    COALESCE ( MAXX ( FILTER ( ALL ( Styles ), Styles[Style] = _s ), Styles[echus_fond] ), "#FEF3C7" )
+		displayFolder: 10. Style
+
+	measure 'Style ligne catégorie' =
+			VAR _s = [Style choisi]
+			RETURN
+			    COALESCE ( MAXX ( FILTER ( ALL ( Styles ), Styles[Style] = _s ), Styles[ligne_categorie] ), "#EEF3FA" )
+		displayFolder: 10. Style
+
+	measure 'Style total fond' =
+			VAR _s = [Style choisi]
+			RETURN
+			    COALESCE ( MAXX ( FILTER ( ALL ( Styles ), Styles[Style] = _s ), Styles[total_fond] ), "#EEF2F7" )
+		displayFolder: 10. Style
 
 	measure 'Carnet total (col)' =
 			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )

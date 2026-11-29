@@ -3,11 +3,11 @@
   "name": "legende",
   "position": {
     "x": 24.0,
-    "y": 2060.0,
-    "z": 2500,
+    "y": 1790.0,
+    "z": 2600,
     "height": 26.0,
     "width": 1552.0,
-    "tabOrder": 2500
+    "tabOrder": 2600
   },
   "visual": {
     "visualType": "textbox",
@@ -23,7 +23,7 @@
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "8pt",
-                      "color": "#64748B"
+                      "color": "#8A94A6"
                     }
                   }
                 ],

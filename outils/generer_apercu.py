@@ -76,7 +76,7 @@ kp = [("Taux d'échu", P(p), "seuil vert &lt; 12,5 %", ce), ("Retard moyen des �
       ("Commandes en carnet", f"{nb:,}".replace(",", " "), f"dont échues : {nbe} ({nbe/nb*100:.1f} %)".replace(".", ","), ("#1E5AA8", "#FFFFFF")),
       ("Carnet bloqué", M(bl), f"statut 20 ou code blocage · {P(bl/t)} du carnet", ("#B91C1C", "#FEE2E2")),
       ("Part livrable", P(ct / t), "Part livrable 3 jours / carnet total", ("#15803D", "#DCFCE7"))]
-kpis = "".join(f"<div class='ic' style='background:{f}'><div class='l'>{a}</div><div class='kv' style='color:{c}'>{v}</div><div class='i'>{s}</div></div>" for a, v, s, (c, f) in kp)
+kpis = "".join(f"<div class='ic' style='background:#fff'><div class='l'>{a}</div><div class='kv' style='color:{c}'>{v}</div><div class='i'>{s}</div></div>" for a, v, s, (c, f) in kp)
 
 def tableau(titre, ls, cle, ordre=None, n=None):
     g = defaultdict(list)
@@ -139,7 +139,7 @@ html_page = f"""<!doctype html><html lang=fr><meta charset=utf-8><style>
 <div style='display:flex;gap:14px;align-items:center'><div class=sx>Mise à jour<br><b>{ref:%d/%m/%Y}</b></div><div class=sx><b>Société RB</b><br><span>[Nom société 2]</span></div><div class=logo style='background:#0F766E'>RB</div></div></div>
 <div class=w><div class=ks>{''.join(cartes)}</div><div class=is>{kpis}</div>
 <div style='display:grid;grid-template-columns:770px 770px;gap:13px;margin-top:14px'>{tableau("Carnet par type de client · Classique", cla, "tc")}{tableau("Carnet par statut d'expédition · Distribution revente", rev, "statut")}</div>
-<div style='background:#EEF3FA;color:#13233B;font-weight:600;border-radius:8px;padding:8px 12px;margin-top:14px'>Détail par produit (catégorie, famille, sous-famille, marque, univers) : page « Carnet par produit »</div>
+<div style='background:#EEF3FA;color:#13233B;font-weight:600;border-radius:8px;padding:8px 12px;margin-top:14px'>Détail produit : pages « Produit · PMC · Revente · Retail », « Classique », « Moderne », « BtoB »</div>
 <div class=ft>Mise en forme conditionnelle : pastille % échu verte &lt; 12,5 % · orange &lt; 13,5 % · rouge au-delà. Dates calculées sur la date d'origine au {ref:%d/%m/%Y} : échus = date dépassée · livrable = échus + mois en cours · carnet total = échus + M + M+1.</div>
 </div><div class=tag>SIMULATION – données fictives</div></body></html>"""
 (R / "docs" / "apercu_rapport.html").write_text(html_page, encoding="utf-8")

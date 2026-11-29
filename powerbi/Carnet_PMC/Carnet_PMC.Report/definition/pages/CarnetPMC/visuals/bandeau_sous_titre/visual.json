@@ -4,10 +4,10 @@
   "position": {
     "x": 460.0,
     "y": 54.0,
-    "z": 500,
+    "z": 600,
     "height": 28.0,
     "width": 640.0,
-    "tabOrder": 500
+    "tabOrder": 600
   },
   "visual": {
     "visualType": "card",
@@ -41,8 +41,13 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Literal": {
-                      "Value": "'#CBD5E1'"
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Mesures"
+                        }
+                      },
+                      "Property": "Style bandeau texte doux"
                     }
                   }
                 }

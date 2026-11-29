@@ -4,10 +4,10 @@
   "position": {
     "x": 24.0,
     "y": 4.0,
-    "z": 100,
+    "z": 200,
     "height": 40.0,
     "width": 760.0,
-    "tabOrder": 100
+    "tabOrder": 200
   },
   "visual": {
     "visualType": "card",
@@ -41,8 +41,13 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Literal": {
-                      "Value": "'#FFFFFF'"
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Mesures"
+                        }
+                      },
+                      "Property": "Style bandeau texte"
                     }
                   }
                 }
