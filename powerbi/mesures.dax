@@ -261,6 +261,12 @@ DEFINE
 		DIVIDE ( [Carnet échus], 1000000 )
     MEASURE Mesures[Carnet bloqué M] =
 		DIVIDE ( [Carnet bloqué], 1000000 )
+    MEASURE Mesures[Carnet mois M (hors échus) M] =
+		DIVIDE ( [Carnet mois M (hors échus)], 1000000 )
+    MEASURE Mesures[Carnet M+1 M] =
+		DIVIDE ( [Carnet M+1], 1000000 )
+    MEASURE Mesures[Reste du carnet M] =
+		DIVIDE ( [Reste du carnet], 1000000 )
     MEASURE Mesures[Info carnet total] =
 		"dont M+1 : " & FORMAT ( DIVIDE ( [Carnet M+1], 1000000 ), "#,0.0" ) & " M"
     MEASURE Mesures[Info livrable] =
@@ -269,6 +275,18 @@ DEFINE
 		FORMAT ( [Part livrable 3 jours], "0 %" ) & " du carnet"
     MEASURE Mesures[Info échus] =
 		FORMAT ( [Nb commandes échues], "#,0" ) & " commandes échues"
+    MEASURE Mesures[Info M+1] =
+		FORMAT ( DIVIDE ( [Carnet M+1], [Carnet total] ), "0 %" ) & " du carnet"
+    MEASURE Mesures[Info bloqué] =
+		FORMAT ( [% bloqué], "0.0 %" ) & " du carnet"
+    MEASURE Mesures[Info carnet] =
+		"échus + M + M+1"
+    MEASURE Mesures[Titre synthèse] =
+		"Synthèse par périmètre"
+    MEASURE Mesures[Info retard] =
+		"échus, pondéré par le montant"
+    MEASURE Mesures[Info commandes] =
+		FORMAT ( [Nb commandes échues], "#,0" ) & " échues"
     MEASURE Mesures[Libellé colonne] =
 		COALESCE ( SELECTEDVALUE ( Segments[Libelle] ), "Pôle " & MAX ( Parametres[Pole] ) )
     MEASURE Mesures[Titre type client] =
@@ -615,6 +633,33 @@ DEFINE
 		        "DAS", CALCULATE ( [Carnet échus M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
 		        "Réseau", CALCULATE ( [Carnet échus M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
 		        [Carnet échus M]
+		    )
+    MEASURE Mesures[Carnet mois M (hors échus) M (col)] =
+		VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+		VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+		RETURN
+		    SWITCH ( _niv,
+		        "DAS", CALCULATE ( [Carnet mois M (hors échus) M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+		        "Réseau", CALCULATE ( [Carnet mois M (hors échus) M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+		        [Carnet mois M (hors échus) M]
+		    )
+    MEASURE Mesures[Carnet M+1 M (col)] =
+		VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+		VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+		RETURN
+		    SWITCH ( _niv,
+		        "DAS", CALCULATE ( [Carnet M+1 M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+		        "Réseau", CALCULATE ( [Carnet M+1 M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+		        [Carnet M+1 M]
+		    )
+    MEASURE Mesures[Reste du carnet M (col)] =
+		VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+		VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+		RETURN
+		    SWITCH ( _niv,
+		        "DAS", CALCULATE ( [Reste du carnet M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+		        "Réseau", CALCULATE ( [Reste du carnet M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+		        [Reste du carnet M]
 		    )
     MEASURE Mesures[% du carnet (statut) (col)] =
 		VAR _niv = SELECTEDVALUE ( Segments[Niveau] )

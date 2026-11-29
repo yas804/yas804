@@ -69,7 +69,7 @@ PARAMETRES = [
     ("Style_Defaut", "C", "Style du rapport si aucun choix dans le segment « Style » : A = clair épuré, B = sombre, C = bleu marine"),
     ("Feuille_Donnees", None, "Onglet de l'export à lire. VIDE = premier onglet du fichier"),
     ("Separateur_CSV", ";", "Séparateur si l'export est un fichier CSV"),
-    ("Feuille_Referentiel", "PMC CA 2026", "Onglet (ou tableau) du classeur référentiel articles"),
+    ("Feuille_Referentiel", "Sheet1", "Onglet (ou tableau) du classeur référentiel articles"),
     ("Ref_Code", "CodeArticle", "Colonne du référentiel : code article (clé de liaison avec la colonne Article de l'export)"),
     ("Ref_Univers", "UNIVERS", "Colonne du référentiel : univers"),
     ("Ref_Categorie", "Categorie", "Colonne du référentiel : catégorie (visuels « par catégorie »)"),
@@ -334,7 +334,7 @@ def main() -> None:
 
     lignes, articles = generer_demo()
     ecrire_feuille_donnees(DEMO / "Export_Carnet.xlsx", "Export", lignes)
-    ecrire_feuille_donnees(DEMO / "PMC_CA_2026.xlsx", "PMC CA 2026", articles)
+    ecrire_feuille_donnees(DEMO / "PMC_CA_2026.xlsx", "Sheet1", articles)
     print(f"{SORTIE.relative_to(RACINE)} ; démo : {len(lignes)} lignes d'export, {len(articles)} articles")
 
 

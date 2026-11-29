@@ -279,7 +279,7 @@ class Page:
         }
         return self.ajouter(nom, x, y, l, h, visual, filtre)
 
-    def tableau(self, nom, x, y, l, h, colonnes, tri, titre, sous_titre=None, filtre=None, mef=(), largeurs=None, spark=None):
+    def tableau(self, nom, x, y, l, h, colonnes, tri, titre, sous_titre=None, filtre=None, mef=(), largeurs=None, spark=None, sans_bordure=False):
         """colonnes : liste de (champ, libellé). mef : (nom de mesure, police, fond) appliqués à une colonne."""
         projs = [projection(c, a) for c, a in colonnes]
         if spark:
@@ -308,10 +308,46 @@ class Page:
             "query": {"queryState": {"Values": {"projections": projs}},
                       "sortDefinition": {"sort": [{"field": tri[0], "direction": tri[1]}], "isDefaultSort": True}},
             "objects": objets,
-            "visualContainerObjects": conteneur(titre=titre, fond=CARTE, sous_titre=sous_titre, marge=12),
+            "visualContainerObjects": conteneur(titre=titre, fond=CARTE, sous_titre=sous_titre, marge=12, bordure=not sans_bordure),
             "drillFilterOtherVisuals": True,
         }
         return self.ajouter(nom, x, y, l, h, visual, filtre)
+
+    def barres(self, nom, x, y, l, h, categorie, series, filtre, titre=None, axe=True, legende=True, tri=None):
+        """Barres horizontales empilées : une série par mesure (couleurs fixes, lisibles dans les 3 styles)."""
+        projs = [projection(mesure(m), a) for m, a, _ in series]
+        visual = {
+            "visualType": "barChart",
+            "query": {"queryState": {"Category": {"projections": [projection(categorie, actif=True)]}, "Y": {"projections": projs}},
+                      "sortDefinition": {"sort": [{"field": (tri or (mesure(series[0][0]), "Descending"))[0],
+                                                   "direction": (tri or (None, "Descending"))[1]}], "isDefaultSort": True}},
+            "objects": {
+                "categoryAxis": [{"properties": {"show": lit(axe), "labelColor": couleur(NEUTRE), "fontSize": lit(9.0), "showAxisTitle": lit(False)}}],
+                "valueAxis": [{"properties": {"show": lit(False), "gridlineShow": lit(False)}}],
+                "legend": [{"properties": {"show": lit(legende), "position": lit("Top"), "labelColor": couleur(NEUTRE), "fontSize": lit(8.0)}}],
+                "labels": [{"properties": {"show": lit(True), "color": couleur(NEUTRE), "fontSize": lit(8.0), "labelDisplayUnits": lit(1.0)}}],
+                "dataPoint": [{"properties": {"fill": couleur(c)}, "selector": {"metadata": f"Mesures.{m}"}} for m, _, c in series],
+            },
+            "visualContainerObjects": conteneur(titre=titre, fond=CARTE if titre else None, bordure=bool(titre), marge=10),
+            "drillFilterOtherVisuals": True,
+        }
+        return self.ajouter(nom, x, y, l, h, visual, filtre)
+
+    def colonnes(self, nom, x, y, l, h, series, titre):
+        """Histogramme groupé : une colonne par mesure (échéancier)."""
+        visual = {
+            "visualType": "clusteredColumnChart",
+            "query": {"queryState": {"Y": {"projections": [projection(mesure(m), a) for m, a, _ in series]}}},
+            "objects": {
+                "valueAxis": [{"properties": {"show": lit(False), "gridlineShow": lit(False)}}],
+                "legend": [{"properties": {"show": lit(True), "position": lit("Bottom"), "labelColor": couleur(NEUTRE), "fontSize": lit(9.0)}}],
+                "labels": [{"properties": {"show": lit(True), "color": couleur(NEUTRE), "fontSize": lit(10.0), "labelDisplayUnits": lit(1.0)}}],
+                "dataPoint": [{"properties": {"fill": couleur(c)}, "selector": {"metadata": f"Mesures.{m}"}} for m, _, c in series],
+            },
+            "visualContainerObjects": conteneur(titre=titre, fond=CARTE, sous_titre="M€ · carnet total = échus + M + M+1", marge=12),
+            "drillFilterOtherVisuals": True,
+        }
+        return self.ajouter(nom, x, y, l, h, visual)
 
     def matrice(self, nom, x, y, l, h, titre, filtre):
         lignes = col("Carnet", "Magasin_Groupe")
@@ -427,9 +463,8 @@ class Page:
 
 # ====================================================================== page « Carnet PMC »
 def page_carnet() -> Page:
-    p = Page("CarnetPMC", "Carnet PMC", 1600, 2170)
-    blanc = {"fontFamily": "Segoe UI", "fontSize": "9pt", "color": GRIS}
-
+    """Page CA : 8 chiffres clés, synthèse par périmètre + composition, échéancier, 3 graphiques en barres (maquette validée)."""
+    p = Page("CarnetPMC", "Carnet PMC", 1600, 900)
     # --- bandeau
     p.zone("bandeau_fond", 0, 0, 1600, 88, fond=BANDEAU, bordure=False, rayon=0)
     p.image("logo_societe_1", 24, 16, 120, 56, "Logo société 1")
@@ -442,75 +477,58 @@ def page_carnet() -> Page:
     p.carte("societe_2_nom", 1262, 44, 200, 24, "Nom société 2", 9, GRIS_CLAIR, "Segoe UI")
     p.image("logo_societe_2", 1456, 16, 120, 56, "Logo société 2")
 
-    # --- 6 colonnes × 4 indicateurs (table Segments, filtre Ordre = 1..6)
-    lignes = [
-        ("Carnet total (échus + M + M+1)", "Carnet total", "Info carnet total"),
-        ("Carnet livrable (échus + mois)", "Carnet livrable (échus + mois)", "Info livrable"),
-        ("Livrable 3 jours", "Livrable 3 jours", "Info livrable 3 jours"),
-        ("Carnet échus", "Carnet échus", "Info échus"),
-    ]
-    y0, h_entete, h_ligne = 104, 30, 66
-    for i in range(6):
-        k = i + 1
-        x = 24 + i * 261
-        f = filtre_segment(k)
-        p.zone(f"col{k}_fond", x, y0, 248, h_entete + 4 * h_ligne, fond=CARTE)
-        p.zone(f"col{k}_echus_fond", x + 1, y0 + h_entete + 3 * h_ligne, 246, h_ligne - 1, fond=JAUNE, bordure=False, rayon=10)
-        p.carte(f"col{k}_entete", x, y0, 248, h_entete, "Libellé colonne", 11, "#FFFFFF", "Segoe UI Bold", filtre=f,
-                fond="Couleur en-tête colonne", bordure=False, rayon=10)
-        for r, (libelle, base, info) in enumerate(lignes):
-            y = y0 + h_entete + r * h_ligne
-            p.zone(f"col{k}_l{r}_libelle", x + 8, y + 2, 236, 20, fond=None, bordure=False, texte_zone=libelle, style=blanc)
-            p.carte(f"col{k}_l{r}_valeur", x + 4, y + 20, 120, 30, f"{base} M (col)", 17, TEXTE, "Segoe UI Bold", filtre=f)
-            p.carte(f"col{k}_l{r}_info", x + 4, y + 47, 180, 18, f"{info} (col)", 8, GRIS, "Segoe UI Semibold", filtre=f)
-        y = y0 + h_entete + 3 * h_ligne
-        p.carte(f"col{k}_pct_echu", x + 118, y + 24, 56, 22, "% échu (col)", 8, "Couleur % échu (col)", "Segoe UI Bold",
-                filtre=f, fond="Fond % échu (col)", rayon=8)
-
-    # --- bandeau d'indicateurs du pôle
-    yk, hk, lk = y0 + h_entete + 4 * h_ligne + 14, 92, 210
-    kpis = [
-        ("Taux d'échu", "% échu", "Couleur % échu", "Fond % échu", "Libellé seuil échu", "% échu", ORANGE),
-        ("Retard moyen des échus", "Retard moyen des échus (j)", "Couleur retard", "Fond retard", "Libellé seuil retard", "Retard moyen des échus (j)", ORANGE),
-        ("Âge moyen du carnet", "Âge moyen du carnet (j)", "Couleur âge", "Fond âge", "Libellé seuil âge", "Âge moyen du carnet (j)", ORANGE),
-        ("Commandes en carnet", "Nb commandes", BLEU, "#FFFFFF", "Libellé commandes échues", "Nb commandes", BLEU),
-        ("=Titre carte bloqué", "Carnet bloqué M", "#B91C1C", "Fond bloqué", "Libellé bloqué", "Carnet bloqué", "#B91C1C"),
-        ("Part livrable", "Part livrable 3 jours", "#15803D", VERT_F, None, "Part livrable 3 jours", "#15803D"),
-    ]
-    for i, (titre, valeur, coul, fond, sous, courbe, trait) in enumerate(kpis):
-        x = 24 + i * 223
-        p.carte(f"kpi{i + 1}_valeur", x, yk, lk, hk, valeur, 22, coul, "Segoe UI Bold", titre=titre, fond=CARTE, bordure=True)
+    # --- 8 chiffres clés (pôle)
+    kpis = [("CARNET TOTAL", "Carnet total M", TEXTE, "Info carnet"), ("DONT M+1", "Carnet M+1 M", TEXTE, "Info M+1"),
+            ("LIVRABLE MOIS", "Carnet livrable (échus + mois) M", TEXTE, "Info livrable"),
+            ("LIVRABLE 3 JOURS", "Livrable 3 jours M", TEXTE, "Info livrable 3 jours"),
+            ("CARNET ÉCHUS", "Carnet échus M", ORANGE, None), ("RETARD MOYEN", "Retard moyen des échus (j)", TEXTE, "Info retard"),
+            ("COMMANDES", "Nb commandes", TEXTE, "Info commandes"), ("CARNET BLOQUÉ", "Carnet bloqué M", TEXTE, "Info bloqué")]
+    yk, lk, hk = 104, 183, 100
+    for i, (titre, m, coul, sous) in enumerate(kpis):
+        x = 24 + i * (lk + 12)
+        fond = JAUNE if titre == "CARNET ÉCHUS" else CARTE
+        p.carte(f"kpi{i + 1}", x, yk, lk, hk, m, 22, coul, "Segoe UI Bold", titre=titre, fond=fond, bordure=True)
         if sous:
-            p.carte(f"kpi{i + 1}_sous_titre", x + 6, yk + hk - 24, lk - 12, 20, sous, 7, GRIS, "Segoe UI")
+            p.carte(f"kpi{i + 1}_info", x + 6, yk + hk - 26, lk - 12, 20, sous, 7, GRIS, "Segoe UI")
         else:
-            p.zone(f"kpi{i + 1}_sous_titre", x + 6, yk + hk - 26, lk - 12, 22, fond=None, bordure=False,
-                   texte_zone="Part livrable 3 jours / carnet total", style={"fontFamily": "Segoe UI", "fontSize": "7pt", "color": GRIS})
+            p.carte(f"kpi{i + 1}_pct", x + 12, yk + hk - 28, 64, 22, "% échu", 8, "Couleur % échu", "Segoe UI Bold", fond="Fond % échu", rayon=10)
 
-    # --- visuels de détail
-    yd = yk + hk + 16
-    spark = None  # pas d'historique : pas de courbe de tendance
-    pct = "Mesures.% échu (col)"
-    mef_pct = [(pct, "Couleur % échu (col)", "Fond % échu (col)"), ("Mesures.Carnet échus M (col)", ORANGE, None)]
-    cols_std = lambda dim, lib: [(dim, lib), (mesure("Carnet total M (col)"), "Carnet M€"),
-                                 (mesure("Carnet échus M (col)"), "Échu M€"), (mesure("% échu (col)"), "% échu")]
-    sous = "M€ · carnet et % échu"
+    # --- synthèse par périmètre (tableau + barre de composition) et échéancier
+    ys, hs = 220, 330
+    p.fond("synthese_f", 24, ys, 1080, hs)
+    p.carte("synthese_titre", 36, ys + 6, 400, 28, "Titre synthèse", 12, MARINE, "Segoe UI Bold")
+    seg = col("Segments", "Libelle_Synthese")
+    p.tableau("synthese_tableau", 30, ys + 36, 740, hs - 70,
+              [(seg, " "), (mesure("Carnet total M (col)"), "CARNET TOTAL"), (mesure("Carnet livrable (échus + mois) M (col)"), "LIVRABLE MOIS"),
+               (mesure("Livrable 3 jours M (col)"), "LIVRABLE 3 J"), (mesure("Carnet échus M (col)"), "ÉCHUS"), (mesure("% échu (col)"), "% ÉCHU")],
+              (seg, "Ascending"), None, None, None,
+              [("Mesures.Carnet échus M (col)", ORANGE, None), ("Mesures.% échu (col)", "Couleur % échu (col)", "Fond % échu (col)")],
+              {"Segments.Libelle_Synthese": 210}, sans_bordure=True)
+    p.barres("synthese_composition", 772, ys + 36, 326, hs - 70, seg,
+             [("Carnet échus M (col)", "Échus", "#F97316"), ("Carnet mois M (hors échus) M (col)", "Mois M (hors échus)", "#0EA5A4"),
+              ("Carnet M+1 M (col)", "Mois M+1", "#A5B4FC")], None, titre=None, axe=False, legende=True, tri=(seg, "Ascending"))
+    p.zone("synthese_note", 36, ys + hs - 30, 700, 24, fond=None, bordure=False,
+           texte_zone="Composition du carnet : échus · mois M (hors échus) · mois M+1",
+           style={"fontFamily": "Segoe UI", "fontSize": "8pt", "color": GRIS})
+    p.colonnes("echeancier", 1116, ys, 460, hs,
+               [("Carnet échus M", "Échus", "#F97316"), ("Carnet livrable (échus + mois) M", "Livrable mois", "#0EA5A4"),
+                ("Livrable 3 jours M", "Livrable 3 jours", "#6366F1"), ("Carnet total M", "Carnet total", "#64748B")],
+               "Échéancier du carnet · pôle")
 
-    p.tableau("detail_type_client", 24, yd, 770, 330, cols_std(col("Carnet", "Type_Client"), "Type de client"),
-              (mesure("Carnet total M (col)"), "Descending"), "=Titre type client", sous, filtre_segment(4), mef_pct,
-              {"Carnet.Type_Client": 220}, spark)
-    p.tableau("detail_statut", 806, yd, 770, 330,
-              [(col("Carnet", "Statut_Affiche"), "Statut d'expédition"), (mesure("Carnet total M (col)"), "Carnet M€"),
-               (mesure("% du carnet (statut) (col)"), "Part du carnet"), (mesure("% échu (col)"), "% échu")],
-              (col("Carnet", "Statut_Affiche"), "Ascending"), "=Titre statut",
-              "M€ · statut d'expédition · part du carnet · en rouge : statuts bloquants", filtre_segment(2),
-              [("Carnet.Statut_Affiche", "Couleur statut", None), ("Mesures.% du carnet (statut) (col)", MARINE, BORD),
-               (pct, "Couleur % échu (col)", "Fond % échu (col)")],
-              {"Carnet.Statut_Affiche": 240}, spark)
-    p.zone("renvoi_produit", 24, yd + 344, 1552, 34, fond="#EEF3FA", bordure=False, rayon=8,
+    # --- 3 graphiques en barres (échu / reste du carnet)
+    yb, hb = ys + hs + 16, 300
+    series = [("Carnet échus M (col)", "Échu", "#F97316"), ("Reste du carnet M (col)", "Reste du carnet", "#0EA5A4")]
+    p.barres("barres_type_client", 24, yb, 508, hb, col("Carnet", "Type_Client"), series, filtre_segment(4), titre="=Titre type client")
+    p.barres("barres_statut", 546, yb, 508, hb, col("Carnet", "Statut_Affiche"), series, filtre_segment(2), titre="=Titre statut",
+             tri=(col("Carnet", "Statut_Affiche"), "Ascending"))
+    p.barres("barres_categorie", 1068, yb, 508, hb, col("Carnet", "Categorie_Groupe"), series, filtre_segment(1), titre="=Titre catégorie",
+             tri=(col("Carnet", "Categorie_Groupe"), "Ascending"))
+    yf = yb + hb + 12
+    p.zone("renvoi_produit", 24, yf, 1552, 30, fond=LIGNE_CAT, bordure=False, rayon=8,
            texte_zone="Détail produit : pages « Produit · PMC · Revente · Retail », « Produit · Classique », « Produit · Moderne », « Produit · BtoB »",
-           style={"fontFamily": "Segoe UI Semibold", "fontSize": "10pt", "color": MARINE})
-    p.carte("pied_de_page", 24, yd + 390, 1552, 30, "Pied de page", 8, GRIS, "Segoe UI")
-    p.hauteur = int(yd + 430)
+           style={"fontFamily": "Segoe UI Semibold", "fontSize": "9pt", "color": MARINE})
+    p.carte("pied_de_page", 24, yf + 36, 1552, 28, "Pied de page", 8, GRIS, "Segoe UI")
+    p.hauteur = yf + 72
     return p
 
 

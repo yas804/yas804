@@ -3,11 +3,11 @@
   "name": "renvoi_produit",
   "position": {
     "x": 24.0,
-    "y": 864.0,
-    "z": 12200,
-    "height": 34.0,
+    "y": 878.0,
+    "z": 3700,
+    "height": 30.0,
     "width": 1552.0,
-    "tabOrder": 12200
+    "tabOrder": 3700
   },
   "visual": {
     "visualType": "textbox",
@@ -22,7 +22,7 @@
                     "value": "Détail produit : pages « Produit · PMC · Revente · Retail », « Produit · Classique », « Produit · Moderne », « Produit · BtoB »",
                     "textStyle": {
                       "fontFamily": "Segoe UI Semibold",
-                      "fontSize": "10pt",
+                      "fontSize": "9pt",
                       "color": "#8A94A6"
                     }
                   }

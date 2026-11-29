@@ -458,6 +458,21 @@ table Mesures
 		formatString: #,0.0 " M"
 		displayFolder: 1. Carnet
 
+	measure 'Carnet mois M (hors échus) M' =
+			DIVIDE ( [Carnet mois M (hors échus)], 1000000 )
+		formatString: #,0.0 " M"
+		displayFolder: 1. Carnet
+
+	measure 'Carnet M+1 M' =
+			DIVIDE ( [Carnet M+1], 1000000 )
+		formatString: #,0.0 " M"
+		displayFolder: 1. Carnet
+
+	measure 'Reste du carnet M' =
+			DIVIDE ( [Reste du carnet], 1000000 )
+		formatString: #,0.0 " M"
+		displayFolder: 1. Carnet
+
 	measure 'Info carnet total' =
 			"dont M+1 : " & FORMAT ( DIVIDE ( [Carnet M+1], 1000000 ), "#,0.0" ) & " M"
 		displayFolder: 7. Cartes par colonne
@@ -472,6 +487,30 @@ table Mesures
 
 	measure 'Info échus' =
 			FORMAT ( [Nb commandes échues], "#,0" ) & " commandes échues"
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Info M+1' =
+			FORMAT ( DIVIDE ( [Carnet M+1], [Carnet total] ), "0 %" ) & " du carnet"
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Info bloqué' =
+			FORMAT ( [% bloqué], "0.0 %" ) & " du carnet"
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Info carnet' =
+			"échus + M + M+1"
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Titre synthèse' =
+			"Synthèse par périmètre"
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Info retard' =
+			"échus, pondéré par le montant"
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Info commandes' =
+			FORMAT ( [Nb commandes échues], "#,0" ) & " échues"
 		displayFolder: 7. Cartes par colonne
 
 	measure 'Libellé colonne' =
@@ -961,6 +1000,42 @@ table Mesures
 			        "DAS", CALCULATE ( [Carnet échus M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
 			        "Réseau", CALCULATE ( [Carnet échus M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
 			        [Carnet échus M]
+			    )
+		formatString: #,0.0 " M"
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Carnet mois M (hors échus) M (col)' =
+			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+			VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [Carnet mois M (hors échus) M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [Carnet mois M (hors échus) M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+			        [Carnet mois M (hors échus) M]
+			    )
+		formatString: #,0.0 " M"
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Carnet M+1 M (col)' =
+			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+			VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [Carnet M+1 M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [Carnet M+1 M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+			        [Carnet M+1 M]
+			    )
+		formatString: #,0.0 " M"
+		displayFolder: 7. Cartes par colonne
+
+	measure 'Reste du carnet M (col)' =
+			VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+			VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+			RETURN
+			    SWITCH ( _niv,
+			        "DAS", CALCULATE ( [Reste du carnet M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+			        "Réseau", CALCULATE ( [Reste du carnet M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+			        [Reste du carnet M]
 			    )
 		formatString: #,0.0 " M"
 		displayFolder: 7. Cartes par colonne

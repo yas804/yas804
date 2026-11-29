@@ -3,11 +3,11 @@
   "name": "renvoi_produit_f",
   "position": {
     "x": 24.0,
-    "y": 864.0,
-    "z": 12100,
-    "height": 34.0,
+    "y": 878.0,
+    "z": 3600,
+    "height": 30.0,
     "width": 1552.0,
-    "tabOrder": 12100
+    "tabOrder": 3600
   },
   "visual": {
     "visualType": "card",
@@ -48,8 +48,13 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Literal": {
-                      "Value": "'#EEF3FA'"
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Mesures"
+                        }
+                      },
+                      "Property": "Style ligne catégorie"
                     }
                   }
                 }
@@ -100,8 +105,13 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Literal": {
-                      "Value": "'#EEF3FA'"
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Mesures"
+                        }
+                      },
+                      "Property": "Style ligne catégorie"
                     }
                   }
                 }

@@ -135,11 +135,21 @@ M_SEGMENTS = """
 let
     Source = Excel.Workbook(File.Contents(CheminParametres), null, true),
     T = Source{[Item = "T_Segments", Kind = "Table"]}[Data],
-    Lignes = Table.SelectRows(T, each [Libelle] <> null),
-    Typage = Table.TransformColumnTypes(Lignes, {{"Ordre", Int64.Type}, {"Libelle", type text}, {"Niveau", type text}, {"Valeur", type text}, {"Couleur", type text}}),
-    Majuscules = Table.TransformColumns(Typage, {{"Valeur", each if _ = null then null else Text.Upper(Text.Trim(_)), type text}})
+    Lignes0 = Table.SelectRows(T, each [Libelle] <> null),
+    Lignes = if Table.HasColumns(Lignes0, "Alias") then Lignes0 else Table.AddColumn(Lignes0, "Alias", each [Libelle]),
+    Typage = Table.TransformColumnTypes(Lignes, {{"Ordre", Int64.Type}, {"Libelle", type text}, {"Niveau", type text}, {"Valeur", type text}, {"Couleur", type text}, {"Alias", type text}}),
+    Majuscules = Table.TransformColumns(Typage, {{"Valeur", each if _ = null then null else Text.Upper(Text.Trim(_)), type text}}),
+    // synthèse : chaque réseau sous son DAS (feuille Reseaux)
+    Res = Table.Buffer(Table.TransformColumns(Table.SelectRows(Table.SelectColumns(Source{[Item = "T_Reseaux", Kind = "Table"]}[Data], {"Reseau", "DAS"}), each [Reseau] <> null),
+        {{"Reseau", each Text.Upper(Text.Trim(Text.From(_))), type text}, {"DAS", each Text.Upper(Text.Trim(Text.From(_))), type text}})),
+    OrdreDAS = (das) => let t = Table.SelectRows(Majuscules, each [Niveau] = "DAS" and [Valeur] = das) in if Table.RowCount(t) = 0 then 90 else t{0}[Ordre],
+    Synth = Table.AddColumn(Majuscules, "Ordre_Synthese", each
+        if [Niveau] = "Pôle" then 0
+        else if [Niveau] = "DAS" then [Ordre] * 100
+        else let d = Table.SelectRows(Res, (r) => r[Reseau] = [Valeur]) in (if Table.RowCount(d) = 0 then 9000 else OrdreDAS(d{0}[DAS]) * 100) + [Ordre], Int64.Type),
+    Lib = Table.AddColumn(Synth, "Libelle_Synthese", each (if [Niveau] = "Réseau" then Text.Repeat(Character.FromNumber(160), 4) & "› " else "") & [Libelle], type text)
 in
-    Majuscules
+    Lib
 """
 
 M_RESEAUX = """
@@ -624,7 +634,8 @@ MESURES += [
 
 # Montants en millions (affichage « 48,2 M » sans réglage d'unités dans les visuels)
 F_M = '#,0.0 " M"'
-M_BASES = ["Carnet total", "Carnet livrable (échus + mois)", "Livrable 3 jours", "Carnet échus", "Carnet bloqué"]
+M_BASES = ["Carnet total", "Carnet livrable (échus + mois)", "Livrable 3 jours", "Carnet échus", "Carnet bloqué",
+           "Carnet mois M (hors échus)", "Carnet M+1", "Reste du carnet"]
 MESURES += [(f"{b} M", f"DIVIDE ( [{b}], 1000000 )", F_M, "1. Carnet") for b in M_BASES]
 
 MESURES += [
@@ -632,6 +643,12 @@ MESURES += [
     ("Info livrable", 'FORMAT ( [% livrable (échus + mois)], "0 %" ) & " du carnet"', None, "7. Cartes par colonne"),
     ("Info livrable 3 jours", 'FORMAT ( [Part livrable 3 jours], "0 %" ) & " du carnet"', None, "7. Cartes par colonne"),
     ("Info échus", 'FORMAT ( [Nb commandes échues], "#,0" ) & " commandes échues"', None, "7. Cartes par colonne"),
+    ("Info M+1", 'FORMAT ( DIVIDE ( [Carnet M+1], [Carnet total] ), "0 %" ) & " du carnet"', None, "7. Cartes par colonne"),
+    ("Info bloqué", 'FORMAT ( [% bloqué], "0.0 %" ) & " du carnet"', None, "7. Cartes par colonne"),
+    ("Info carnet", '"échus + M + M+1"', None, "7. Cartes par colonne"),
+    ("Titre synthèse", '"Synthèse par périmètre"', None, "7. Cartes par colonne"),
+    ("Info retard", '"échus, pondéré par le montant"', None, "7. Cartes par colonne"),
+    ("Info commandes", 'FORMAT ( [Nb commandes échues], "#,0" ) & " échues"', None, "7. Cartes par colonne"),
 ]
 
 # Libellés de la colonne / du périmètre filtré (table Segments, filtre de niveau visuel)
@@ -734,7 +751,7 @@ for i, m in enumerate(MESURES):
 
 FORMATS = {m[0]: m[2] for m in MESURES}
 FORMATS_DYN = {m[0]: m[5] for m in MESURES if len(m) > 5}
-A_ENVELOPPER = (CARTES + CARTES_TXT + [f"{b} M" for b in M_BASES[:4]]
+A_ENVELOPPER = (CARTES + CARTES_TXT + [f"{b} M" for b in M_BASES[:4] + M_BASES[5:]]
                 + ["% du carnet (statut)", "Valeur matrice", "Fond matrice", "Couleur police matrice",
                    "Part CA ventilation", "Fond part ventilation", "Couleur part ventilation",
                    "Volume", "Qté échue", "Nb commandes"])
@@ -780,7 +797,9 @@ def objets_modele() -> list[tuple[str, str, str]]:
                                          colonne("Description", "string"), colonne("Ordre", "int64", cache=True)], M_PARAM_LISTE)))
 
     parties.append(("table", "Segments", table("Segments", [colonne("Ordre", "int64", cache=True), colonne("Libelle", "string", tri="Ordre"),
-                                      colonne("Niveau", "string"), colonne("Valeur", "string"), colonne("Couleur", "string", cache=True)], M_SEGMENTS)))
+                                      colonne("Niveau", "string"), colonne("Valeur", "string"), colonne("Couleur", "string", cache=True),
+                                      colonne("Alias", "string", cache=True), colonne("Ordre_Synthese", "int64", cache=True),
+                                      colonne("Libelle_Synthese", "string", tri="Ordre_Synthese")], M_SEGMENTS)))
 
     parties.append(("table", "Reseaux", table("Reseaux", [colonne("Reseau", "string"), colonne("DAS", "string")], M_RESEAUX)))
 

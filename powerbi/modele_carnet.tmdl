@@ -346,17 +346,45 @@ createOrReplace
 			summarizeBy: none
 			sourceColumn: Couleur
 
+		column Alias
+			dataType: string
+			isHidden
+			summarizeBy: none
+			sourceColumn: Alias
+
+		column Ordre_Synthese
+			dataType: int64
+			isHidden
+			summarizeBy: none
+			sourceColumn: Ordre_Synthese
+
+		column Libelle_Synthese
+			dataType: string
+			summarizeBy: none
+			sourceColumn: Libelle_Synthese
+			sortByColumn: Ordre_Synthese
+
 		partition Segments = m
 			mode: import
 			source =
 					let
 					    Source = Excel.Workbook(File.Contents(CheminParametres), null, true),
 					    T = Source{[Item = "T_Segments", Kind = "Table"]}[Data],
-					    Lignes = Table.SelectRows(T, each [Libelle] <> null),
-					    Typage = Table.TransformColumnTypes(Lignes, {{"Ordre", Int64.Type}, {"Libelle", type text}, {"Niveau", type text}, {"Valeur", type text}, {"Couleur", type text}}),
-					    Majuscules = Table.TransformColumns(Typage, {{"Valeur", each if _ = null then null else Text.Upper(Text.Trim(_)), type text}})
+					    Lignes0 = Table.SelectRows(T, each [Libelle] <> null),
+					    Lignes = if Table.HasColumns(Lignes0, "Alias") then Lignes0 else Table.AddColumn(Lignes0, "Alias", each [Libelle]),
+					    Typage = Table.TransformColumnTypes(Lignes, {{"Ordre", Int64.Type}, {"Libelle", type text}, {"Niveau", type text}, {"Valeur", type text}, {"Couleur", type text}, {"Alias", type text}}),
+					    Majuscules = Table.TransformColumns(Typage, {{"Valeur", each if _ = null then null else Text.Upper(Text.Trim(_)), type text}}),
+					    // synthèse : chaque réseau sous son DAS (feuille Reseaux)
+					    Res = Table.Buffer(Table.TransformColumns(Table.SelectRows(Table.SelectColumns(Source{[Item = "T_Reseaux", Kind = "Table"]}[Data], {"Reseau", "DAS"}), each [Reseau] <> null),
+					        {{"Reseau", each Text.Upper(Text.Trim(Text.From(_))), type text}, {"DAS", each Text.Upper(Text.Trim(Text.From(_))), type text}})),
+					    OrdreDAS = (das) => let t = Table.SelectRows(Majuscules, each [Niveau] = "DAS" and [Valeur] = das) in if Table.RowCount(t) = 0 then 90 else t{0}[Ordre],
+					    Synth = Table.AddColumn(Majuscules, "Ordre_Synthese", each
+					        if [Niveau] = "Pôle" then 0
+					        else if [Niveau] = "DAS" then [Ordre] * 100
+					        else let d = Table.SelectRows(Res, (r) => r[Reseau] = [Valeur]) in (if Table.RowCount(d) = 0 then 9000 else OrdreDAS(d{0}[DAS]) * 100) + [Ordre], Int64.Type),
+					    Lib = Table.AddColumn(Synth, "Libelle_Synthese", each (if [Niveau] = "Réseau" then Text.Repeat(Character.FromNumber(160), 4) & "› " else "") & [Libelle], type text)
 					in
-					    Majuscules
+					    Lib
 
 	table Reseaux
 
@@ -1641,6 +1669,21 @@ createOrReplace
 			formatString: #,0.0 " M"
 			displayFolder: 1. Carnet
 
+		measure 'Carnet mois M (hors échus) M' =
+				DIVIDE ( [Carnet mois M (hors échus)], 1000000 )
+			formatString: #,0.0 " M"
+			displayFolder: 1. Carnet
+
+		measure 'Carnet M+1 M' =
+				DIVIDE ( [Carnet M+1], 1000000 )
+			formatString: #,0.0 " M"
+			displayFolder: 1. Carnet
+
+		measure 'Reste du carnet M' =
+				DIVIDE ( [Reste du carnet], 1000000 )
+			formatString: #,0.0 " M"
+			displayFolder: 1. Carnet
+
 		measure 'Info carnet total' =
 				"dont M+1 : " & FORMAT ( DIVIDE ( [Carnet M+1], 1000000 ), "#,0.0" ) & " M"
 			displayFolder: 7. Cartes par colonne
@@ -1655,6 +1698,30 @@ createOrReplace
 
 		measure 'Info échus' =
 				FORMAT ( [Nb commandes échues], "#,0" ) & " commandes échues"
+			displayFolder: 7. Cartes par colonne
+
+		measure 'Info M+1' =
+				FORMAT ( DIVIDE ( [Carnet M+1], [Carnet total] ), "0 %" ) & " du carnet"
+			displayFolder: 7. Cartes par colonne
+
+		measure 'Info bloqué' =
+				FORMAT ( [% bloqué], "0.0 %" ) & " du carnet"
+			displayFolder: 7. Cartes par colonne
+
+		measure 'Info carnet' =
+				"échus + M + M+1"
+			displayFolder: 7. Cartes par colonne
+
+		measure 'Titre synthèse' =
+				"Synthèse par périmètre"
+			displayFolder: 7. Cartes par colonne
+
+		measure 'Info retard' =
+				"échus, pondéré par le montant"
+			displayFolder: 7. Cartes par colonne
+
+		measure 'Info commandes' =
+				FORMAT ( [Nb commandes échues], "#,0" ) & " échues"
 			displayFolder: 7. Cartes par colonne
 
 		measure 'Libellé colonne' =
@@ -2144,6 +2211,42 @@ createOrReplace
 				        "DAS", CALCULATE ( [Carnet échus M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
 				        "Réseau", CALCULATE ( [Carnet échus M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
 				        [Carnet échus M]
+				    )
+			formatString: #,0.0 " M"
+			displayFolder: 7. Cartes par colonne
+
+		measure 'Carnet mois M (hors échus) M (col)' =
+				VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+				VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+				RETURN
+				    SWITCH ( _niv,
+				        "DAS", CALCULATE ( [Carnet mois M (hors échus) M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+				        "Réseau", CALCULATE ( [Carnet mois M (hors échus) M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+				        [Carnet mois M (hors échus) M]
+				    )
+			formatString: #,0.0 " M"
+			displayFolder: 7. Cartes par colonne
+
+		measure 'Carnet M+1 M (col)' =
+				VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+				VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+				RETURN
+				    SWITCH ( _niv,
+				        "DAS", CALCULATE ( [Carnet M+1 M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+				        "Réseau", CALCULATE ( [Carnet M+1 M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+				        [Carnet M+1 M]
+				    )
+			formatString: #,0.0 " M"
+			displayFolder: 7. Cartes par colonne
+
+		measure 'Reste du carnet M (col)' =
+				VAR _niv = SELECTEDVALUE ( Segments[Niveau] )
+				VAR _val = SELECTEDVALUE ( Segments[Valeur] )
+				RETURN
+				    SWITCH ( _niv,
+				        "DAS", CALCULATE ( [Reste du carnet M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[DAS] ) ) ),
+				        "Réseau", CALCULATE ( [Reste du carnet M], KEEPFILTERS ( TREATAS ( { _val }, Carnet[Reseau] ) ) ),
+				        [Reste du carnet M]
 				    )
 			formatString: #,0.0 " M"
 			displayFolder: 7. Cartes par colonne
