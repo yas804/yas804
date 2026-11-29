@@ -3,9 +3,9 @@
   "name": "synthese_f",
   "position": {
     "x": 24.0,
-    "y": 220.0,
+    "y": 206.0,
     "z": 2800,
-    "height": 330.0,
+    "height": 300.0,
     "width": 1080.0,
     "tabOrder": 2800
   },
@@ -169,7 +169,42 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
+                }
+              }
+            },
+            "angle": {
+              "expr": {
+                "Literal": {
+                  "Value": "90L"
+                }
+              }
+            },
+            "shadowDistance": {
+              "expr": {
+                "Literal": {
+                  "Value": "2L"
+                }
+              }
+            },
+            "shadowBlur": {
+              "expr": {
+                "Literal": {
+                  "Value": "10L"
+                }
+              }
+            },
+            "shadowSpread": {
+              "expr": {
+                "Literal": {
+                  "Value": "0L"
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "88L"
                 }
               }
             }

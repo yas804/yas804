@@ -4,10 +4,10 @@
   "position": {
     "x": 0.0,
     "y": 70.0,
-    "z": 1800,
+    "z": 2400,
     "height": 3.0,
     "width": 1600.0,
-    "tabOrder": 1800
+    "tabOrder": 2400
   },
   "visual": {
     "visualType": "card",
@@ -147,6 +147,41 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            },
+            "angle": {
+              "expr": {
+                "Literal": {
+                  "Value": "90L"
+                }
+              }
+            },
+            "shadowDistance": {
+              "expr": {
+                "Literal": {
+                  "Value": "2L"
+                }
+              }
+            },
+            "shadowBlur": {
+              "expr": {
+                "Literal": {
+                  "Value": "10L"
+                }
+              }
+            },
+            "shadowSpread": {
+              "expr": {
+                "Literal": {
+                  "Value": "0L"
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "88L"
                 }
               }
             }

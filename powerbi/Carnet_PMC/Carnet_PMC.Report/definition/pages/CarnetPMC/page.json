@@ -2,8 +2,8 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/1.4.0/schema.json",
   "name": "CarnetPMC",
   "displayName": "Carnet PMC",
-  "displayOption": "FitToWidth",
-  "height": 954.0,
+  "displayOption": "FitToPage",
+  "height": 900.0,
   "width": 1600.0,
   "objects": {
     "background": [

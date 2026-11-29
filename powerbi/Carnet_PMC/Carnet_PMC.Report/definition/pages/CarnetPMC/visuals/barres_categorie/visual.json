@@ -3,14 +3,14 @@
   "name": "barres_categorie",
   "position": {
     "x": 1068.0,
-    "y": 566.0,
+    "y": 520.0,
     "z": 3700,
-    "height": 300.0,
+    "height": 268.0,
     "width": 508.0,
     "tabOrder": 3700
   },
   "visual": {
-    "visualType": "barChart",
+    "visualType": "clusteredBarChart",
     "query": {
       "queryState": {
         "Category": {
@@ -42,12 +42,12 @@
                       "Entity": "Mesures"
                     }
                   },
-                  "Property": "Carnet échus M (col)"
+                  "Property": "Carnet total M (col)"
                 }
               },
-              "queryRef": "Mesures.Carnet échus M (col)",
-              "nativeQueryRef": "Carnet échus M (col)",
-              "displayName": "Échu"
+              "queryRef": "Mesures.Carnet total M (col)",
+              "nativeQueryRef": "Carnet total M (col)",
+              "displayName": "Carnet"
             },
             {
               "field": {
@@ -57,12 +57,12 @@
                       "Entity": "Mesures"
                     }
                   },
-                  "Property": "Reste du carnet M (col)"
+                  "Property": "Carnet échus M (col)"
                 }
               },
-              "queryRef": "Mesures.Reste du carnet M (col)",
-              "nativeQueryRef": "Reste du carnet M (col)",
-              "displayName": "Reste du carnet"
+              "queryRef": "Mesures.Carnet échus M (col)",
+              "nativeQueryRef": "Carnet échus M (col)",
+              "displayName": "Échu"
             }
           ]
         }
@@ -121,6 +121,13 @@
                   "Value": "false"
                 }
               }
+            },
+            "innerPadding": {
+              "expr": {
+                "Literal": {
+                  "Value": "28D"
+                }
+              }
             }
           }
         }
@@ -158,7 +165,7 @@
             "position": {
               "expr": {
                 "Literal": {
-                  "Value": "'Top'"
+                  "Value": "'TopRight'"
                 }
               }
             },
@@ -217,6 +224,13 @@
                   "Value": "1D"
                 }
               }
+            },
+            "labelPrecision": {
+              "expr": {
+                "Literal": {
+                  "Value": "1L"
+                }
+              }
             }
           }
         }
@@ -229,7 +243,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#F97316'"
+                      "Value": "'#4F86C6'"
                     }
                   }
                 }
@@ -237,7 +251,7 @@
             }
           },
           "selector": {
-            "metadata": "Mesures.Carnet échus M (col)"
+            "metadata": "Mesures.Carnet total M (col)"
           }
         },
         {
@@ -247,7 +261,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#0EA5A4'"
+                      "Value": "'#F59E0B'"
                     }
                   }
                 }
@@ -255,7 +269,7 @@
             }
           },
           "selector": {
-            "metadata": "Mesures.Reste du carnet M (col)"
+            "metadata": "Mesures.Carnet échus M (col)"
           }
         }
       ]
@@ -394,7 +408,42 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
+                }
+              }
+            },
+            "angle": {
+              "expr": {
+                "Literal": {
+                  "Value": "90L"
+                }
+              }
+            },
+            "shadowDistance": {
+              "expr": {
+                "Literal": {
+                  "Value": "2L"
+                }
+              }
+            },
+            "shadowBlur": {
+              "expr": {
+                "Literal": {
+                  "Value": "10L"
+                }
+              }
+            },
+            "shadowSpread": {
+              "expr": {
+                "Literal": {
+                  "Value": "0L"
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "88L"
                 }
               }
             }

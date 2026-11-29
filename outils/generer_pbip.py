@@ -151,7 +151,8 @@ def conteneur(titre=None, fond=None, bordure=True, rayon=12, sous_titre=None, ta
         "title": [{"properties": {"show": lit(titre is not None)}}],
         "background": [{"properties": {"show": lit(fond is not None)}}],
         "border": [{"properties": {"show": lit(bool(bordure))}}],
-        "dropShadow": [{"properties": {"show": lit(False)}}],
+        "dropShadow": [{"properties": {"show": lit(bool(bordure) and fond is not None and fond != PAGE),
+                                       "angle": lit(90), "shadowDistance": lit(2), "shadowBlur": lit(10), "shadowSpread": lit(0), "transparency": lit(88)}}],
         "visualHeader": [{"properties": {"show": lit(False)}}],
     }
     if titre is not None:
@@ -317,25 +318,32 @@ class Page:
         }
         return self.ajouter(nom, x, y, l, h, visual, filtre)
 
-    def barres(self, nom, x, y, l, h, categorie, series, filtre, titre=None, axe=True, legende=True, tri=None):
-        """Barres horizontales empilées : une série par mesure (couleurs fixes, lisibles dans les 3 styles)."""
+    def barres(self, nom, x, y, l, h, categorie, series, filtre, titre=None, axe=True, legende=True, tri=None, empile=False):
+        """Barres horizontales épurées (groupées par défaut) : couleurs douces, étiquettes, pas d'axe des valeurs."""
         projs = [projection(mesure(m), a) for m, a, _ in series]
         visual = {
-            "visualType": "barChart",
+            "visualType": "barChart" if empile else "clusteredBarChart",
             "query": {"queryState": {"Category": {"projections": [projection(categorie, actif=True)]}, "Y": {"projections": projs}},
                       "sortDefinition": {"sort": [{"field": (tri or (mesure(series[0][0]), "Descending"))[0],
                                                    "direction": (tri or (None, "Descending"))[1]}], "isDefaultSort": True}},
             "objects": {
-                "categoryAxis": [{"properties": {"show": lit(axe), "labelColor": couleur(NEUTRE), "fontSize": lit(9.0), "showAxisTitle": lit(False)}}],
+                "categoryAxis": [{"properties": {"show": lit(axe), "labelColor": couleur(NEUTRE), "fontSize": lit(9.0), "showAxisTitle": lit(False),
+                                                 "innerPadding": lit(28.0)}}],
                 "valueAxis": [{"properties": {"show": lit(False), "gridlineShow": lit(False)}}],
-                "legend": [{"properties": {"show": lit(legende), "position": lit("Top"), "labelColor": couleur(NEUTRE), "fontSize": lit(8.0)}}],
-                "labels": [{"properties": {"show": lit(True), "color": couleur(NEUTRE), "fontSize": lit(8.0), "labelDisplayUnits": lit(1.0)}}],
+                "legend": [{"properties": {"show": lit(legende), "position": lit("TopRight"), "labelColor": couleur(NEUTRE), "fontSize": lit(8.0)}}],
+                "labels": [{"properties": {"show": lit(not empile), "color": couleur(NEUTRE), "fontSize": lit(8.0), "labelDisplayUnits": lit(1.0),
+                                           "labelPrecision": lit(1)}}],
                 "dataPoint": [{"properties": {"fill": couleur(c)}, "selector": {"metadata": f"Mesures.{m}"}} for m, _, c in series],
             },
             "visualContainerObjects": conteneur(titre=titre, fond=CARTE if titre else None, bordure=bool(titre), marge=10),
             "drillFilterOtherVisuals": True,
         }
         return self.ajouter(nom, x, y, l, h, visual, filtre)
+
+    def colonnes_filtre(self, nom, x, y, l, h, series, titre, filtre):
+        v = self.colonnes(nom, x, y, l, h, series, titre)
+        v["filterConfig"] = filtre
+        return v
 
     def colonnes(self, nom, x, y, l, h, series, titre):
         """Histogramme groupé : une colonne par mesure (échéancier)."""
@@ -459,7 +467,7 @@ class Page:
 
     def json(self) -> dict:
         return {
-            "$schema": S_PAGE, "name": self.nom, "displayName": self.affichage, "displayOption": "FitToWidth",
+            "$schema": S_PAGE, "name": self.nom, "displayName": self.affichage, "displayOption": "FitToPage" if self.hauteur <= 900 else "FitToWidth",
             "height": float(self.hauteur), "width": float(self.largeur),
             "objects": {"background": [{"properties": {"color": couleur(FOND_PAGE), "transparency": lit(0.0)}}],
                         "outspace": [{"properties": {"color": couleur(FOND_PAGE)}}]},
@@ -488,7 +496,7 @@ def page_carnet() -> Page:
             ("LIVRABLE 3 JOURS", "Livrable 3 jours M", TEXTE, "Info livrable 3 jours"),
             ("CARNET ÉCHUS", "Carnet échus M", ORANGE, None), ("RETARD MOYEN", "Retard moyen des échus (j)", TEXTE, "Info retard"),
             ("COMMANDES", "Nb commandes", TEXTE, "Info commandes"), ("CARNET BLOQUÉ", "Carnet bloqué M", TEXTE, "Info bloqué")]
-    yk, lk, hk = 104, 183, 100
+    yk, lk, hk = 102, 183, 90
     for i, (titre, m, coul, sous) in enumerate(kpis):
         x = 24 + i * (lk + 12)
         fond = JAUNE if titre == "CARNET ÉCHUS" else CARTE
@@ -500,7 +508,7 @@ def page_carnet() -> Page:
 
     # --- synthèse par périmètre (tableau + barre de composition) et échéancier
     p.separateur("sep_kpi", 24, yk + hk + 7, 1552, 2, BORD)
-    ys, hs = 220, 330
+    ys, hs = 206, 300
     p.fond("synthese_f", 24, ys, 1080, hs)
     p.carte("synthese_titre", 36, ys + 6, 400, 28, "Titre synthèse", 12, MARINE, "Segoe UI Bold")
     seg = col("Segments", "Libelle_Synthese")
@@ -511,32 +519,32 @@ def page_carnet() -> Page:
               [("Mesures.Carnet échus M (col)", ORANGE, None), ("Mesures.% échu (col)", "Couleur % échu (col)", "Fond % échu (col)")],
               {"Segments.Libelle_Synthese": 210}, sans_bordure=True)
     p.barres("synthese_composition", 772, ys + 36, 326, hs - 70, seg,
-             [("Carnet échus M (col)", "Échus", "#F97316"), ("Carnet mois M (hors échus) M (col)", "Mois M (hors échus)", "#0EA5A4"),
-              ("Carnet M+1 M (col)", "Mois M+1", "#A5B4FC")], None, titre=None, axe=False, legende=True, tri=(seg, "Ascending"))
+             [("Carnet échus M (col)", "Échus", "#F59E0B"), ("Carnet mois M (hors échus) M (col)", "Mois M (hors échus)", "#4F86C6"),
+              ("Carnet M+1 M (col)", "Mois M+1", "#B9C7DD")], None, titre=None, axe=False, legende=True, tri=(seg, "Ascending"), empile=True)
     p.zone("synthese_note", 36, ys + hs - 30, 700, 24, fond=None, bordure=False,
            texte_zone="Composition du carnet : échus · mois M (hors échus) · mois M+1",
            style={"fontFamily": "Segoe UI", "fontSize": "8pt", "color": GRIS})
     p.colonnes("echeancier", 1116, ys, 460, hs,
-               [("Carnet échus M", "Échus", "#F97316"), ("Carnet livrable (échus + mois) M", "Livrable mois", "#0EA5A4"),
-                ("Livrable 3 jours M", "Livrable 3 jours", "#6366F1"), ("Carnet total M", "Carnet total", "#64748B")],
+               [("Carnet échus M", "Échus", "#F59E0B"), ("Carnet livrable (échus + mois) M", "Livrable mois", "#4F86C6"),
+                ("Livrable 3 jours M", "Livrable 3 jours", "#7A8CC4"), ("Carnet total M", "Carnet total", "#2F3E55")],
                "Échéancier du carnet · pôle")
 
     # --- 3 graphiques en barres (échu / reste du carnet)
     p.separateur("sep_synthese", 24, ys + hs + 7, 1552, 2, BORD)
-    yb, hb = ys + hs + 16, 300
-    series = [("Carnet échus M (col)", "Échu", "#F97316"), ("Reste du carnet M (col)", "Reste du carnet", "#0EA5A4")]
+    yb, hb = ys + hs + 14, 268
+    series = [("Carnet total M (col)", "Carnet", "#4F86C6"), ("Carnet échus M (col)", "Échu", "#F59E0B")]
     p.barres("barres_type_client", 24, yb, 508, hb, col("Carnet", "Type_Client"), series, filtre_segment(4), titre="=Titre type client")
     p.barres("barres_statut", 546, yb, 508, hb, col("Carnet", "Statut_Affiche"), series, filtre_segment(2), titre="=Titre statut",
              tri=(col("Carnet", "Statut_Affiche"), "Ascending"))
     p.barres("barres_categorie", 1068, yb, 508, hb, col("Carnet", "Categorie_Groupe"), series, filtre_segment(1), titre="=Titre catégorie",
              tri=(col("Carnet", "Categorie_Groupe"), "Ascending"))
     p.separateur("sep_barres", 24, yb + hb + 7, 1552, 2, BORD)
-    yf = yb + hb + 16
-    p.zone("renvoi_produit", 24, yf, 1552, 30, fond=LIGNE_CAT, bordure=False, rayon=8,
+    yf = yb + hb + 12
+    p.zone("renvoi_produit", 24, yf, 1552, 26, fond=LIGNE_CAT, bordure=False, rayon=8,
            texte_zone="Détail produit : pages « Produit · PMC · Revente · Retail », « Produit · Classique », « Produit · Moderne », « Produit · BtoB »",
            style={"fontFamily": "Segoe UI Semibold", "fontSize": "9pt", "color": MARINE})
-    p.carte("pied_de_page", 24, yf + 36, 1552, 28, "Pied de page", 8, GRIS, "Segoe UI")
-    p.hauteur = yf + 72
+    p.carte("pied_de_page", 24, yf + 30, 1552, 24, "Pied de page", 8, GRIS, "Segoe UI")
+    p.hauteur = 900
     return p
 
 
@@ -561,64 +569,85 @@ PAGES_PRODUIT = [  # (nom technique, nom affiché, périmètres = Ordre dans Col
     ("ProduitBtoB", "Produit · BtoB", [6], False),
 ]
 
+LIB = "Mesures."
+COLS_PRODUIT = [(col("Lignes_Produit", "Libelle_Affiche"), "Produit"),
+                (mesure("CA carnet M (ligne)"), "CA carnet (M€)"), (mesure("Part du CA (ligne)"), "Part du CA"),
+                (mesure("Qté carnet (ligne)"), "Qté carnet"), (mesure("Qté échue (ligne)"), "Qté échue"),
+                (mesure("% qté échue (ligne)"), "% qté échue")]
+MEF_PRODUIT = ([("Lignes_Produit.Libelle_Affiche", "Couleur libellé produit", "Fond ligne produit")]
+               + [(LIB + m, None, "Fond ligne produit") for m in ("CA carnet M (ligne)", "Part du CA (ligne)", "Qté carnet (ligne)")]
+               + [(LIB + "Qté échue (ligne)", ORANGE, "Fond ligne produit"),
+                  (LIB + "% qté échue (ligne)", "Couleur % qté échue (ligne)", "Fond % qté échue (ligne)")])
 
-def page_perimetres(nom: str, affichage: str, ordres: list[int], zones: bool) -> Page:
-    """Pour chaque périmètre : bandeau titre + 5 chiffres clés + tableau des lignes produit (feuille Lignes_Produit)."""
-    from generer_classeur import LIGNES_PRODUIT
-    from generer_classeur import SEGMENTS
-    ordre_alias = {sg[5]: sg[0] for sg in SEGMENTS}
-    n_lignes = {ordre_alias[per]: len(l) for per, l in LIGNES_PRODUIT}
-    p = Page(nom, affichage, 1600, 100)
+
+def entete_produit(p: Page, affichage: str) -> None:
     p.zone("bandeau_fond", 0, 0, 1600, 70, fond=BANDEAU, bordure=False, rayon=0)
     p.carte("titre_page", 24, 4, 760, 40, "Titre page", 18, BANDEAU_TX, "Segoe UI Bold")
     p.zone("sous_titre", 24, 42, 1100, 24, fond=None, bordure=False,
            texte_zone=f"{affichage} · CA carnet (échus + M + M+1) en M€ · quantités · lignes produit : feuille Lignes_Produit",
            style={"fontFamily": "Segoe UI", "fontSize": "9pt", "color": GRIS_CLAIR})
     p.carte("mise_a_jour", 1150, 20, 260, 30, "Libellé mise à jour", 10, BANDEAU_TX, "Segoe UI Semibold")
-    lib = "Mesures."
-    colonnes = [(col("Lignes_Produit", "Libelle_Affiche"), "Produit"),
-                (mesure("CA carnet M (ligne)"), "CA carnet (M€)"), (mesure("Part du CA (ligne)"), "Part du CA"),
-                (mesure("Qté carnet (ligne)"), "Qté carnet"), (mesure("Qté échue (ligne)"), "Qté échue"),
-                (mesure("% qté échue (ligne)"), "% qté échue")]
-    mef = [("Lignes_Produit.Libelle_Affiche", "Couleur libellé produit", "Fond ligne produit")]
-    mef += [(lib + m, None, "Fond ligne produit") for m in ("CA carnet M (ligne)", "Part du CA (ligne)", "Qté carnet (ligne)")]
-    mef += [(lib + "Qté échue (ligne)", ORANGE, "Fond ligne produit"),
-            (lib + "% qté échue (ligne)", "Couleur % qté échue (ligne)", "Fond % qté échue (ligne)")]
-    largeurs = {"Lignes_Produit.Libelle_Affiche": 520, lib + "CA carnet M (ligne)": 190, lib + "Part du CA (ligne)": 170,
-                lib + "Qté carnet (ligne)": 190, lib + "Qté échue (ligne)": 190, lib + "% qté échue (ligne)": 190}
-    kpis = [("CA carnet", "Carnet total M (col)", MARINE, None), ("Qté carnet", "Volume (col)", MARINE, None),
-            ("Qté échue", "Qté échue (col)", ORANGE, None), ("% CA échu", "% échu (col)", "Couleur % échu (col)", "Fond % échu (col)"),
-            ("Commandes", "Nb commandes (col)", BLEU, None)]
-    y = 86
-    for k in ordres:
-        fseg = filtre_segment(k)
-        fprod = filtre_entier("Lignes_Produit", "Ordre_Perimetre", k)
-        p.carte(f"p{k}_titre", 24, y, 1552, 40, "Libellé colonne", 14, "#FFFFFF", "Segoe UI Bold", filtre=fseg,
-                fond="Couleur en-tête colonne", rayon=8)
-        y += 48
-        for i, (titre, m, coul, fond) in enumerate(kpis):
-            p.carte(f"p{k}_kpi{i + 1}", 24 + i * 313, y, 300, 78, m, 20, coul, "Segoe UI Bold", filtre=fseg,
-                    titre=titre, fond=CARTE, bordure=True)
-        y += 90
-        h = 50 + 25 * max(n_lignes.get(k, 6), 3)
-        p.tableau(f"p{k}_tableau", 24, y, 1552, h, colonnes, (col("Lignes_Produit", "Libelle_Affiche"), "Ascending"),
-                  None, None, fprod, mef, largeurs)
-        y += h + 14
-        if zones:
-            p.zone(f"p{k}_zones_titre", 24, y, 1552, 34, fond="#EEF3FA", bordure=False, rayon=8,
-                   texte_zone="Détail par zone (CA M€ · qté · qté échue)",
-                   style={"fontFamily": "Segoe UI Bold", "fontSize": "11pt", "color": MARINE})
-            hz = 76 + 25 * max(n_lignes.get(k, 6), 3)
-            p.matrice_zones(f"p{k}_zones", 24, y + 40, 1552, hz, fprod)
-            y += 40 + hz + 14
-        if k != ordres[-1]:
-            p.separateur(f"sep_p{k}", 24, y + 2, 1552, 2, BORD)
-            y += 14
-    p.zone("legende", 24, y, 1552, 26, fond=None, bordure=False,
-           texte_zone="Fond bleu clair = catégorie · › famille · · sous-famille · pastille % : vert < 12,5 % · orange < 13,5 % · rouge au-delà",
-           style={"fontFamily": "Segoe UI", "fontSize": "8pt", "color": GRIS})
-    p.carte("pied_de_page", 24, y + 28, 1552, 30, "Pied de page", 8, GRIS, "Segoe UI")
-    p.hauteur = y + 70
+
+
+def page_groupe(nom: str, affichage: str, ordres: list[int]) -> Page:
+    """PMC · Revente · Retail : trois colonnes (titre, 3 chiffres clés, tableau produit) sur une page 16:9."""
+    p = Page(nom, affichage, 1600, 900)
+    entete_produit(p, affichage)
+    cols = [COLS_PRODUIT[0], COLS_PRODUIT[1], COLS_PRODUIT[3], COLS_PRODUIT[4]]
+    mef = [m for m in MEF_PRODUIT if "Part" not in m[0] and "% qté" not in m[0]]
+    larg = {"Lignes_Produit.Libelle_Affiche": 196, LIB + "CA carnet M (ligne)": 88, LIB + "Qté carnet (ligne)": 88, LIB + "Qté échue (ligne)": 88}
+    for c, k in enumerate(ordres):
+        x, w = 24 + c * 522, 508
+        fseg, fprod = filtre_segment(k), filtre_entier("Lignes_Produit", "Ordre_Perimetre", k)
+        p.carte(f"p{k}_titre", x, 86, w, 36, "Libellé colonne", 13, "#FFFFFF", "Segoe UI Bold", filtre=fseg, fond="Couleur en-tête colonne", rayon=8)
+        for i, (t, m, coul) in enumerate([("CA CARNET", "Carnet total M (col)", TEXTE), ("LIVRABLE MOIS", "Carnet livrable (échus + mois) M (col)", TEXTE),
+                                           ("ÉCHUS", "Carnet échus M (col)", ORANGE)]):
+            p.carte(f"p{k}_kpi{i + 1}", x + i * 172, 130, 164, 72, m, 17, coul, "Segoe UI Bold", filtre=fseg, titre=t,
+                    fond=JAUNE if t == "ÉCHUS" else CARTE, bordure=True)
+        p.tableau(f"p{k}_tableau", x, 212, w, 640, cols, (col("Lignes_Produit", "Libelle_Affiche"), "Ascending"), None, None, fprod, mef, larg)
+    p.carte("pied_de_page", 24, 862, 1552, 24, "Pied de page", 8, GRIS, "Segoe UI")
+    return p
+
+
+def page_reseau(nom: str, affichage: str, k: int, zones: bool) -> Page:
+    """Réseau : résumé CA carnet (6 chiffres clés), tableau produit, échéancier et type de client ; zones en dessous (Classique)."""
+    from generer_classeur import LIGNES_PRODUIT, SEGMENTS
+    n = {sg[0]: len(l) for sg in SEGMENTS for per, l in LIGNES_PRODUIT if per == sg[5]}.get(k, 10)
+    p = Page(nom, affichage, 1600, 900)
+    entete_produit(p, affichage)
+    fseg, fprod = filtre_segment(k), filtre_entier("Lignes_Produit", "Ordre_Perimetre", k)
+    p.carte("titre_reseau", 24, 86, 1552, 36, "Libellé colonne", 13, "#FFFFFF", "Segoe UI Bold", filtre=fseg, fond="Couleur en-tête colonne", rayon=8)
+    kpis = [("CA CARNET", "Carnet total M (col)", TEXTE, "Info carnet total (col)"), ("LIVRABLE MOIS", "Carnet livrable (échus + mois) M (col)", TEXTE, "Info livrable (col)"),
+            ("LIVRABLE 3 JOURS", "Livrable 3 jours M (col)", TEXTE, "Info livrable 3 jours (col)"), ("CARNET ÉCHUS", "Carnet échus M (col)", ORANGE, None),
+            ("QTÉ CARNET", "Volume (col)", TEXTE, None), ("QTÉ ÉCHUE", "Qté échue (col)", ORANGE, None)]
+    for i, (t, m, coul, info) in enumerate(kpis):
+        x = 24 + i * 261
+        p.carte(f"kpi{i + 1}", x, 130, 248, 86, m, 20, coul, "Segoe UI Bold", filtre=fseg, titre=t,
+                fond=JAUNE if t == "CARNET ÉCHUS" else CARTE, bordure=True)
+        if info:
+            p.carte(f"kpi{i + 1}_info", x + 6, 190, 236, 20, info, 7, GRIS, "Segoe UI", filtre=fseg)
+        elif t == "CARNET ÉCHUS":
+            p.carte(f"kpi{i + 1}_pct", x + 12, 188, 64, 22, "% échu (col)", 8, "Couleur % échu (col)", "Segoe UI Bold",
+                    filtre=fseg, fond="Fond % échu (col)", rayon=10)
+    larg = {"Lignes_Produit.Libelle_Affiche": 300, LIB + "CA carnet M (ligne)": 120, LIB + "Part du CA (ligne)": 100,
+            LIB + "Qté carnet (ligne)": 110, LIB + "Qté échue (ligne)": 110, LIB + "% qté échue (ligne)": 110}
+    p.tableau("tableau_produit", 24, 228, 980, 620, COLS_PRODUIT, (col("Lignes_Produit", "Libelle_Affiche"), "Ascending"),
+              "Carnet par produit", None, fprod, MEF_PRODUIT, larg)
+    p.colonnes_filtre("echeancier", 1016, 228, 560, 300,
+                      [("Carnet échus M (col)", "Échus", "#F59E0B"), ("Carnet livrable (échus + mois) M (col)", "Livrable mois", "#4F86C6"),
+                       ("Livrable 3 jours M (col)", "Livrable 3 jours", "#7A8CC4"), ("Carnet total M (col)", "Carnet total", "#2F3E55")],
+                      "Échéancier du carnet", fseg)
+    p.barres("barres_type_client", 1016, 540, 560, 308, col("Carnet", "Type_Client"),
+             [("Carnet total M (col)", "Carnet", "#4F86C6"), ("Carnet échus M (col)", "Échu", "#F59E0B")], fseg, titre="=Titre type client")
+    y = 860
+    if zones:
+        p.zone("zones_titre", 24, y, 1552, 32, fond=LIGNE_CAT, bordure=False, rayon=8, texte_zone="Détail par zone (CA M€ · qté · qté échue)",
+               style={"fontFamily": "Segoe UI Bold", "fontSize": "11pt", "color": MARINE})
+        hz = 76 + 25 * max(n, 3)
+        p.matrice_zones("zones", 24, y + 40, 1552, hz, fprod)
+        y += 40 + hz + 12
+    p.carte("pied_de_page", 24, y, 1552, 24, "Pied de page", 8, GRIS, "Segoe UI")
+    p.hauteur = max(900, y + 34)
     return p
 
 
@@ -862,7 +891,7 @@ def main() -> None:
                                           "settings": {"enableAutoRecovery": True}})
     (PROJET / ".gitignore").write_text("**/.pbi/localSettings.json\n**/.pbi/cache.abf\n", encoding="utf-8")
     ecrire_modele(PROJET / f"{NOM}.SemanticModel")
-    pages = ([page_carnet()] + [page_perimetres(*pp) for pp in PAGES_PRODUIT]
+    pages = ([page_carnet()] + [page_groupe(n, a, o) if len(o) > 1 else page_reseau(n, a, o[0], z) for n, a, o, z in PAGES_PRODUIT]
              + [page_analyse(), page_parametres(), page_controle()])
     fichiers = ecrire_rapport(PROJET / f"{NOM}.Report", pages)
     print(f"{PROJET.relative_to(RACINE)} : {sum(len(p.visuels) for p in pages)} visuels sur {len(pages)} pages")

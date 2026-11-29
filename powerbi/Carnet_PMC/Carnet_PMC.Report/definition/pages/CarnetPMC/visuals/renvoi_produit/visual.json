@@ -3,9 +3,9 @@
   "name": "renvoi_produit",
   "position": {
     "x": 24.0,
-    "y": 882.0,
+    "y": 800.0,
     "z": 4000,
-    "height": 30.0,
+    "height": 26.0,
     "width": 1552.0,
     "tabOrder": 4000
   },
@@ -81,6 +81,41 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            },
+            "angle": {
+              "expr": {
+                "Literal": {
+                  "Value": "90L"
+                }
+              }
+            },
+            "shadowDistance": {
+              "expr": {
+                "Literal": {
+                  "Value": "2L"
+                }
+              }
+            },
+            "shadowBlur": {
+              "expr": {
+                "Literal": {
+                  "Value": "10L"
+                }
+              }
+            },
+            "shadowSpread": {
+              "expr": {
+                "Literal": {
+                  "Value": "0L"
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "88L"
                 }
               }
             }

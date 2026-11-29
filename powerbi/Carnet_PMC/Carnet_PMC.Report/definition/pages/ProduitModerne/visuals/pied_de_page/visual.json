@@ -3,11 +3,11 @@
   "name": "pied_de_page",
   "position": {
     "x": 24.0,
-    "y": 541.0,
-    "z": 1300,
-    "height": 30.0,
+    "y": 860.0,
+    "z": 1900,
+    "height": 24.0,
     "width": 1552.0,
-    "tabOrder": 1300
+    "tabOrder": 1900
   },
   "visual": {
     "visualType": "card",
@@ -131,6 +131,41 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            },
+            "angle": {
+              "expr": {
+                "Literal": {
+                  "Value": "90L"
+                }
+              }
+            },
+            "shadowDistance": {
+              "expr": {
+                "Literal": {
+                  "Value": "2L"
+                }
+              }
+            },
+            "shadowBlur": {
+              "expr": {
+                "Literal": {
+                  "Value": "10L"
+                }
+              }
+            },
+            "shadowSpread": {
+              "expr": {
+                "Literal": {
+                  "Value": "0L"
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "88L"
                 }
               }
             }
