@@ -441,6 +441,7 @@ function openSheet(){
   $('#sheet').hidden=false; setTimeout(()=>$('#fAmount').focus(),60);
 }
 function closeSheet(){ $('#sheet').hidden=true; }
+window.retourAndroid=()=>{ if(!$('#sheet').hidden){ closeSheet(); return true; } if(st.tab!=='home'){ st.tab='home'; render(); scrollTo(0,0); return true; } return false; };
 
 async function loadExamples(){
   const t=new Date(); const y=t.getFullYear(), m=t.getMonth(), last=t.getDate();
