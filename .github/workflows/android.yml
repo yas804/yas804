@@ -3,6 +3,8 @@ on:
   push:
     paths: ['app_depenses/**', 'android_mon_budget/**', '.github/workflows/android.yml']
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -21,3 +23,12 @@ jobs:
         with:
           name: MonBudget-apk
           path: android_mon_budget/app/build/outputs/apk/release/*.apk
+      - name: Enregistrer l'APK dans le dépôt
+        run: |
+          mkdir -p livrables
+          cp android_mon_budget/app/build/outputs/apk/release/app-release.apk livrables/MonBudget.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add livrables/MonBudget.apk
+          git commit -m "APK Mon budget compilée [skip ci]" || exit 0
+          git push origin HEAD:${GITHUB_REF_NAME}
