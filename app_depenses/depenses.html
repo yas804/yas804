@@ -163,7 +163,7 @@ h2{font-size:17px;font-weight:700}
   <form class="sheet" id="form" novalidate>
     <div class="grab"></div>
     <div class="row between"><h2 id="formTitle">Nouvelle dépense</h2><button type="button" class="btn ghost" id="closeSheet">Fermer</button></div>
-    <div class="amount"><input id="fAmount" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Montant"><span id="fCur">€</span></div>
+    <div class="amount"><input id="fAmount" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Montant"><span id="fCur">DH</span></div>
     <div class="field"><label>Catégorie</label><div class="chips" id="fCats"></div></div>
     <div class="grid2">
       <div class="field"><label for="fDate">Date</label><input class="input" type="date" id="fDate"></div>
@@ -178,10 +178,10 @@ h2{font-size:17px;font-weight:700}
 (()=>{
 const PALETTE=['#1F8A70','#E07A1F','#3B6FD8','#C2417A','#8A5CD1','#C9A21B','#2E9BB5','#6B7A73','#D1513A','#4F9D3A'];
 const DEF_CATS=[
-  ['alim','Alimentation',300],['trans','Transport',150],['logt','Logement',600],['fact','Factures',120],
-  ['sante','Santé',60],['loisir','Loisirs',120],['shop','Shopping',100],['autre','Autre',50]
+  ['alim','Alimentation',2500],['trans','Transport',800],['logt','Logement',3000],['fact','Factures',600],
+  ['sante','Santé',300],['loisir','Loisirs',400],['shop','Shopping',300],['autre','Autre',100]
 ].map(([id,name,budget],i)=>({id,name,budget,color:PALETTE[i]}));
-const DEF_SETTINGS={currency:'€',budget:1500,cats:DEF_CATS};
+const DEF_SETTINGS={currency:'DH',budget:8000,cats:DEF_CATS};
 const LS_KEY='mon-budget-v1';
 const MSHORT=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
 const MONTHS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
@@ -195,7 +195,7 @@ const ymOf=iso=>iso.slice(0,7);
 const nf=new Intl.NumberFormat('fr-FR',{minimumFractionDigits:0,maximumFractionDigits:2});
 const nf0=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0});
 let st={settings:null,exps:[],month:ymOf(todayISO()),tab:'home',ready:false,mode:'local'};
-const money=(v,round)=>(round?nf0:nf).format(Math.round(v*100)/100)+' '+(st.settings?.currency||'€');
+const money=(v,round)=>(round?nf0:nf).format(Math.round(v*100)/100)+' '+(st.settings?.currency||'DH');
 const rid=()=>'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
 /* ---------- Stockage : base privée Claude si dispo, sinon stockage du navigateur ---------- */
@@ -231,7 +231,7 @@ const Store={col:null,
 };
 function normSettings(s){
   if(!s||!Array.isArray(s.cats)) return JSON.parse(JSON.stringify(DEF_SETTINGS));
-  return {currency:s.currency||'€',budget:Number(s.budget)||0,cats:s.cats.map((c,i)=>({id:c.id,name:c.name,budget:Number(c.budget)||0,color:c.color||PALETTE[i%PALETTE.length]}))};
+  return {currency:s.currency||'DH',budget:Number(s.budget)||0,cats:s.cats.map((c,i)=>({id:c.id,name:c.name,budget:Number(c.budget)||0,color:c.color||PALETTE[i%PALETTE.length]}))};
 }
 
 /* ---------- Calculs ---------- */
@@ -397,7 +397,7 @@ function vSet(){
     <h2>Budget</h2>
     <div class="grid2">
       <div class="field"><label for="sBudget">Budget mensuel</label><input class="input num" id="sBudget" inputmode="decimal" value="${S.budget||''}" placeholder="Somme des catégories"></div>
-      <div class="field"><label for="sCur">Devise</label><select class="input" id="sCur">${['€','MAD','DH','$','£','CHF','FCFA','DA','DT'].map(c=>`<option ${c===S.currency?'selected':''}>${c}</option>`).join('')}</select></div>
+      <div class="field"><label for="sCur">Devise</label><select class="input" id="sCur">${['DH','MAD','€','$','£','CHF','FCFA','DA','DT'].map(c=>`<option ${c===S.currency?'selected':''}>${c}</option>`).join('')}</select></div>
     </div>
     <div class="note">Laissez le budget mensuel vide pour utiliser la somme des budgets par catégorie.</div>
     <h2 style="margin-top:6px">Catégories</h2>
@@ -445,11 +445,11 @@ function closeSheet(){ $('#sheet').hidden=true; }
 async function loadExamples(){
   const t=new Date(); const y=t.getFullYear(), m=t.getMonth(), last=t.getDate();
   const ids=st.settings.cats.map(c=>c.id); const pick=(i)=>ids[i%ids.length];
-  const base=[['Courses',0,64.2],['Café',5,3.5],['Essence',1,55],['Boulangerie',0,6.8],['Cinéma',5,12],['Pharmacie',4,14.9],['Déjeuner',0,13.5],['Bus',1,2.1],['Vêtements',6,39.9],['Abonnement mobile',3,19.99],['Marché',0,28.4]];
+  const base=[['Courses',0,300],['Café',5,15],['Essence',1,200],['Boulangerie',0,20],['Cinéma',5,70],['Pharmacie',4,120],['Déjeuner',0,60],['Tram',1,7],['Vêtements',6,250],['Recharge mobile',3,100],['Souk',0,150]];
   const out=[]; let seed=7;
   const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
-  out.push({note:'Loyer',cat:pick(2),amount:550,day:1});
-  out.push({note:'Électricité',cat:pick(3),amount:68,day:Math.min(5,last)});
+  out.push({note:'Loyer',cat:pick(2),amount:3000,day:1});
+  out.push({note:'Électricité',cat:pick(3),amount:350,day:Math.min(5,last)});
   for(let d=1; d<=last; d++){ const n=rnd()<.35?2:1; for(let j=0;j<n;j++){ const b=base[Math.floor(rnd()*base.length)]; out.push({note:b[0],cat:pick(b[1]),amount:Math.round(b[2]*(.7+rnd()*.6)*100)/100,day:d}); } }
   st.month=`${y}-${pad(m+1)}`;
   for(const o of out){ await Store.saveExp({id:rid(),kind:'exp',amount:o.amount,cat:o.cat,note:o.note,date:`${y}-${pad(m+1)}-${pad(o.day)}`,ts:Date.now(),ex:true}); }
