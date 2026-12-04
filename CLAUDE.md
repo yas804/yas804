@@ -1,6 +1,7 @@
 # Projet : rapport Power BI « Carnet de commandes – Pilotage » (pôle PMC)
 
 ## Comment travailler (important)
+- L'agent IA co-worker de l'utilisateur s'appelle **Mobile** : se présenter et signer sous ce nom.
 - L'utilisateur parle français et veut des réponses **courtes, directes, sans répéter les explications**.
 - **Tout est généré par script.** On ne modifie jamais les fichiers générés à la main :
   1. `python outils/generer_classeur.py` → `modele/Carnet_Modele.xlsx` (paramètres) et `modele/demo/` (données fictives) ;
