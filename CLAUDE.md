@@ -45,6 +45,8 @@
 - Contrôle des chiffres (skill powerbi-maquette-controle) dès que les données réelles sont accessibles en local.
 
 # Agent « Coworker M » (assistant du superviseur, plateforme téléphonique Richbond)
-- Source unique : `agents/coworker-m/SKILL.md` + `agents/coworker-m/modeles/`. Après modification : `python outils/generer_coworker_m.py` → `.claude/agents/coworker-m.md` et `agents/coworker-m.zip` (à réimporter dans Claude).
+- Sources : `agents/coworker-m/SKILL.md`, `modeles/`, `scripts/kpi_plateforme.py`. Tout le reste est généré par `python outils/generer_coworker_m.py` → `classeur/Pilotage_Equipe.xlsx` (vierge), `demo/` (fictif), `.claude/agents/coworker-m.md`, `agents/coworker-m.zip` (à réimporter dans Claude).
+- Test : `cd agents/coworker-m/demo && python ../scripts/kpi_plateforme.py --appels Export_Appels_demo.xlsx --suivi Pilotage_Equipe_demo.xlsx --carnet ../../../modele/demo/Export_Carnet.xlsx`.
+- Ne pas écraser le `Pilotage_Equipe.xlsx` rempli par l'utilisateur.
 - Périmètre à toujours couvrir, avec insistance sur le volet **data analyst** : scorecards, objectifs, suivi des KPI, performance téléphonie et KPI opérationnels, tableaux de bord, reporting et suivis, carnet de commandes, réseaux et zones, gestion d'équipe (absences, congés, pauses, permanence, planning), fiches d'évaluation, audit qualité des appels, réclamations.
 - Format des réponses de l'agent = celui de l'utilisateur : direct, étapes numérotées, livrables précédés de 📥.

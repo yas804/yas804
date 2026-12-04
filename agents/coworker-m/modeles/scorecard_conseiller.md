@@ -2,8 +2,8 @@
 
 | KPI | Réalisé | Objectif | Écart | Moy. équipe | Poids | Points | Statut |
 |---|---|---|---|---|---|---|---|
-| Appels / heure | | 8 | | | 20 | | |
-| DMT | | 5:00 | | | 15 | | |
+| Appels / heure | | 6 | | | 20 | | |
+| DMT | | 6:00 | | | 15 | | |
 | Résolution 1er appel | | 75 % | | | 20 | | |
 | Note qualité | | 85 | | | 25 | | |
 | Adhérence planning | | 92 % | | | 10 | | |
