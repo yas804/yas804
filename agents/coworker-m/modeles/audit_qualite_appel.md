@@ -1,4 +1,4 @@
-# Grille d'écoute — {conseiller} — {date} — appel {id}
+# Audit qualité d'appel — {conseiller} — {date} — appel {id}
 
 | Critère | Points | Note |
 |---|---|---|
@@ -15,3 +15,6 @@
 
 **Point fort :** …
 **Axe de progrès :** …
+
+**Éliminatoire (note = 0 si coché)** : ☐ impolitesse ☐ fausse information ☐ donnée client divulguée
+Motif d'appel : … — Réseau : … — Zone : … — Durée : mm:ss

@@ -43,3 +43,8 @@
 ## Reste à faire
 - Faire valider par l'utilisateur, sur ses vraies données, le rendu des pages, les styles et les chiffres.
 - Contrôle des chiffres (skill powerbi-maquette-controle) dès que les données réelles sont accessibles en local.
+
+# Agent « Coworker M » (assistant du superviseur, plateforme téléphonique Richbond)
+- Source unique : `agents/coworker-m/SKILL.md` + `agents/coworker-m/modeles/`. Après modification : `python outils/generer_coworker_m.py` → `.claude/agents/coworker-m.md` et `agents/coworker-m.zip` (à réimporter dans Claude).
+- Périmètre à toujours couvrir, avec insistance sur le volet **data analyst** : scorecards, objectifs, suivi des KPI, performance téléphonie et KPI opérationnels, tableaux de bord, reporting et suivis, carnet de commandes, réseaux et zones, gestion d'équipe (absences, congés, pauses, permanence, planning), fiches d'évaluation, audit qualité des appels, réclamations.
+- Format des réponses de l'agent = celui de l'utilisateur : direct, étapes numérotées, livrables précédés de 📥.
