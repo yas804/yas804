@@ -43,3 +43,6 @@
 ## Reste à faire
 - Faire valider par l'utilisateur, sur ses vraies données, le rendu des pages, les styles et les chiffres.
 - Contrôle des chiffres (skill powerbi-maquette-controle) dès que les données réelles sont accessibles en local.
+
+## Travail depuis le smartphone (Co-worker Mobile)
+- Agent : `.claude/agents/co-worker-mobile.md`. Quand l'utilisateur écrit depuis son téléphone (ou dit « mobile »), appliquer ses règles : réponses ≤ 5 lignes, choix numérotés, aperçus en image, commit + push systématique, section « 🖥️ Au bureau » pour ce qui demande Power BI Desktop.
