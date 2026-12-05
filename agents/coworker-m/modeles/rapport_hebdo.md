@@ -10,12 +10,13 @@
 | DMT | | 4:00–6:00 | | |
 | Résolution 1er appel | | ≥ 75 % | | |
 | Note qualité | | ≥ 85 | | |
-| Absentéisme | | ≤ 4 % | | |
+| Taux de présence | | — | | |
 
-## 2. Détail par réseau et par zone (appels, motifs, réclamations)
-## 3. Carnet de commandes : échus, bloqués, à relancer (par DAS / réseau / zone)
-## 4. Scorecards : top 3 / 3 en accompagnement (diffusion restreinte)
-## 5. Qualité : audits réalisés, note moyenne, critères faibles
-## 6. Équipe : absences, congés à venir, permanences, dépassements de pause
-## 7. Réclamations : ouvertes, clôturées, > 7 j
-## 8. Actions semaine {S+1} (responsable, échéance, statut)
+## 2. Prise de commande par zone et par FDVT (attendu, réalisé, projection)
+## 3. Carnet : échu par ancienneté, distribution vs objectif (DAS / réseau / zone / catégorie)
+## 4. Saisie et facturation : jour même, après heure limite, délai, % dans le délai
+## 5. Scorecards : top 3 / 3 prioritaires (diffusion restreinte)
+## 6. Qualité : audits réalisés, note moyenne, critères faibles, binômes non audités
+## 7. Équipe : absences, congés à venir, permanences, jours sous l'effectif minimal
+## 8. Réclamations : ouvertes, clôturées, > 7 j
+## 9. Actions semaine {S+1} (responsable, échéance, statut)

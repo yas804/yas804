@@ -44,9 +44,16 @@
 - Faire valider par l'utilisateur, sur ses vraies données, le rendu des pages, les styles et les chiffres.
 - Contrôle des chiffres (skill powerbi-maquette-controle) dès que les données réelles sont accessibles en local.
 
-# Agent « Coworker M » (assistant du superviseur, plateforme téléphonique Richbond)
-- Sources : `agents/coworker-m/SKILL.md`, `modeles/`, `scripts/kpi_plateforme.py`. Tout le reste est généré par `python outils/generer_coworker_m.py` → `classeur/Pilotage_Equipe.xlsx` (vierge), `demo/` (fictif), `.claude/agents/coworker-m.md`, `agents/coworker-m.zip` (à réimporter dans Claude).
-- Test : `cd agents/coworker-m/demo && python ../scripts/kpi_plateforme.py --appels Export_Appels_demo.xlsx --suivi Pilotage_Equipe_demo.xlsx --carnet ../../../modele/demo/Export_Carnet.xlsx`.
-- Ne pas écraser le `Pilotage_Equipe.xlsx` rempli par l'utilisateur.
-- Périmètre à toujours couvrir, avec insistance sur le volet **data analyst** : scorecards, objectifs, suivi des KPI, performance téléphonie et KPI opérationnels, tableaux de bord, reporting et suivis, carnet de commandes, réseaux et zones, gestion d'équipe (absences, congés, pauses, permanence, planning), fiches d'évaluation, audit qualité des appels, réclamations.
+# Agent « Coworker M » (assistant du superviseur, plateforme téléphonique Richbond — binômes FDVT)
+- Plateforme = **binômes FDVT** (FDV terrain + téléconseiller). Hiérarchie : 1 pôle → 2 DAS → 7 réseaux ; 3 zones (NORD, CENTRE, SUD) → 12 FDVT ; 6 catégories.
+- Livrable central : classeur unique « Pilotage de la plateforme téléphonique – FDVT » (formules Excel, sans macro), généré par `outils/generer_pilotage_fdvt.py` :
+  `agents/coworker-m/classeur/Pilotage_Plateforme_FDVT.xlsx` (vierge, date de suivi = aujourd'hui) et `agents/coworker-m/demo/Pilotage_Plateforme_FDVT_demo.xlsx` (fictif oct.–nov. 2026, suivi figé au 26/11/2026).
+  Onglets : Lisez-moi, Brief_Matinal, Controles, Synthese_Carnet, Objectifs, Suivi_Journalier, Rythme_Saisie, Cadence_Facturation, Perf_Telephonie, Scorecard, Planning_Mois, Presence_Synthese, saisies (Carnet_Cmd A–L, Telephonie, Absences, Audit_Appels, Fiche_Audit), Referentiel, Parametres.
+  Couleurs : jaune = saisie, gris = calcul, texte bleu = paramètre. Jours ouvrés lundi–vendredi hors fériés. Échu = échéance dépassée et statut « En carnet ». Réalisé = jusqu'à la veille.
+  Capacités : carnet 4 000, absences 500, téléphonie 400, audits 300.
+- Formules : pas de TEXT() avec codes de date (Excel FR) → DAY/MONTH/YEAR, FIXED() pour les montants ; pas de fonctions matricielles ni dynamiques ; noms définis ASCII. Vérifier après chaque modification : recalcul LibreOffice (`soffice --headless --convert-to xlsx`) puis 0 cellule en erreur.
+- Sources de l'agent : `agents/coworker-m/SKILL.md`, `modeles/`, `scripts/kpi_plateforme.py` (analyse appel par appel ; `--classeur` rattache les agents aux FDVT ; onglet `Pour_Telephonie` à recopier dans Telephonie). Tout le reste est généré par `python outils/generer_coworker_m.py` (classeurs, démo d'appels, `.claude/agents/coworker-m.md`, `agents/coworker-m.zip` à réimporter dans Claude).
+- Test script : `cd agents/coworker-m/demo && python ../scripts/kpi_plateforme.py --appels Export_Appels_demo.xlsx --classeur Pilotage_Plateforme_FDVT_demo.xlsx --carnet ../../../modele/demo/Export_Carnet.xlsx --sortie Rapport_KPI_demo.xlsx`.
+- Ne pas écraser le classeur FDVT rempli par l'utilisateur.
+- Périmètre à toujours couvrir, avec insistance sur le volet **data analyst** : scorecards, objectifs, suivi des KPI, performance téléphonie et KPI opérationnels, tableaux de bord, reporting et suivis, carnet de commandes et distribution, réseaux et zones, rythme de saisie, facturation, gestion d'équipe (absences, congés, maladies, récupérations, permanences, effectif minimal), fiches d'évaluation, audit qualité des appels, réclamations.
 - Format des réponses de l'agent = celui de l'utilisateur : direct, étapes numérotées, livrables précédés de 📥.

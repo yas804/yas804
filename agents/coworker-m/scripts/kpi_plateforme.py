@@ -1,11 +1,12 @@
 """Coworker M — calcul des KPI de la plateforme téléphonique Richbond.
 
 Lit l'export d'appels du standard (Excel ou CSV, onglet et ligne d'en-tête détectés seuls),
-le classeur de suivi d'équipe (objectifs, conseillers, temps, absences, audits) et, en option,
-l'export du carnet de commandes. Produit un rapport Excel mis en forme.
+en option le classeur « Pilotage_Plateforme_FDVT.xlsx » (référentiel FDVT / téléconseillers, cibles)
+et l'export du carnet de commandes. Produit un rapport Excel mis en forme, dont l'onglet
+« Pour_Telephonie » à recopier dans l'onglet Telephonie du classeur.
 
 Usage :
-  python kpi_plateforme.py --appels Appels.xlsx [--suivi Pilotage_Equipe.xlsx]
+  python kpi_plateforme.py --appels Appels.xlsx [--classeur Pilotage_Plateforme_FDVT.xlsx]
                            [--carnet RUN.xlsx] [--du 2026-11-01 --au 2026-11-30]
                            [--sortie Rapport_KPI.xlsx]
 """
@@ -174,8 +175,26 @@ def lire_appels(chemin: Path) -> tuple[pd.DataFrame, list[str]]:
 def lire_suivi(chemin: Path | None) -> dict[str, pd.DataFrame]:
     if not chemin or not chemin.exists():
         return {}
-    feuilles = pd.read_excel(chemin, sheet_name=None, header=0)
-    return {norm(k).replace(" ", "_"): v.dropna(how="all") for k, v in feuilles.items()}
+    feuilles = pd.read_excel(chemin, sheet_name=None, header=None)
+    res = {}
+    for k, v in feuilles.items():
+        cle = norm(k).replace(" ", "_")
+        if cle == "referentiel":  # classeur FDVT : table FDVT en colonnes I à L, en-tête ligne 3
+            t = v.iloc[3:, 8:12].dropna(how="all")
+            t.columns = ["Matricule", "FDV", "Nom", "Zone"]
+            res["conseillers"] = t
+        elif cle == "parametres":  # classeur FDVT : Paramètre / Valeur à partir de la ligne 4
+            vals = dict(zip(v.iloc[3:, 0], v.iloc[3:, 1]))
+            cibles = []
+            for kpi_, nom, f in (("Taux de décroché", "CibleDecroche", 1), ("DMT", "CibleDMT", 60), ("Note qualité", "CibleQualite", 1)):
+                if pd.notna(vals.get(nom)):
+                    cibles.append({"KPI": kpi_, "Objectif": float(vals[nom]) * f})
+            res["objectifs"] = pd.DataFrame(cibles)
+        else:
+            t = v.copy()
+            t.columns = [str(c) for c in t.iloc[0]]
+            res[cle] = t.iloc[1:].dropna(how="all")
+    return res
 
 
 def objectifs(suivi: dict) -> pd.DataFrame:
@@ -308,6 +327,26 @@ def creneaux(a: pd.DataFrame) -> pd.DataFrame:
     return t
 
 
+def pour_telephonie(a: pd.DataFrame, suivi: dict) -> pd.DataFrame:
+    """Agrégat jour × FDVT au format de l'onglet Telephonie du classeur FDVT."""
+    cons = suivi.get("conseillers")
+    corr = {}
+    if cons is not None:
+        for _, r in cons.iterrows():
+            corr[str(r["Matricule"]).strip().upper()] = str(r["Matricule"]).strip()
+            corr[str(r["Nom"]).strip().upper()] = str(r["Matricule"]).strip()
+    b = a[a["date"].notna() & a["conseiller"].ne("")].copy()
+    b["FDVT"] = b["conseiller"].str.upper().map(lambda x: corr.get(x, x))
+    b["dec"] = (b["sens"] == "Entrant") & (b["statut"] == "Décroché")
+    b["ab"] = (b["sens"] == "Entrant") & (b["statut"] == "Abandonné")
+    b["emis"] = b["sens"] == "Sortant"
+    b["duree"] = (b["conversation"].fillna(0) + b["post"].fillna(0)).where(b["dec"] | b["emis"], 0) / 60
+    g = b.groupby(["date", "FDVT"]).agg(dec=("dec", "sum"), ab=("ab", "sum"), emis=("emis", "sum"), duree=("duree", "sum")).reset_index()
+    return pd.DataFrame({"Date": g["date"], "FDVT": g["FDVT"], "Appels reçus": g["dec"] + g["ab"],
+                         "Appels décrochés": g["dec"], "Appels émis": g["emis"],
+                         "Durée totale traitement (min)": g["duree"].round(1), "Commandes prises au tél.": None})
+
+
 def controle(a: pd.DataFrame, suivi: dict) -> pd.DataFrame:
     pb = []
     def ajoute(masque, regle, champ):
@@ -431,7 +470,7 @@ def colorer_vs_objectif(ws, obj: pd.DataFrame):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--appels", required=True, type=Path)
-    p.add_argument("--suivi", type=Path)
+    p.add_argument("--classeur", "--suivi", dest="suivi", type=Path)
     p.add_argument("--carnet", type=Path)
     p.add_argument("--du")
     p.add_argument("--au")
@@ -484,13 +523,15 @@ def main():
     pm["Part"] = pm["Appels"] / pm["Appels"].sum() if len(pm) else []
     pm["Part cumulée"] = pm["Part"].cumsum() if len(pm) else []
     tables["Par_Motif"] = pm
+    tables["Pour_Telephonie"] = pour_telephonie(a, suivi)
     if x.carnet:
         for k, t in carnet(x.carnet).items():
             tables[f"Carnet_{k}"[:31]] = t
 
     lisez = pd.DataFrame({"Coworker M — rapport KPI plateforme": [
         f"Période : {periode}", f"Source appels : {x.appels.name} ({len(a)} lignes)",
-        f"Suivi d'équipe : {x.suivi.name if x.suivi else 'non fourni (scorecards partielles)'}",
+        f"Classeur de pilotage : {x.suivi.name if x.suivi else 'non fourni (conseillers non rattachés aux FDVT)'}",
+        "Pour_Telephonie : une ligne par jour et par FDVT, à recopier dans l'onglet Telephonie du classeur (colonnes A à F).",
         f"Carnet : {x.carnet.name if x.carnet else 'non fourni'}", f"Généré le {datetime.now():%d/%m/%Y %H:%M}",
         "Colonnes reconnues : " + " ; ".join(mapping),
         "Statuts : Atteint (vert) / À surveiller (orange, entre objectif et alerte) / Alerte (rouge).",

@@ -1,17 +1,23 @@
-# Brief du matin — {date}
+# Brief du matin — {jour} {date} (données jusqu'au {veille})
 
-| KPI veille | Valeur | Cible | État |
-|---|---|---|---|
-| Appels reçus | {recus} | — | |
-| Taux de décroché | {decroche} % | ≥ 90 % | 🟢/🟠/🔴 |
-| Niveau de service (20 s) | {ns} % | ≥ 80 % | |
-| Taux d'abandon | {abandon} % | ≤ 8 % | |
-| DMT | {dmt} | 4:00–6:00 | |
+**Contrôles** : {0 ✔ | n à corriger ⚠}
 
-**Alertes (max 3)**
-1. …
+| Prise de commande | Valeur | Statut |
+|---|---|---|
+| Objectif du mois / attendu à date | {obj} / {attendu} MAD | |
+| Réalisé (écart) | {realise} MAD ({ecart}) | 🟢/🟠/🔴 |
+| Objectif du jour recalculé | {obj_jour} MAD | |
+| Projection fin de mois | {proj} MAD ({pct_proj}) | |
 
-**Effectif du jour** : prévu {prevu} / nécessaire {besoin} — absents : {absents}
+| Carnet / facturation | Valeur |
+|---|---|
+| Carnet · dont échu (% · > 30 j) | {carnet} · {echu} ({pct_echu} · {echu30}) |
+| Facturé veille · cumul vs cible | {fact_veille} · {fact_cumul} / {cible} |
+
+**Saisie · téléphonie · qualité** : jour même {x} % · décroché {x} % · DMT {mm:ss} · {n} appels/jour · qualité {note}
+**Présence** : NORD {n}/{min} · CENTRE {n}/{min} · SUD {n}/{min}
+**FDVT en retard** : 1. … 2. … 3. …
+**Alertes** : …
 
 **Actions du jour**
 1. …
