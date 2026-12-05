@@ -1,7 +1,7 @@
 """Classeur « Pilotage de la plateforme téléphonique – FDVT » (binômes FDV terrain + téléphonie).
 
-  agents/coworker-m/classeur/Pilotage_Plateforme_FDVT.xlsx       VIERGE (date de suivi = aujourd'hui)
-  agents/coworker-m/demo/Pilotage_Plateforme_FDVT_demo.xlsx      DÉMONSTRATION (données fictives oct.–nov. 2026,
+  agents/cwm/classeur/Pilotage_Plateforme_FDVT.xlsx       VIERGE (date de suivi = aujourd'hui)
+  agents/cwm/demo/Pilotage_Plateforme_FDVT_demo.xlsx      DÉMONSTRATION (données fictives oct.–nov. 2026,
                                                                    date de suivi figée au 26/11/2026)
 
 Tout est en formules Excel (aucune macro, compatible Excel 2016+). Fond jaune = saisie, fond gris = calcul,
@@ -23,8 +23,8 @@ from openpyxl.workbook.defined_name import DefinedName
 from openpyxl.worksheet.datavalidation import DataValidation
 
 RACINE = Path(__file__).resolve().parent.parent
-SORTIE_VIERGE = RACINE / "agents" / "coworker-m" / "classeur" / "Pilotage_Plateforme_FDVT.xlsx"
-SORTIE_DEMO = RACINE / "agents" / "coworker-m" / "demo" / "Pilotage_Plateforme_FDVT_demo.xlsx"
+SORTIE_VIERGE = RACINE / "agents" / "cwm" / "classeur" / "Pilotage_Plateforme_FDVT.xlsx"
+SORTIE_DEMO = RACINE / "agents" / "cwm" / "demo" / "Pilotage_Plateforme_FDVT_demo.xlsx"
 
 # ------------------------------------------------------------------ capacités (structure figée)
 CAP_CARNET, CAP_ABS, CAP_TEL, CAP_AUDIT = 4000, 500, 400, 300
@@ -1174,7 +1174,7 @@ class Classeur:
                                      "(échéance dépassée et statut « En carnet ») ; jours ouvrés = lundi à vendredi hors fériés saisis ; réalisé = jusqu'à la veille."),
             ("Capacités", f"Carnet : {CAP_CARNET} lignes ; absences : {CAP_ABS} ; téléphonie : {CAP_TEL} ; audits : {CAP_AUDIT} ; 12 FDVT ; 7 réseaux ; 3 zones ; 2 DAS ; "
                           "6 catégories (structure figée)."),
-            ("Coworker M", "Le rapport détaillé appel par appel d'un export du standard se fait avec scripts/kpi_plateforme.py (onglet « Pour_Telephonie » à recopier ici)."),
+            ("CWM", "Le rapport détaillé appel par appel d'un export du standard se fait avec scripts/kpi_plateforme.py (onglet « Pour_Telephonie » à recopier ici)."),
         ]
         for i, (a, b) in enumerate(lignes, 4):
             ws.cell(i, 1, a).font = Font(bold=True, color=MARINE)

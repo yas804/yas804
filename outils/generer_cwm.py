@@ -1,12 +1,12 @@
-"""Génère tout l'agent Coworker M à partir de agents/coworker-m/ :
+"""Génère tout l'agent CWM à partir de agents/cwm/ :
 
-  agents/coworker-m/classeur/Pilotage_Plateforme_FDVT.xlsx   classeur VIERGE (voir generer_pilotage_fdvt.py)
-  agents/coworker-m/demo/Pilotage_Plateforme_FDVT_demo.xlsx  même classeur, données FICTIVES (suivi au 26/11/2026)
-  agents/coworker-m/demo/Export_Appels_demo.xlsx             export standard téléphonique FICTIF (appel par appel)
-  .claude/agents/coworker-m.md                               agent Claude Code
-  agents/coworker-m.zip                                      compétence à importer dans Claude
+  agents/cwm/classeur/Pilotage_Plateforme_FDVT.xlsx   classeur VIERGE (voir generer_pilotage_fdvt.py)
+  agents/cwm/demo/Pilotage_Plateforme_FDVT_demo.xlsx  même classeur, données FICTIVES (suivi au 26/11/2026)
+  agents/cwm/demo/Export_Appels_demo.xlsx             export standard téléphonique FICTIF (appel par appel)
+  .claude/agents/cwm.md                               agent Claude Code
+  agents/cwm.zip                                      compétence à importer dans Claude
 
-Usage : python outils/generer_coworker_m.py
+Usage : python outils/generer_cwm.py
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import generer_pilotage_fdvt as fdvt  # noqa: E402
 
 RACINE = Path(__file__).resolve().parent.parent
-SRC = RACINE / "agents" / "coworker-m"
+SRC = RACINE / "agents" / "cwm"
 MOTIFS = [("Prise de commande", 34), ("Suivi de commande / délai", 22), ("Information produit / prix", 14),
           ("Retard de livraison", 10), ("SAV / garantie", 8), ("Facturation", 6), ("Modification de commande", 6)]
 
@@ -88,16 +88,16 @@ def agent_claude_code():
     texte = (SRC / "SKILL.md").read_text(encoding="utf-8")
     corps = texte.split("---", 2)[2].lstrip()
     entete = (
-        "---\nname: coworker-m\n"
-        "description: Coworker M, assistant data analyst du superviseur de la plateforme téléphonique Richbond "
+        "---\nname: cwm\n"
+        "description: CWM, assistant data analyst du superviseur de la plateforme téléphonique Richbond "
         "(binômes FDVT : FDV terrain + téléphonie). Classeur de pilotage FDVT, carnet de commandes et distribution, "
         "objectifs et suivi journalier, rythme de saisie, cadence de facturation, performance téléphonique, audits qualité, "
         "présence (absences, congés, permanences), scorecard, contrôles, brief matinal. Utiliser proactivement.\n"
         "tools: Read, Write, Edit, Bash, Glob, Grep\n---\n\n"
     )
     for d in ("scripts/", "modeles/", "classeur/", "demo/"):
-        corps = corps.replace(f"`{d}", f"`agents/coworker-m/{d}")
-    cible = RACINE / ".claude" / "agents" / "coworker-m.md"
+        corps = corps.replace(f"`{d}", f"`agents/cwm/{d}")
+    cible = RACINE / ".claude" / "agents" / "cwm.md"
     cible.parent.mkdir(parents=True, exist_ok=True)
     cible.write_text(entete + corps, encoding="utf-8")
 
@@ -106,9 +106,9 @@ def main():
     lignes = fdvt.generer()
     export_appels(SRC / "demo" / "Export_Appels_demo.xlsx", appels_demo())
     agent_claude_code()
-    zip_ = RACINE / "agents" / "coworker-m.zip"
+    zip_ = RACINE / "agents" / "cwm.zip"
     zip_.unlink(missing_ok=True)
-    shutil.make_archive(str(zip_.with_suffix("")), "zip", RACINE / "agents", "coworker-m")
+    shutil.make_archive(str(zip_.with_suffix("")), "zip", RACINE / "agents", "cwm")
     print("Lignes de démo du classeur :", lignes)
     print("OK : classeur FDVT (vierge + démo), export d'appels démo, agent Claude Code et", zip_.relative_to(RACINE))
 

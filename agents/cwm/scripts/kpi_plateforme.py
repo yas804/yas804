@@ -1,4 +1,4 @@
-"""Coworker M — calcul des KPI de la plateforme téléphonique Richbond.
+"""CWM — calcul des KPI de la plateforme téléphonique Richbond.
 
 Lit l'export d'appels du standard (Excel ou CSV, onglet et ligne d'en-tête détectés seuls),
 en option le classeur « Pilotage_Plateforme_FDVT.xlsx » (référentiel FDVT / téléconseillers, cibles)
@@ -528,7 +528,7 @@ def main():
         for k, t in carnet(x.carnet).items():
             tables[f"Carnet_{k}"[:31]] = t
 
-    lisez = pd.DataFrame({"Coworker M — rapport KPI plateforme": [
+    lisez = pd.DataFrame({"CWM — rapport KPI plateforme": [
         f"Période : {periode}", f"Source appels : {x.appels.name} ({len(a)} lignes)",
         f"Classeur de pilotage : {x.suivi.name if x.suivi else 'non fourni (conseillers non rattachés aux FDVT)'}",
         "Pour_Telephonie : une ligne par jour et par FDVT, à recopier dans l'onglet Telephonie du classeur (colonnes A à F).",
